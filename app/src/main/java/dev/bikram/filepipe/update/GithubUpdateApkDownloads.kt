@@ -75,7 +75,7 @@ fun copyUpdateApkToMediaStoreDownloads(
                 }
             resolver.update(itemUri, publish, null, null)
         } catch (throwable: Throwable) {
-            runCatching { resolver.delete(itemUri, null, null) }
+            val _ = runCatching { resolver.delete(itemUri, null, null) }
             throw throwable
         }
     }

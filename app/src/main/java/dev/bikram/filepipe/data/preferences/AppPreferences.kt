@@ -62,7 +62,6 @@ data class AppPreferences(
     val rulesCompactMode: Boolean = false,
     val historySortKey: HistorySortKey = HistorySortKey.LAST_RAN,
     val historySortDirection: HistorySortDirection = HistorySortDirection.DESCENDING,
-    val settingsCollapsedSectionKeys: List<String> = emptyList(),
     val bookmarkedFolders: List<String> = emptyList(),
     val hasSeenIntro: Boolean = false,
     val hapticFeedbackEnabled: Boolean = true,

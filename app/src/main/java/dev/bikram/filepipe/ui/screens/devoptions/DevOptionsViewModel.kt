@@ -720,7 +720,7 @@ class DevOptionsViewModel
 
         private fun startActivity(intent: Intent) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(intent) }
+            val _ = runCatching { context.startActivity(intent) }
         }
 
         private fun notificationsAllowed(): Boolean =

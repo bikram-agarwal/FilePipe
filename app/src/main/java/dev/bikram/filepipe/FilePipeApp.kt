@@ -16,6 +16,7 @@ import dev.bikram.filepipe.update.UpdateAvailableNotifier
 import dev.bikram.filepipe.update.UpdateCheckWorkScheduler
 import dev.bikram.filepipe.worker.LogPruneWorker
 import dev.bikram.filepipe.worker.RuleTrashSweepWorker
+import dev.bikram.filepipe.worker.RunNotificationChannels
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -89,6 +90,7 @@ class FilePipeApp :
             }
         }
         updateAvailableNotifier.ensureNotificationChannel()
+        RunNotificationChannels.ensure(this)
         updateApkCacheMaintenance.enqueueStartupCleanup(appStartupScope)
         scheduleLogPruneWorker()
         scheduleRuleTrashSweepWorker()

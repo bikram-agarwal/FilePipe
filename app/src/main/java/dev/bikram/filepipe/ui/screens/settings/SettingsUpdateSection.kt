@@ -63,7 +63,6 @@ import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.isLandscape
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
-import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
 import dev.bikram.filepipe.ui.components.FilePipeTextButton
 import dev.bikram.filepipe.ui.components.ToggleLabelHelpDropdown
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
@@ -97,7 +96,7 @@ internal fun UpdateCheckScheduleDropdown(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
-        FilePipeOutlinedButton(onClick = { expanded = true }) {
+        SettingsRowOutlinedButton(onClick = { expanded = true }) {
             Text(updateScheduleSummaryBeforeColon(selected))
             DropdownMenu(
                 expanded = expanded,
@@ -744,7 +743,7 @@ internal fun TrackUpdatesViaObtainXRow(modifier: Modifier = Modifier) {
             modifier
                 .fillMaxWidth()
                 .appClickable { trackUpdatesViaObtainX(context) }
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .settingsRowPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(

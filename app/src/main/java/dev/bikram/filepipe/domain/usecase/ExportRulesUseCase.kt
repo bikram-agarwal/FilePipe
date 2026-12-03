@@ -215,12 +215,12 @@ class ExportRulesUseCase
                         ) ?: throw IOException("Failed to create backup document")
                     fallbackDestinationUri = createdDestinationUri
                     writeDocumentBytes(createdDestinationUri, backupBytes)
-                    runCatching { resolver.delete(temporaryUri, null, null) }
+                    val _ = runCatching { resolver.delete(temporaryUri, null, null) }
                 }
             } catch (error: Exception) {
-                runCatching { resolver.delete(temporaryUri, null, null) }
+                val _ = runCatching { resolver.delete(temporaryUri, null, null) }
                 fallbackDestinationUri?.let { destinationUri ->
-                    runCatching { resolver.delete(destinationUri, null, null) }
+                    val _ = runCatching { resolver.delete(destinationUri, null, null) }
                 }
                 throw error
             }

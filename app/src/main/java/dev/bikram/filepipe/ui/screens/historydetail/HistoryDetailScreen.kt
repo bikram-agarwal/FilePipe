@@ -1094,7 +1094,7 @@ private fun loadVideoFrameThumbnail(
     } catch (_: RuntimeException) {
         null
     } finally {
-        runCatching { mediaMetadataRetriever.release() }
+        val _ = runCatching { mediaMetadataRetriever.release() }
     }
 }
 
@@ -1112,7 +1112,7 @@ private fun loadAudioArtworkThumbnail(
     } catch (_: RuntimeException) {
         null
     } finally {
-        runCatching { mediaMetadataRetriever.release() }
+        val _ = runCatching { mediaMetadataRetriever.release() }
     }
 }
 

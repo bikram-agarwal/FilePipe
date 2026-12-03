@@ -72,7 +72,6 @@ private object PrefKeys {
     val RULES_COMPACT_MODE = booleanPreferencesKey("rules_compact_mode")
     val HISTORY_SORT_KEY = stringPreferencesKey("history_sort_key")
     val HISTORY_SORT_DIRECTION = stringPreferencesKey("history_sort_direction")
-    val SETTINGS_COLLAPSED_SECTION_KEYS = stringPreferencesKey("settings_collapsed_section_keys")
     val BOOKMARKED_FOLDERS = stringPreferencesKey("bookmarked_folders")
     val HAS_SEEN_INTRO = booleanPreferencesKey("has_seen_intro")
     val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback_enabled")
@@ -231,11 +230,6 @@ class UserPreferencesRepository
                         prefs[PrefKeys.HISTORY_SORT_DIRECTION]
                             ?.let { runCatching { HistorySortDirection.valueOf(it) }.getOrNull() }
                             ?: HistorySortDirection.DESCENDING,
-                    settingsCollapsedSectionKeys =
-                        prefs[PrefKeys.SETTINGS_COLLAPSED_SECTION_KEYS]
-                            ?.split("|")
-                            ?.filter { it.isNotBlank() }
-                            ?: emptyList(),
                     bookmarkedFolders =
                         prefs[PrefKeys.BOOKMARKED_FOLDERS]
                             ?.split("|")
@@ -363,16 +357,6 @@ class UserPreferencesRepository
             dataStore.edit { prefs ->
                 prefs[PrefKeys.HISTORY_SORT_KEY] = key.name
                 prefs[PrefKeys.HISTORY_SORT_DIRECTION] = direction.name
-            }
-        }
-
-        suspend fun setSettingsCollapsedSectionKeys(sectionKeys: Collection<String>) {
-            dataStore.edit { prefs ->
-                prefs[PrefKeys.SETTINGS_COLLAPSED_SECTION_KEYS] =
-                    sectionKeys
-                        .filter { it.isNotBlank() }
-                        .distinct()
-                        .joinToString("|")
             }
         }
 
@@ -796,12 +780,6 @@ class UserPreferencesRepository
                         prefs[PrefKeys.HISTORY_SORT_DIRECTION] = direction.name
                     }
                 }
-                prefs[PrefKeys.SETTINGS_COLLAPSED_SECTION_KEYS] =
-                    dto.settingsCollapsedSectionKeys
-                        .filter { it.isNotBlank() }
-                        .distinct()
-                        .joinToString("|")
-
                 prefs[PrefKeys.BOOKMARKED_FOLDERS] =
                     restoredBookmarks.joinToString("|")
 

@@ -86,7 +86,7 @@ class PlayStorePlayInAppUpdateCoordinator
         @Suppress("UnusedParameter")
         override fun completeFlexibleUpdateIfReady(activity: Activity) {
             if (bannerState.value != PlayInAppUpdateBannerUiState.ReadyToInstall) return
-            runCatching { appUpdateManager.completeUpdate() }
+            val _ = runCatching { appUpdateManager.completeUpdate() }
         }
 
         private fun registerInstallStateListenerIfNeeded() {

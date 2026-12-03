@@ -181,11 +181,6 @@ class SettingsViewModel
                 userPreferencesRepository.setThemePaletteStyle(style)
             }
 
-        fun setSettingsCollapsedSectionKeys(sectionKeys: Collection<String>) =
-            viewModelScope.launch {
-                userPreferencesRepository.setSettingsCollapsedSectionKeys(sectionKeys)
-            }
-
         fun setExportFolderUri(uriString: String) =
             viewModelScope.launch {
                 val previousUri = userPreferencesRepository.getPreferencesSnapshot().exportFolderUri
@@ -591,7 +586,7 @@ class SettingsViewModel
                     putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                 }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(intent) }
+            val _ = runCatching { context.startActivity(intent) }
         }
 
         fun openManageAllFilesAccessSettings() {
@@ -600,7 +595,7 @@ class SettingsViewModel
                     data = "package:${context.packageName}".toUri()
                 }
             manageIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(manageIntent) }
+            val _ = runCatching { context.startActivity(manageIntent) }
         }
 
         fun importCustomFont(uri: Uri) {

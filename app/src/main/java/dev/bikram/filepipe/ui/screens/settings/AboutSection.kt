@@ -304,9 +304,10 @@ private fun openAboutUrl(
     context: Context,
     url: String,
 ) {
-    runCatching {
-        context.startActivity(aboutViewIntent(url))
-    }
+    val _ =
+        runCatching {
+            context.startActivity(aboutViewIntent(url))
+        }
 }
 
 private fun openAboutAppRoute(
@@ -378,11 +379,12 @@ fun launchAppShareChooser(context: Context) {
             putExtra(Intent.EXTRA_TEXT, message)
             putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.app_name))
         }
-    runCatching {
-        context.startActivity(
-            Intent.createChooser(sendIntent, context.getString(R.string.settings_share_app)),
-        )
-    }
+    val _ =
+        runCatching {
+            context.startActivity(
+                Intent.createChooser(sendIntent, context.getString(R.string.settings_share_app)),
+            )
+        }
 }
 
 @Composable

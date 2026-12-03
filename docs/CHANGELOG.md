@@ -1,3 +1,15 @@
+## v3.12.1
+
+### 🛠 Improved Features
+- Notification settings now group FilePipe's channels under "Rule runs" (progress and summaries) and "App" (update alerts), instead of listing them under "Other".
+- Settings sections now start collapsed each time the app is started. They stay as you left them while the app is running, but are no longer remembered after you close the app.
+
+### 🐛 Bug Fixes
+- Folders from cloud or third-party storage apps (such as Mega through RSAF) are no longer mistaken for local storage. They keep their own name in the app and keep working through Android's storage access, instead of showing as "SD Card/..." or pointing at a made-up local path.
+- Folder names are now shown consistently across rules, previews, history and backup settings.
+
+---
+
 ## v3.12 Groups, Exclude folders, Selective undo
 
 ### ✨ New Features

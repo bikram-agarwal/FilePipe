@@ -281,6 +281,8 @@
     <!-- Permission screen -->
 
     <!-- Notification -->
+    <string name="notification_group_runs">Rule runs</string>
+    <string name="notification_group_app">App</string>
     <string name="notification_channel_name">FilePipe</string>
     <string name="notification_channel_desc">Shows progress when organizing files</string>
     <string name="notification_running">Running: %s</string>

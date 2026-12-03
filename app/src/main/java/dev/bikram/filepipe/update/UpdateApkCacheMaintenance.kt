@@ -30,7 +30,7 @@ class UpdateApkCacheMaintenance
         fun enqueueStartupCleanup(backgroundScope: CoroutineScope) {
             if (BuildConfig.FLAVOR != "github") return
             backgroundScope.launch(Dispatchers.IO) {
-                runCatching { runCleanupIfNeeded() }
+                val _ = runCatching { runCleanupIfNeeded() }
             }
         }
 

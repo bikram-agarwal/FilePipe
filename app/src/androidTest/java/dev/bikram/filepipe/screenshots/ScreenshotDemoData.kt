@@ -71,9 +71,10 @@ object ScreenshotDemoData {
             runCatching { Environment.getExternalStorageDirectory().canonicalPath }
                 .getOrDefault(STORAGE_ROOT)
         demoDirectoryRelativePaths.forEach { relativePath ->
-            runCatching {
-                File(rootPath, relativePath).mkdirs()
-            }
+            val _ =
+                runCatching {
+                    File(rootPath, relativePath).mkdirs()
+                }
         }
     }
 
@@ -102,7 +103,6 @@ object ScreenshotDemoData {
             rulesCompactMode = false,
             historySortKey = HistorySortKey.LAST_RAN,
             historySortDirection = HistorySortDirection.DESCENDING,
-            settingsCollapsedSectionKeys = emptyList(),
             updateCheckSchedule = UpdateCheckSchedule.NEVER,
             notifyOnNewUpdates = false,
             autoExportOnRuleChange = false,

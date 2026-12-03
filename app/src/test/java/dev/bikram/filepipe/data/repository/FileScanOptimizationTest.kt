@@ -43,12 +43,13 @@ class FileScanOptimizationTest {
             }
             var depthTruncated = false
 
-            walkDiskFilesWithRelativeParents(
-                dir = rootDirectory,
-                maxDepth = 2,
-                relativeParentSegments = emptyList(),
-                onDepthLimitReached = { depthTruncated = true },
-            ).toList()
+            val _ =
+                walkDiskFilesWithRelativeParents(
+                    dir = rootDirectory,
+                    maxDepth = 2,
+                    relativeParentSegments = emptyList(),
+                    onDepthLimitReached = { depthTruncated = true },
+                ).toList()
 
             assertFalse(depthTruncated)
         } finally {

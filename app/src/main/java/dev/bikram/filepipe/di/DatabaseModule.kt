@@ -207,15 +207,16 @@ object DatabaseModule {
     }
 
     private fun checkpointLegacyDatabase(databaseFile: File) {
-        runCatching {
-            SQLiteDatabase
-                .openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE)
-                .use { database ->
-                    database.rawQuery("PRAGMA wal_checkpoint(FULL)", emptyArray()).use { cursor ->
-                        cursor.moveToFirst()
+        val _ =
+            runCatching {
+                SQLiteDatabase
+                    .openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE)
+                    .use { database ->
+                        database.rawQuery("PRAGMA wal_checkpoint(FULL)", emptyArray()).use { cursor ->
+                            cursor.moveToFirst()
+                        }
                     }
-                }
-        }
+            }
     }
 
     private fun File.moveTo(target: File) {

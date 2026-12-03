@@ -15,6 +15,7 @@ import dev.bikram.filepipe.MainActivity
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppPreferences
 import dev.bikram.filepipe.data.preferences.UserPreferencesRepository
+import dev.bikram.filepipe.notifications.NotificationGroup
 import dev.bikram.filepipe.shortcuts.PendingShortcutRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -28,7 +29,7 @@ class UpdateAvailableNotifier
     ) {
         fun ensureNotificationChannel() {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
-            if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+            // Created every time, not only the first: that is what moves an existing channel into its group (see NotificationGroup).
             val channel =
                 NotificationChannel(
                     CHANNEL_ID,
@@ -37,7 +38,7 @@ class UpdateAvailableNotifier
                 ).apply {
                     description = context.getString(R.string.notification_channel_updates_description)
                 }
-            manager.createNotificationChannel(channel)
+            manager.createNotificationChannel(NotificationGroup.APP.assign(context, channel))
         }
 
         suspend fun notifyIfNewUpdateAvailable(
@@ -96,12 +97,13 @@ class UpdateAvailableNotifier
                     .setAutoCancel(true)
                     .build()
 
-            runCatching {
-                NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-                if (updateDedupe) {
-                    userPreferencesRepository.get().setUpdateLastNotifiedDedupeKey(dedupeKey)
+            val _ =
+                runCatching {
+                    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+                    if (updateDedupe) {
+                        userPreferencesRepository.get().setUpdateLastNotifiedDedupeKey(dedupeKey)
+                    }
                 }
-            }
         }
 
         companion object {

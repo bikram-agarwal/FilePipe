@@ -39,6 +39,7 @@ import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppThemeMode
 import dev.bikram.filepipe.di.SettingsDependenciesEntryPoint
 import dev.bikram.filepipe.domain.export.buildAppBackupJson
+import dev.bikram.filepipe.ui.screens.settings.seedSettingsCollapsedSectionKeysForScreenshots
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -402,11 +403,15 @@ class FastlaneScreenshotsTest {
     }
 
     private fun seedBackupState(backupJson: String) {
+        // Settings starts fully collapsed on a cold start (the state is no longer persisted); the store
+        // screenshots show every section open, as before.
+        seedSettingsCollapsedSectionKeysForScreenshots(emptySet())
         runBlocking {
-            entryPoint
-                .importRulesUseCase()
-                .restoreFromBackupJson(backupJson)
-                .getOrThrow()
+            val _ =
+                entryPoint
+                    .importRulesUseCase()
+                    .restoreFromBackupJson(backupJson)
+                    .getOrThrow()
             entryPoint
                 .userPreferencesRepository()
                 .setLastSeenAppVersion(BuildConfig.VERSION_NAME)

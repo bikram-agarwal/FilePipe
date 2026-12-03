@@ -91,10 +91,11 @@ internal fun trackUpdatesViaObtainX(context: Context) {
             // Uninstalled between the check and the tap: fall through to the web page.
         }
     }
-    runCatching {
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, context.getString(R.string.settings_about_obtainx_website_url).toUri())
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-        )
-    }
+    val _ =
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, context.getString(R.string.settings_about_obtainx_website_url).toUri())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
 }

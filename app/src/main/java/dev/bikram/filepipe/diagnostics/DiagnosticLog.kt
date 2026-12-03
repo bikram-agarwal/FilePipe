@@ -113,12 +113,13 @@ object DiagnosticLog {
     fun clear(context: Context) {
         val appContext = context.applicationContext
         logWriterExecutor.execute {
-            runCatching {
-                val logFile = logFile(appContext)
-                if (logFile.exists()) {
-                    logFile.writeText("")
+            val _ =
+                runCatching {
+                    val logFile = logFile(appContext)
+                    if (logFile.exists()) {
+                        logFile.writeText("")
+                    }
                 }
-            }
         }
     }
 
@@ -393,29 +394,32 @@ object DiagnosticLog {
             writeLogEntry(context, logEntry)
             return
         }
-        runCatching {
-            logWriterExecutor
-                .submit { writeLogEntry(context, logEntry) }
-                .get(CRASH_LOG_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        }
+        val _ =
+            runCatching {
+                logWriterExecutor
+                    .submit { writeLogEntry(context, logEntry) }
+                    .get(CRASH_LOG_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            }
     }
 
     private fun writeLogEntry(
         context: Context,
         logEntry: String,
     ) {
-        runCatching {
-            val logFile = logFile(context)
-            logFile.parentFile?.mkdirs()
-            trimIfNeeded(logFile)
-            logFile.appendText(logEntry)
-        }
+        val _ =
+            runCatching {
+                val logFile = logFile(context)
+                logFile.parentFile?.mkdirs()
+                trimIfNeeded(logFile)
+                logFile.appendText(logEntry)
+            }
     }
 
     private fun awaitPendingWrites() {
-        runCatching {
-            logWriterExecutor.submit { }.get()
-        }
+        val _ =
+            runCatching {
+                logWriterExecutor.submit { }.get()
+            }
     }
 
     @Suppress("ktlint:standard:function-expression-body")

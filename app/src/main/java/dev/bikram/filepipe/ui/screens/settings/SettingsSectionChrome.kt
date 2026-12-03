@@ -15,29 +15,94 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeExpandableSectionHeader
+import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
 import dev.bikram.filepipe.ui.components.FilePipeSwitch
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.navigation.DEV_OPTIONS_SHARED_BOUNDS_KEY
 import dev.bikram.filepipe.ui.navigation.LocalNavAnimatedVisibilityScope
 import dev.bikram.filepipe.ui.navigation.LocalSharedTransitionScope
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
+
+/*
+ * The size every settings card row shares, taken from Remember's Security section (App lock, Biometric unlock): 16 dp at
+ * the sides, 10 dp above and below, around a title with one line of subtitle (24 + 2 + 16 = 42 dp), so 62 dp in all. A
+ * row with less (a single line of text, a plain title) is held to that height so no row in a stack looks thinner than
+ * its neighbours; a row with more (a second subtitle line, a wrapped value) just grows. Nothing inside a row may make
+ * it taller than that: a control keeps its own size instead of growing to its 48 dp touch target (see
+ * [SettingsRowSwitch], [SettingsRowOutlinedButton]), and an inline icon is no taller than its title's line (see
+ * [settingsInlineIconButtonSize]). The whole row is the tap target anyway.
+ * PARITY: Remember's SettingsSectionChrome.kt has the same helpers.
+ */
+internal val SettingsRowHorizontalPadding = 16.dp
+internal val SettingsRowVerticalPadding = 10.dp
+internal val SettingsRowMinContentHeight = 42.dp
+
+internal fun Modifier.settingsRowPadding(): Modifier =
+    padding(horizontal = SettingsRowHorizontalPadding, vertical = SettingsRowVerticalPadding)
+        .heightIn(min = SettingsRowMinContentHeight)
+
+/** A switch in a settings row: Material grows it to a 48 dp touch target, which would make the row taller than the standard. */
+@Composable
+internal fun SettingsRowSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        FilePipeSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled,
+        )
+    }
+}
+
+/** An outlined button in a settings row (a value picker), at its own height rather than a 48 dp touch target's. */
+@Composable
+internal fun SettingsRowOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+        FilePipeOutlinedButton(onClick = onClick, modifier = modifier, content = content)
+    }
+}
+
+/**
+ * The size of a button that sits inline with a row's title (the (i) beside a heading): exactly the title's line height,
+ * so the button can't make the line taller than a plain title's. It follows the font scale like the text does.
+ */
+@Composable
+internal fun settingsInlineIconButtonSize(): Dp {
+    val lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+    return if (lineHeight.isSpecified) with(LocalDensity.current) { lineHeight.toDp() } else 24.dp
+}
 
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -240,7 +305,7 @@ internal fun SettingsToggleRow(
                     } else {
                         onCheckedChange(!checked)
                     }
-                }.padding(horizontal = 16.dp, vertical = 10.dp),
+                }.settingsRowPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconName != null) {
@@ -268,7 +333,7 @@ internal fun SettingsToggleRow(
         }
         Spacer(Modifier.width(16.dp))
         val switchInteractive = switchEnabled || onDisabledInteraction != null
-        FilePipeSwitch(
+        SettingsRowSwitch(
             checked = checked,
             onCheckedChange = { enabled ->
                 when {

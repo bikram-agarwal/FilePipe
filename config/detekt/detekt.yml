@@ -2,9 +2,6 @@ config:
   validation: true
   warningsAsErrors: false
 
-processors:
-  active: true
-
 console-reports:
   active: true
 
@@ -91,6 +88,9 @@ style:
   MaxLineLength:
     active: false
   ReturnCount:
+    active: false
+  # Its fix (a raw string) makes regexes with escapes and the \r\n line-ending cases in the pattern tests harder to read.
+  StringShouldBeRawString:
     active: false
   ThrowsCount:
     active: false

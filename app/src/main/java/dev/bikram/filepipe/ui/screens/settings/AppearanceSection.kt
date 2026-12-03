@@ -630,7 +630,7 @@ private fun CustomFontSettingsRow(
             Modifier
                 .fillMaxWidth()
                 .appClickable { showImportDialog = true }
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .settingsRowPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilePipeMaterialRoundedSymbol(
@@ -1526,7 +1526,7 @@ private fun AppearanceToggleItem(
                         onDisabledClick?.invoke()
                     }
                 })
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .settingsRowPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (leadingIconName != null) {
@@ -1556,7 +1556,7 @@ private fun AppearanceToggleItem(
         }
         Spacer(Modifier.width(16.dp))
         Box {
-            FilePipeSwitch(
+            SettingsRowSwitch(
                 checked = checked,
                 enabled = enabled,
                 onCheckedChange = if (enabled) onCheckedChange else null,

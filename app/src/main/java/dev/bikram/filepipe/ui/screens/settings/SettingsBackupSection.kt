@@ -36,7 +36,6 @@ import dev.bikram.filepipe.R
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
-import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
 import dev.bikram.filepipe.ui.components.displayPath
 import dev.bikram.filepipe.ui.feedback.appCombinedClickable
 
@@ -54,7 +53,7 @@ internal fun BackupFolderPickerItem(
                 .appCombinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
-                ).padding(horizontal = 16.dp, vertical = 10.dp),
+                ).settingsRowPadding(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(
@@ -71,7 +70,7 @@ internal fun BackupFolderPickerItem(
             )
         }
         Spacer(Modifier.width(16.dp))
-        FilePipeOutlinedButton(
+        SettingsRowOutlinedButton(
             onClick = {
                 onClick()
             },
@@ -171,7 +170,7 @@ internal fun LogRetentionDropdown(
     onSelect: (Int) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    FilePipeOutlinedButton(onClick = { expanded = true }) {
+    SettingsRowOutlinedButton(onClick = { expanded = true }) {
         Text(logRetentionLabel(currentDays))
         DropdownMenu(
             expanded = expanded,
@@ -201,10 +200,13 @@ internal fun SettingsInfoDropdown(
     bulletItems: List<String> = emptyList(),
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    // As tall as a title's line, and no taller: it sits beside the title, and a bigger button would stretch that line
+    // (and the row) beyond a plain one. PARITY: Remember's SettingsInfoDropdown does the same.
+    val buttonSize = settingsInlineIconButtonSize()
     Box(modifier = modifier) {
         FilePipeIconButton(
             onClick = { menuExpanded = true },
-            modifier = Modifier.size(32.dp),
+            modifier = Modifier.size(buttonSize),
         ) {
             FilePipeMaterialRoundedSymbol(
                 name = "info",

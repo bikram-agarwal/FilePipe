@@ -1410,7 +1410,7 @@ internal fun FileOperationRepository.preserveLastModified(
             .getOrDefault(false)
 
     if (isPreserved()) return
-    runCatching { destFile.setLastModified(lastModifiedMs) }
+    val _ = runCatching { destFile.setLastModified(lastModifiedMs) }
     if (!isPreserved()) {
         recordDiagnosticOnce(
             key = "dest-set-last-modified-failed",

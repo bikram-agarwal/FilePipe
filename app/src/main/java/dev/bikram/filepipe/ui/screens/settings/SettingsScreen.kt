@@ -78,8 +78,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -290,9 +288,16 @@ private enum class BackupFolderTarget {
 }
 
 private object SettingsScreenSessionState {
-    var collapsedSectionKeys: Set<String> = emptySet()
+    // Process-lifetime only, on purpose (same as Remember): a cold start always opens Settings with every
+    // section collapsed. null = nothing opened or closed yet this process.
+    var collapsedSectionKeys: Set<String>? = null
     var listFirstVisibleItemIndex: Int = 0
     var listFirstVisibleItemScrollOffset: Int = 0
+}
+
+/** Instrumented store-screenshot runs use this to open Settings with a chosen set of sections collapsed. */
+internal fun seedSettingsCollapsedSectionKeysForScreenshots(collapsedRouteKeys: Set<String>) {
+    SettingsScreenSessionState.collapsedSectionKeys = collapsedRouteKeys
 }
 
 @OptIn(
@@ -396,28 +401,25 @@ fun SettingsScreen(
     // a routeKey made the stored key fail this filter and updateCollapsedSettingsSectionKeys wrote
     // the filtered set back - permanently discarding that section's collapsed state.
     val settingsExpandableSectionKeys = remember(singleList) { expandableSettingsSectionKeys(singleList) }
-    var collapsedSettingsSectionKeys by rememberSaveable {
+    // Kept in memory only, never on disk or in saved instance state: rotating or navigating away and
+    // back is covered by the session object (written when this screen leaves composition), but a cold
+    // start - including Android restoring the app after killing its process - has every section
+    // collapsed, whatever was open last time.
+    var collapsedSettingsSectionKeys by remember {
         mutableStateOf<Set<String>?>(null)
     }
-    // Stored keys are canonicalised first so a key written under an older routeKey still resolves.
     val currentCollapsedSectionKeys =
         collapsedSettingsSectionKeys
-            ?: preferences.settingsCollapsedSectionKeys
-                .mapNotNull { storedKey -> canonicalSettingsSectionRouteKey(storedKey) }
-                .filter { it in settingsExpandableSectionKeys }
-                .toSet()
-    LaunchedEffect(preferences.settingsCollapsedSectionKeys, settingsExpandableSectionKeys) {
-        collapsedSettingsSectionKeys =
-            preferences.settingsCollapsedSectionKeys
-                .mapNotNull { storedKey -> canonicalSettingsSectionRouteKey(storedKey) }
-                .filter { sectionKey -> sectionKey in settingsExpandableSectionKeys }
-                .toSet()
-    }
+            ?: SettingsScreenSessionState.collapsedSectionKeys
+                ?.filter { it in settingsExpandableSectionKeys }
+                ?.toSet()
+            ?: settingsExpandableSectionKeys
 
     fun updateCollapsedSettingsSectionKeys(sectionKeys: Set<String>) {
-        val filteredSectionKeys = sectionKeys.filter { sectionKey -> sectionKey in settingsExpandableSectionKeys }.toSet()
-        collapsedSettingsSectionKeys = filteredSectionKeys
-        viewModel.setSettingsCollapsedSectionKeys(filteredSectionKeys)
+        collapsedSettingsSectionKeys = sectionKeys.filter { sectionKey -> sectionKey in settingsExpandableSectionKeys }.toSet()
+        // Written here, not from onDispose/ON_STOP: those closures are created once and would capture
+        // the first composition's value, saving the all-collapsed default instead of the user's state.
+        SettingsScreenSessionState.collapsedSectionKeys = collapsedSettingsSectionKeys
     }
 
     val allSettingsSectionsCollapsed =
@@ -520,7 +522,7 @@ fun SettingsScreen(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = "package:${context.packageName}".toUri()
                 }
-            runCatching { context.startActivity(appInfoIntent) }
+            val _ = runCatching { context.startActivity(appInfoIntent) }
         }
     }
 
@@ -571,7 +573,6 @@ fun SettingsScreen(
         val observer =
             LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_STOP) {
-                    SettingsScreenSessionState.collapsedSectionKeys = currentCollapsedSectionKeys
                     SettingsScreenSessionState.listFirstVisibleItemIndex = settingsLazyListState.firstVisibleItemIndex
                     SettingsScreenSessionState.listFirstVisibleItemScrollOffset = settingsLazyListState.firstVisibleItemScrollOffset
                 }
@@ -927,43 +928,48 @@ fun SettingsScreen(
                         highlightedSectionKey = activeSectionHighlightKey,
                     ) {
                         GroupedListColumn {
+                            // Plain rows like the others, not Material ListItems: those bring their own 56 dp minimum.
                             GroupedListItem(position = GroupPosition.FIRST) {
-                                ListItem(
-                                    trailingContent = {
-                                        RadioButton(
-                                            selected = preferences.folderAccessMode == FolderAccessMode.SAF_ONLY,
-                                            onClick = null,
-                                        )
-                                    },
+                                Row(
                                     modifier =
-                                        Modifier.appClickable {
-                                            applyFolderAccessMode(FolderAccessMode.SAF_ONLY)
-                                        },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .appClickable {
+                                                applyFolderAccessMode(FolderAccessMode.SAF_ONLY)
+                                            }.settingsRowPadding(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
                                     Text(
                                         stringResource(R.string.settings_folder_access_saf_only),
                                         style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    RadioButton(
+                                        selected = preferences.folderAccessMode == FolderAccessMode.SAF_ONLY,
+                                        onClick = null,
                                     )
                                 }
                             }
                             GroupedListItem(position = GroupPosition.LAST) {
-                                ListItem(
-                                    trailingContent = {
-                                        RadioButton(
-                                            selected = preferences.folderAccessMode == FolderAccessMode.ALL_FILES_PREFERRED,
-                                            onClick = null,
-                                        )
-                                    },
+                                Row(
                                     modifier =
-                                        Modifier.appClickable {
-                                            applyFolderAccessMode(FolderAccessMode.ALL_FILES_PREFERRED)
-                                        },
-                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .appClickable {
+                                                applyFolderAccessMode(FolderAccessMode.ALL_FILES_PREFERRED)
+                                            }.settingsRowPadding(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
                                     Text(
                                         stringResource(R.string.settings_folder_access_all_files),
                                         style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    RadioButton(
+                                        selected = preferences.folderAccessMode == FolderAccessMode.ALL_FILES_PREFERRED,
+                                        onClick = null,
                                     )
                                 }
                             }
@@ -1117,7 +1123,7 @@ fun SettingsScreen(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                                            .settingsRowPadding(),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     FilePipeMaterialRoundedSymbol(
@@ -1277,7 +1283,7 @@ fun SettingsScreen(
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                                    .settingsRowPadding(),
                                         )
                                     }
                                     if (BuildConfig.FLAVOR == "github") {
@@ -1340,21 +1346,22 @@ fun SettingsScreen(
                                     // PARITY: Remember has the same row as CheckForUpdatesRow in
                                     // SettingsUpdateSection.kt.
                                     GroupedListItem(position = checkForUpdatesRowPosition()) {
-                                        ListItem(
-                                            leadingContent = {
-                                                FilePipeMaterialRoundedSymbol(
-                                                    name = "new_releases",
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                )
-                                            },
+                                        Row(
                                             modifier =
-                                                Modifier.appClickable {
-                                                    onUpdateCheckStarted()
-                                                    updateVm.openSheetFromSettingsRow()
-                                                },
-                                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .appClickable {
+                                                        onUpdateCheckStarted()
+                                                        updateVm.openSheetFromSettingsRow()
+                                                    }.settingsRowPadding(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         ) {
+                                            FilePipeMaterialRoundedSymbol(
+                                                name = "new_releases",
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
                                             val available = updateInfo
                                             Text(
                                                 text =
