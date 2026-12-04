@@ -102,6 +102,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.bikram.filepipe.R
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.data.preferences.materialSymbolName
 import dev.bikram.filepipe.devtools.DevMockFileMove
@@ -190,6 +191,7 @@ fun RulesScreen(
     val cardModeOverrides = uiState.cardModeOverrides
     val swipeStartToEnd = uiState.swipeStartToEnd
     val swipeEndToStart = uiState.swipeEndToStart
+    val primaryRuleAction = uiState.primaryRuleAction
     val staleRuleIds = uiState.staleRuleIds
     val staleRuleWarningIds = uiState.staleRuleWarningIds
     val staleRuleErrorIds = uiState.staleRuleErrorIds
@@ -572,25 +574,79 @@ fun RulesScreen(
                                     ) {
                                         FilePipeMaterialRoundedSymbol(name = "stacks", contentDescription = groupActionLabel)
                                     }
-                                    // Every manual run goes through the preview sheet, whose Run button
-                                    // starts it - there is no blind "Run selected".
-                                    FilePipeFilledTonalButton(
-                                        onClick = { viewModel.startPreviewSelected() },
-                                        shape = pillShape,
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.preview_title),
-                                            style = MaterialTheme.typography.labelLarge.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
-                                            modifier = Modifier.align(Alignment.CenterVertically),
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                        FilePipeMaterialRoundedSymbol(
-                                            name = "visibility",
-                                            contentDescription = null,
-                                            size = 18.dp,
-                                            modifier = Modifier.offset(x = 1.dp).align(Alignment.CenterVertically),
-                                        )
+                                    val selectedSupportsDirectRun = !uiState.selectedRulesHasDelete
+                                    val selectedRunNowIsPrimary =
+                                        selectedSupportsDirectRun && primaryRuleAction == PrimaryRuleAction.RUN_NOW
+                                    val canRunSelectedNow = uiState.selectedRulesHasEnabled && !isRunning
+                                    if (selectedSupportsDirectRun) {
+                                        if (selectedRunNowIsPrimary) {
+                                            val previewLabel = stringResource(R.string.preview_rule)
+                                            FilePipeFilledTonalIconButton(
+                                                onClick = { viewModel.startPreviewSelected() },
+                                                tooltipLabel = previewLabel,
+                                                colors =
+                                                    IconButtonDefaults.filledTonalIconButtonColors(
+                                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    ),
+                                            ) {
+                                                FilePipeMaterialRoundedSymbol(name = "visibility", contentDescription = previewLabel)
+                                            }
+                                        } else {
+                                            val runNowLabel = stringResource(R.string.run_now_rule)
+                                            FilePipeFilledTonalIconButton(
+                                                onClick = { viewModel.runSelectedNow() },
+                                                enabled = canRunSelectedNow,
+                                                tooltipLabel = runNowLabel,
+                                                colors =
+                                                    IconButtonDefaults.filledTonalIconButtonColors(
+                                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    ),
+                                            ) {
+                                                FilePipeMaterialRoundedSymbol(name = "play_arrow", contentDescription = runNowLabel)
+                                            }
+                                        }
+                                    }
+                                    if (selectedRunNowIsPrimary) {
+                                        FilePipeFilledTonalButton(
+                                            onClick = { viewModel.runSelectedNow() },
+                                            enabled = canRunSelectedNow,
+                                            shape = pillShape,
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.run_now),
+                                                style = MaterialTheme.typography.labelLarge.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                modifier = Modifier.align(Alignment.CenterVertically),
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            FilePipeMaterialRoundedSymbol(
+                                                name = "play_arrow",
+                                                contentDescription = null,
+                                                size = 18.dp,
+                                                modifier = Modifier.offset(x = 1.dp).align(Alignment.CenterVertically),
+                                            )
+                                        }
+                                    } else {
+                                        FilePipeFilledTonalButton(
+                                            onClick = { viewModel.startPreviewSelected() },
+                                            shape = pillShape,
+                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.preview_title),
+                                                style = MaterialTheme.typography.labelLarge.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                modifier = Modifier.align(Alignment.CenterVertically),
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            FilePipeMaterialRoundedSymbol(
+                                                name = "visibility",
+                                                contentDescription = null,
+                                                size = 18.dp,
+                                                modifier = Modifier.offset(x = 1.dp).align(Alignment.CenterVertically),
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -731,6 +787,9 @@ fun RulesScreen(
                             onStaleWarningClick = { onEditRule(rule.id) },
                             swipeStartToEnd = swipeStartToEnd,
                             swipeEndToStart = swipeEndToStart,
+                            primaryRuleAction = primaryRuleAction,
+                            canRunNow = rule.isEnabled && !isRunning,
+                            onRunNow = { viewModel.runRuleNow(rule) },
                             onToggleEnabled = { enabled -> viewModel.toggleEnabled(rule, enabled) },
                             onToggleSelectOrExpand = {
                                 if (suppressExpandAfterReorderLongPress) {
@@ -1203,6 +1262,9 @@ private fun SwipeToDismissRuleCard(
     onStaleWarningClick: () -> Unit,
     swipeStartToEnd: SwipeAction,
     swipeEndToStart: SwipeAction,
+    primaryRuleAction: PrimaryRuleAction,
+    canRunNow: Boolean,
+    onRunNow: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onToggleSelectOrExpand: () -> Unit,
     onLongClick: () -> Unit,
@@ -1226,13 +1288,31 @@ private fun SwipeToDismissRuleCard(
     // leads the row (whatever the swipe setup) and turns into a chip showing the group's name once
     // the rule has one.
     val groupLabel = stringResource(R.string.rule_card_group)
+    val previewLabel = stringResource(R.string.preview_rule)
+    val runNowLabel = stringResource(R.string.run_now_rule)
+    val secondaryExecutionAction: RuleCardAction? =
+        if (rule.operationMode == OperationMode.DELETE) {
+            null
+        } else if (primaryRuleAction == PrimaryRuleAction.RUN_NOW) {
+            RuleCardAction(
+                iconName = "visibility",
+                label = previewLabel,
+                onClick = onPreviewRule,
+            )
+        } else {
+            RuleCardAction(
+                iconName = "play_arrow",
+                label = runNowLabel,
+                onClick = onRunNow,
+                enabled = canRunNow,
+            )
+        }
     val cardIconPairs: List<RuleCardAction> =
         listOf(
             RuleCardAction(
                 iconName = "stacks",
                 label = groupLabel,
                 onClick = onAssignGroup,
-                chipLabel = rule.groupName,
             ),
         ) +
             SwipeAction.entries.mapNotNull { action ->
@@ -1261,7 +1341,7 @@ private fun SwipeToDismissRuleCard(
                         )
                     }
                 }
-            }
+            } + listOfNotNull(secondaryExecutionAction)
 
     DeliberateSwipeRevealCard(
         commitThresholdFraction = SwipeDismissCardDefaults.COMMIT_THRESHOLD_FRACTION,
@@ -1362,6 +1442,9 @@ private fun SwipeToDismissRuleCard(
             cardActions = cardIconPairs,
             onToggleEnabled = onToggleEnabled,
             onPreviewClick = onPreviewRule,
+            onRunNowClick = onRunNow,
+            primaryRuleAction = primaryRuleAction,
+            canRunNow = canRunNow,
             onCancelRunClick = onCancelManualRun,
             showInlineProgressCancel = showInlineProgressCancel,
             hasStaleFolder = hasStaleFolder,

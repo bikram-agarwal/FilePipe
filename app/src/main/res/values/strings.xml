@@ -756,6 +756,7 @@
     <string name="diagnostics_progressive_blur_enabled_format">Progressive blur enabled: %1$s</string>
     <string name="diagnostics_swipe_start_to_end_format">Swipe start-to-end: %1$s</string>
     <string name="diagnostics_swipe_end_to_start_format">Swipe end-to-start: %1$s</string>
+    <string name="diagnostics_primary_rule_action_format">Primary rule action: %1$s</string>
     <string name="diagnostics_bookmarked_folders_format">Bookmarked folders: %1$d</string>
     <string name="diagnostics_intro_seen_format">Intro seen: %1$s</string>
     <string name="diagnostics_in_app_review_never_ask_again_format">In-app review never ask again: %1$s</string>
@@ -784,8 +785,9 @@
     <string name="onboarding_lets_begin">Let\'s begin</string>
     <string name="onboarding_byline">by Bikram Agarwal</string>
     <!-- Feedback / new settings -->
-    <string name="settings_touch_sound_section">Haptics</string>
-    <string name="settings_swipe_gestures_section">Swipe gestures</string>
+    <string name="settings_interaction_section">Interaction</string>
+    <string name="settings_primary_rule_action">Primary action button</string>
+    <string name="settings_primary_rule_action_desc">Main button on rule cards (Delete rules always preview)</string>
     <string name="settings_swipe_right">Swipe right</string>
     <string name="settings_swipe_left">Swipe left</string>
     <string name="settings_swipe_action_trash">Trash</string>
@@ -862,6 +864,8 @@
 
     <!-- Rule detail — new fields -->
     <string name="preview_rule">Preview matching files</string>
+    <string name="run_now">Run now</string>
+    <string name="run_now_rule">Run rule now</string>
     <string name="rule_card_group">Group</string>
     <string name="rule_group_filter_all">All</string>
     <string name="rule_group_filter_ungrouped">Ungrouped</string>

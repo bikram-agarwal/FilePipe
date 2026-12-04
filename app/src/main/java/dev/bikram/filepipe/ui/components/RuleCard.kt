@@ -33,6 +33,7 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import dev.bikram.filepipe.R
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.domain.model.OperationMode
 import dev.bikram.filepipe.domain.model.Rule
 import dev.bikram.filepipe.domain.model.RunProgress
@@ -86,7 +88,7 @@ data class RuleCardAction(
     val iconName: String,
     val label: String,
     val onClick: () -> Unit,
-    val chipLabel: String? = null,
+    val enabled: Boolean = true,
 )
 
 enum class RuleCardFolderIssueSeverity {
@@ -201,11 +203,12 @@ fun RuleCard(
     onLongClick: () -> Unit, // toggles selection
     cardActions: List<RuleCardAction>, // non-swipe action icons shown in card
     onToggleEnabled: (Boolean) -> Unit,
-    // The card's main action. Every manual run starts from the preview sheet (its Run button), so
-    // the card never runs a rule directly.
     onPreviewClick: () -> Unit,
     onCancelRunClick: () -> Unit,
     modifier: Modifier = Modifier,
+    primaryRuleAction: PrimaryRuleAction = PrimaryRuleAction.PREVIEW,
+    canRunNow: Boolean = false,
+    onRunNowClick: () -> Unit = {},
     isSelectionMode: Boolean = false,
     showInlineProgressCancel: Boolean = false,
     hasStaleFolder: Boolean = false,
@@ -271,6 +274,9 @@ fun RuleCard(
                     cardActions = cardActions,
                     onToggleEnabled = onToggleEnabled,
                     onPreviewClick = onPreviewClick,
+                    onRunNowClick = onRunNowClick,
+                    primaryRuleAction = primaryRuleAction,
+                    canRunNow = canRunNow,
                     onCancelRunClick = onCancelRunClick,
                     showInlineProgressCancel = showInlineProgressCancel,
                     folderIssueSeverity = effectiveFolderIssueSeverity,
@@ -290,6 +296,9 @@ fun RuleCard(
                     onLongClick = onLongClick,
                     onToggleEnabled = onToggleEnabled,
                     onPreviewClick = onPreviewClick,
+                    onRunNowClick = onRunNowClick,
+                    primaryRuleAction = primaryRuleAction,
+                    canRunNow = canRunNow,
                     onCancelRunClick = onCancelRunClick,
                     showInlineProgressCancel = showInlineProgressCancel,
                     folderIssueSeverity = effectiveFolderIssueSeverity,
@@ -318,6 +327,9 @@ private fun CompactContent(
     onLongClick: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onPreviewClick: () -> Unit,
+    onRunNowClick: () -> Unit,
+    primaryRuleAction: PrimaryRuleAction,
+    canRunNow: Boolean,
     onCancelRunClick: () -> Unit,
     showInlineProgressCancel: Boolean,
     folderIssueSeverity: RuleCardFolderIssueSeverity?,
@@ -472,14 +484,34 @@ private fun CompactContent(
                                     }
                                 }
                             } else {
-                                // Preview is read-only, so it stays available for disabled rules and
-                                // while another rule runs; the sheet's Run button applies those limits.
-                                FilePipeFilledTonalIconButton(onClick = onPreviewClick) {
-                                    FilePipeMaterialRoundedSymbol(
-                                        name = "visibility",
-                                        contentDescription = stringResource(R.string.preview_title),
-                                        size = 20.dp,
-                                    )
+                                val runNowIsPrimary =
+                                    rule.operationMode != OperationMode.DELETE &&
+                                        primaryRuleAction == PrimaryRuleAction.RUN_NOW
+                                if (runNowIsPrimary) {
+                                    FilePipeFilledTonalIconButton(
+                                        onClick = onRunNowClick,
+                                        enabled = canRunNow,
+                                        tooltipLabel = stringResource(R.string.run_now_rule),
+                                    ) {
+                                        FilePipeMaterialRoundedSymbol(
+                                            name = "play_arrow",
+                                            contentDescription = stringResource(R.string.run_now),
+                                            size = 20.dp,
+                                        )
+                                    }
+                                } else {
+                                    // Preview is read-only, so it stays available for disabled rules and
+                                    // while another rule runs; the sheet's Run button applies those limits.
+                                    FilePipeFilledTonalIconButton(
+                                        onClick = onPreviewClick,
+                                        tooltipLabel = stringResource(R.string.preview_rule),
+                                    ) {
+                                        FilePipeMaterialRoundedSymbol(
+                                            name = "visibility",
+                                            contentDescription = stringResource(R.string.preview_title),
+                                            size = 20.dp,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -540,6 +572,9 @@ private fun ExpandedContent(
     cardActions: List<RuleCardAction>,
     onToggleEnabled: (Boolean) -> Unit,
     onPreviewClick: () -> Unit,
+    onRunNowClick: () -> Unit,
+    primaryRuleAction: PrimaryRuleAction,
+    canRunNow: Boolean,
     onCancelRunClick: () -> Unit,
     showInlineProgressCancel: Boolean,
     modifier: Modifier = Modifier,
@@ -624,6 +659,12 @@ private fun ExpandedContent(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    rule.groupName?.let { groupName ->
+                        RuleGroupTagChip(
+                            groupName = groupName,
+                            modifier = Modifier.widthIn(max = 120.dp),
+                        )
+                    }
                 }
                 if (showOperationalControls) {
                     FilePipeSwitch(
@@ -637,35 +678,6 @@ private fun ExpandedContent(
             }
 
             Column(modifier = Modifier.fillMaxWidth()) {
-                rule.groupName?.takeUnless { cardActions.any { action -> action.chipLabel != null } }?.let { groupName ->
-                    Spacer(Modifier.height(6.dp))
-                    val groupCd = stringResource(R.string.rule_group_badge_cd, groupName)
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = groupCd },
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        ) {
-                            FilePipeMaterialRoundedSymbol(
-                                name = "stacks",
-                                contentDescription = null,
-                                size = 14.dp,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                            Text(
-                                text = groupName,
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
                 Spacer(Modifier.height(8.dp))
 
                 if (rule.fileExtensions.isEmpty()) {
@@ -960,60 +972,21 @@ private fun ExpandedContent(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    val actionIconColors =
+                        IconButtonDefaults.iconButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     cardActions.forEach { action ->
-                        if (action.chipLabel != null) {
-                            val chipContentDescription = stringResource(R.string.rule_group_badge_cd, action.chipLabel)
-                            TooltipBox(
-                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                                tooltip = { PlainTooltip { CenteredTooltipText(action.label) } },
-                                state = rememberTooltipState(),
-                            ) {
-                                FilePipeFilterChip(
-                                    selected = true,
-                                    onClick = action.onClick,
-                                    modifier =
-                                        Modifier
-                                            .widthIn(max = 180.dp)
-                                            .semantics { contentDescription = chipContentDescription },
-                                    leadingIcon = {
-                                        FilePipeMaterialRoundedSymbol(
-                                            name = action.iconName,
-                                            contentDescription = null,
-                                            size = FilterChipDefaults.IconSize,
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = action.chipLabel,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    colors =
-                                        FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        ),
-                                    border =
-                                        FilterChipDefaults.filterChipBorder(
-                                            enabled = true,
-                                            selected = true,
-                                            borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0f),
-                                        ),
-                                )
-                            }
-                        } else {
-                            FilePipeIconButton(
-                                onClick = action.onClick,
-                                tooltipLabel = action.label,
-                            ) {
-                                FilePipeMaterialRoundedSymbol(
-                                    name = action.iconName,
-                                    contentDescription = action.label,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                        FilePipeIconButton(
+                            onClick = action.onClick,
+                            enabled = action.enabled,
+                            colors = actionIconColors,
+                            tooltipLabel = action.label,
+                        ) {
+                            FilePipeMaterialRoundedSymbol(
+                                name = action.iconName,
+                                contentDescription = action.label,
+                            )
                         }
                     }
                 }
@@ -1047,28 +1020,58 @@ private fun ExpandedContent(
                             }
                         }
                     } else if (!runInProgress) {
-                        TooltipBox(
-                            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
-                            tooltip = { PlainTooltip { CenteredTooltipText(stringResource(R.string.preview_rule)) } },
-                            state = rememberTooltipState(),
-                        ) {
-                            // Read-only, so not gated on rule.isEnabled / another run (see CompactContent).
-                            FilePipeFilledTonalButton(
-                                onClick = onPreviewClick,
-                                shape = pillShape,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        val runNowIsPrimary =
+                            rule.operationMode != OperationMode.DELETE &&
+                                primaryRuleAction == PrimaryRuleAction.RUN_NOW
+                        if (runNowIsPrimary) {
+                            TooltipBox(
+                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                                tooltip = { PlainTooltip { CenteredTooltipText(stringResource(R.string.run_now_rule)) } },
+                                state = rememberTooltipState(),
                             ) {
-                                FilePipeMaterialRoundedSymbol(
-                                    name = "visibility",
-                                    contentDescription = null,
-                                    size = 20.dp,
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(R.string.preview_title),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
+                                FilePipeFilledTonalButton(
+                                    onClick = onRunNowClick,
+                                    enabled = canRunNow,
+                                    shape = pillShape,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                ) {
+                                    FilePipeMaterialRoundedSymbol(
+                                        name = "play_arrow",
+                                        contentDescription = null,
+                                        size = 20.dp,
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.run_now),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
+                        } else {
+                            TooltipBox(
+                                positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+                                tooltip = { PlainTooltip { CenteredTooltipText(stringResource(R.string.preview_rule)) } },
+                                state = rememberTooltipState(),
+                            ) {
+                                // Read-only, so not gated on rule.isEnabled / another run (see CompactContent).
+                                FilePipeFilledTonalButton(
+                                    onClick = onPreviewClick,
+                                    shape = pillShape,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                ) {
+                                    FilePipeMaterialRoundedSymbol(
+                                        name = "visibility",
+                                        contentDescription = null,
+                                        size = 20.dp,
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = stringResource(R.string.preview_title),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1079,6 +1082,42 @@ private fun ExpandedContent(
 }
 
 private const val RULE_CARD_MAX_VISIBLE_SOURCES = 3
+
+/** Compact Remember-style visual tag chip shown next to the rule name when the rule belongs to a group. */
+@Composable
+private fun RuleGroupTagChip(
+    groupName: String,
+    modifier: Modifier = Modifier,
+) {
+    val groupCd = stringResource(R.string.rule_group_badge_cd, groupName)
+    val shape = MaterialTheme.shapes.small
+    val containerColor = MaterialTheme.colorScheme.surfaceVariant
+    val contentColor = MaterialTheme.colorScheme.onSurface
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier =
+            modifier
+                .background(containerColor, shape)
+                .semantics(mergeDescendants = true) { contentDescription = groupCd }
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        FilePipeMaterialRoundedSymbol(
+            name = "stacks",
+            contentDescription = null,
+            size = 13.dp,
+            tint = contentColor,
+            weight = FontWeight.Medium,
+        )
+        Text(
+            text = groupName,
+            style = MaterialTheme.typography.labelSmall,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 private val LabelLeadingIconSize = 14.dp
 private val LabelLeadingIconSpacing = 4.dp

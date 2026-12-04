@@ -67,6 +67,7 @@ private object PrefKeys {
     val LOG_RETENTION_DAYS = intPreferencesKey("log_retention_days")
     val SWIPE_START_TO_END = stringPreferencesKey("swipe_start_to_end")
     val SWIPE_END_TO_START = stringPreferencesKey("swipe_end_to_start")
+    val PRIMARY_RULE_ACTION = stringPreferencesKey("primary_rule_action")
     val RULES_SORT_KEY = stringPreferencesKey("rules_sort_key")
     val RULES_SORT_DIRECTION = stringPreferencesKey("rules_sort_direction")
     val RULES_COMPACT_MODE = booleanPreferencesKey("rules_compact_mode")
@@ -213,6 +214,10 @@ class UserPreferencesRepository
                         prefs[PrefKeys.SWIPE_END_TO_START]
                             ?.let { runCatching { SwipeAction.valueOf(it) }.getOrNull() }
                             ?: SwipeAction.DELETE,
+                    primaryRuleAction =
+                        prefs[PrefKeys.PRIMARY_RULE_ACTION]
+                            ?.let { runCatching { PrimaryRuleAction.valueOf(it) }.getOrNull() }
+                            ?: PrimaryRuleAction.PREVIEW,
                     rulesSortKey =
                         prefs[PrefKeys.RULES_SORT_KEY]
                             ?.let { runCatching { HistorySortKey.valueOf(it) }.getOrNull() }
@@ -332,6 +337,10 @@ class UserPreferencesRepository
 
         suspend fun setSwipeEndToStart(action: SwipeAction) {
             dataStore.edit { it[PrefKeys.SWIPE_END_TO_START] = action.name }
+        }
+
+        suspend fun setPrimaryRuleAction(action: PrimaryRuleAction) {
+            dataStore.edit { it[PrefKeys.PRIMARY_RULE_ACTION] = action.name }
         }
 
         suspend fun setRulesSort(
@@ -758,6 +767,9 @@ class UserPreferencesRepository
                 }
                 runCatching { SwipeAction.valueOf(dto.swipeEndToStart) }.getOrNull()?.let { action ->
                     prefs[PrefKeys.SWIPE_END_TO_START] = action.name
+                }
+                runCatching { PrimaryRuleAction.valueOf(dto.primaryRuleAction) }.getOrNull()?.let { action ->
+                    prefs[PrefKeys.PRIMARY_RULE_ACTION] = action.name
                 }
                 dto.rulesSortKey?.let { raw ->
                     runCatching { HistorySortKey.valueOf(raw) }.getOrNull()?.let { key ->

@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppPreferences
 import dev.bikram.filepipe.data.preferences.FolderAccessMode
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.data.preferences.UserPreferencesRepository
 import dev.bikram.filepipe.data.repository.FileEntry
@@ -311,10 +312,13 @@ data class RulesUiState(
     val staleRuleErrorIds: Set<Long> = emptySet(),
     val swipeStartToEnd: SwipeAction = SwipeAction.EDIT,
     val swipeEndToStart: SwipeAction = SwipeAction.DELETE,
+    val primaryRuleAction: PrimaryRuleAction = PrimaryRuleAction.PREVIEW,
     val selectedRuleIds: Set<Long> = emptySet(),
     val selectedRulesCommonGroup: String? = null,
     /** Whether any selected rule is in a group (the group sheet offers Remove from group only then). */
     val selectedRulesHaveGroup: Boolean = false,
+    val selectedRulesHasDelete: Boolean = false,
+    val selectedRulesHasEnabled: Boolean = false,
     val progressMap: Map<Long, RunProgress> = emptyMap(),
     val isRunning: Boolean = false,
     val manualRunCancelAnchor: ManualRunCancelAnchor = ManualRunCancelAnchor.None,
@@ -428,6 +432,7 @@ class RulesViewModel
                     staleRuleErrorIds = staleErrorIds,
                     swipeStartToEnd = prefs.swipeStartToEnd,
                     swipeEndToStart = prefs.swipeEndToStart,
+                    primaryRuleAction = prefs.primaryRuleAction,
                     selectedRuleIds = selected,
                     sortKey = sortedRules.sortKey,
                     sortDirection = sortedRules.sortDirection,
@@ -476,6 +481,8 @@ class RulesViewModel
                                 .distinct()
                                 .singleOrNull(),
                         selectedRulesHaveGroup = selectedRules.any { rule -> rule.groupName != null },
+                        selectedRulesHasDelete = selectedRules.any { rule -> rule.operationMode == OperationMode.DELETE },
+                        selectedRulesHasEnabled = selectedRules.any { rule -> rule.isEnabled },
                         allRulesCount = allRules.size,
                         enabledRuleIds = enabledRuleIds(allRules),
                         availableGroups = availableGroups,
@@ -713,6 +720,37 @@ class RulesViewModel
          * reads Delete in the error color); a preview older than [DELETE_CONFIRMATION_MAX_AGE_MS]
          * falls back to that dialog's fresh scan.
          */
+        fun runSelectedNow() {
+            if (uiState.value.isRunning) return
+            val selectedRules = _rules.value.filter { rule -> rule.id in _selectedRuleIds.value }
+            if (selectedRules.isEmpty()) return
+            if (selectedRules.any { rule -> rule.operationMode == OperationMode.DELETE }) {
+                startPreviewSelected()
+                return
+            }
+            val enabledSelected = selectedRules.filter { rule -> rule.isEnabled }
+            if (enabledSelected.isEmpty()) return
+            clearSelection()
+            enqueueManualRun(
+                rules = enabledSelected,
+                anchor = ManualRunCancelAnchor.RunSelectedBar,
+                useCache = false,
+            )
+        }
+
+        fun runRuleNow(rule: Rule) {
+            if (!rule.isEnabled || uiState.value.isRunning) return
+            if (rule.operationMode == OperationMode.DELETE) {
+                startPreview(rule)
+                return
+            }
+            enqueueManualRun(
+                rules = listOf(rule),
+                anchor = ManualRunCancelAnchor.SingleRule(rule.id),
+                useCache = false,
+            )
+        }
+
         fun runPreviewedRules() {
             val preview = _previewState.value ?: return
             if (preview.run != null) return

@@ -208,8 +208,12 @@ enum class SettingsSectionKey(
     Appearance("appearance", "palette", R.string.settings_appearance_section),
     FolderAccess("folder_access", "folder_open", R.string.settings_folder_access_section),
     Schedule("schedule", "calendar_clock", R.string.settings_schedule_section, legacyRouteKeys = listOf("notifications")),
-    TouchSound("touch_sound", "vibration", R.string.settings_touch_sound_section),
-    SwipeActions("swipe_actions", "swipe_left", R.string.settings_swipe_gestures_section),
+    Interaction(
+        "interaction",
+        "touch_app",
+        R.string.settings_interaction_section,
+        legacyRouteKeys = listOf("touch_sound", "swipe_actions"),
+    ),
     Backup("backup", "save", R.string.settings_backup_section),
     Updates("updates", "system_update", R.string.settings_updates_section),
     About("about", "info", R.string.settings_about_section),
@@ -1158,13 +1162,13 @@ fun SettingsScreen(
                 }
             }
 
-            // Touch & Sound
-            if (shouldRenderSection(SettingsSectionKey.TouchSound)) {
+            // Interaction (primary rule action, swipe gestures, haptics)
+            if (shouldRenderSection(SettingsSectionKey.Interaction)) {
                 item {
                     SettingsExpandableSection(
-                        sectionKey = SettingsSectionKey.TouchSound.routeKey,
-                        iconName = SettingsSectionKey.TouchSound.iconName,
-                        title = stringResource(R.string.settings_touch_sound_section),
+                        sectionKey = SettingsSectionKey.Interaction.routeKey,
+                        iconName = SettingsSectionKey.Interaction.iconName,
+                        title = stringResource(R.string.settings_interaction_section),
                         collapsedSectionKeys = currentCollapsedSectionKeys,
                         onCollapsedSectionKeysChange = ::updateCollapsedSettingsSectionKeys,
                         showHeader = showSectionHeaders,
@@ -1172,35 +1176,13 @@ fun SettingsScreen(
                         highlightedSectionKey = activeSectionHighlightKey,
                     ) {
                         GroupedListColumn {
-                            GroupedListItem(position = GroupPosition.ONLY) {
-                                SettingsToggleRow(
-                                    iconName = "vibration",
-                                    title = stringResource(R.string.settings_haptic_feedback),
-                                    subtitle = stringResource(R.string.settings_haptic_feedback_desc),
-                                    checked = preferences.hapticFeedbackEnabled,
-                                    onCheckedChange = viewModel::setHapticFeedbackEnabled,
+                            GroupedListItem(position = GroupPosition.FIRST) {
+                                PrimaryRuleActionSettingsRow(
+                                    selected = preferences.primaryRuleAction,
+                                    onSelect = viewModel::setPrimaryRuleAction,
                                 )
                             }
-                        }
-                    }
-                }
-            }
-
-            // Swipe Actions
-            if (shouldRenderSection(SettingsSectionKey.SwipeActions)) {
-                item {
-                    SettingsExpandableSection(
-                        sectionKey = SettingsSectionKey.SwipeActions.routeKey,
-                        iconName = SettingsSectionKey.SwipeActions.iconName,
-                        title = stringResource(R.string.settings_swipe_gestures_section),
-                        collapsedSectionKeys = currentCollapsedSectionKeys,
-                        onCollapsedSectionKeysChange = ::updateCollapsedSettingsSectionKeys,
-                        showHeader = showSectionHeaders,
-                        forceExpanded = forceExpandedSections,
-                        highlightedSectionKey = activeSectionHighlightKey,
-                    ) {
-                        GroupedListColumn {
-                            GroupedListItem(position = GroupPosition.ONLY) {
+                            GroupedListItem(position = GroupPosition.MIDDLE) {
                                 SwipeExecuteOneActionsEditor(
                                     startTitle = stringResource(R.string.settings_swipe_right),
                                     endTitle = stringResource(R.string.settings_swipe_left),
@@ -1208,6 +1190,15 @@ fun SettingsScreen(
                                     endAction = preferences.swipeEndToStart,
                                     onStartActionChange = { viewModel.setSwipeStartToEnd(it) },
                                     onEndActionChange = { viewModel.setSwipeEndToStart(it) },
+                                )
+                            }
+                            GroupedListItem(position = GroupPosition.LAST) {
+                                SettingsToggleRow(
+                                    iconName = "vibration",
+                                    title = stringResource(R.string.settings_haptic_feedback),
+                                    subtitle = stringResource(R.string.settings_haptic_feedback_desc),
+                                    checked = preferences.hapticFeedbackEnabled,
+                                    onCheckedChange = viewModel::setHapticFeedbackEnabled,
                                 )
                             }
                         }

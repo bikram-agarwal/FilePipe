@@ -227,6 +227,7 @@ object DiagnosticLog {
         appendLine(context.getString(R.string.diagnostics_progressive_blur_enabled_format, preferences.progressiveBlurEnabled.toString()))
         appendLine(context.getString(R.string.diagnostics_swipe_start_to_end_format, preferences.swipeStartToEnd.toString()))
         appendLine(context.getString(R.string.diagnostics_swipe_end_to_start_format, preferences.swipeEndToStart.toString()))
+        appendLine(context.getString(R.string.diagnostics_primary_rule_action_format, preferences.primaryRuleAction.toString()))
         appendLine(context.getString(R.string.diagnostics_bookmarked_folders_format, preferences.bookmarkedFolders.size))
         appendLine(context.getString(R.string.diagnostics_intro_seen_format, preferences.hasSeenIntro.toString()))
         appendLine(context.getString(R.string.diagnostics_in_app_review_never_ask_again_format, preferences.inAppReviewAutoNeverAskAgain.toString()))

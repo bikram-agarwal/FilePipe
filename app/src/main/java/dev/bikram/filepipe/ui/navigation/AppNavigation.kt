@@ -145,6 +145,7 @@ import androidx.navigation.navArgument
 import dev.bikram.filepipe.BuildConfig
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppPreferences
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.UpdateCheckSchedule
 import dev.bikram.filepipe.shortcuts.PendingShortcutRepository
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
@@ -1688,9 +1689,13 @@ private fun RulesTwoPaneRoute(
                             totalRuleCount = uiState.rules.size,
                             isRunning = uiState.isRunning,
                             showRunCancel = uiState.manualRunCancelAnchor == ManualRunCancelAnchor.RunSelectedBar,
+                            primaryRuleAction = uiState.primaryRuleAction,
+                            selectedSupportsDirectRun = !uiState.selectedRulesHasDelete,
+                            canRunSelectedNow = uiState.selectedRulesHasEnabled && !uiState.isRunning,
                             onSelectAll = viewModel::selectAll,
                             onClearSelection = viewModel::clearSelection,
                             onPreviewSelected = viewModel::startPreviewSelected,
+                            onRunSelectedNow = viewModel::runSelectedNow,
                             onDeleteSelected = { pendingDeleteSelected = true },
                             onGroupSelected = { selectionGroupPickerTarget = uiState.selectionGroupPickerTarget() },
                             onCancelRun = viewModel::cancelManualRun,
@@ -1772,9 +1777,13 @@ private fun RulesSelectionActionPane(
     totalRuleCount: Int,
     isRunning: Boolean,
     showRunCancel: Boolean,
+    primaryRuleAction: PrimaryRuleAction,
+    selectedSupportsDirectRun: Boolean,
+    canRunSelectedNow: Boolean,
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit,
     onPreviewSelected: () -> Unit,
+    onRunSelectedNow: () -> Unit,
     onDeleteSelected: () -> Unit,
     onGroupSelected: () -> Unit,
     onCancelRun: () -> Unit,
@@ -1859,19 +1868,58 @@ private fun RulesSelectionActionPane(
                         label = stringResource(R.string.run_cancel_selection),
                     )
                 }
-                // Every manual run goes through the preview sheet, whose Run button starts it. Preview
-                // itself is read-only, so like the rule cards and the phone selection bar it stays
-                // available while a run is going; the sheet's Run button is what waits.
-                FilePipeButton(
-                    onClick = onPreviewSelected,
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = pillShape,
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                ) {
-                    RulesSelectionActionContent(
-                        iconName = "visibility",
-                        label = stringResource(R.string.preview_title),
-                    )
+                val selectedRunNowIsPrimary =
+                    selectedSupportsDirectRun && primaryRuleAction == PrimaryRuleAction.RUN_NOW
+                if (selectedRunNowIsPrimary) {
+                    FilePipeButton(
+                        onClick = onRunSelectedNow,
+                        enabled = canRunSelectedNow,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = pillShape,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    ) {
+                        RulesSelectionActionContent(
+                            iconName = "play_arrow",
+                            label = stringResource(R.string.run_now),
+                        )
+                    }
+                    FilePipeFilledTonalButton(
+                        onClick = onPreviewSelected,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = pillShape,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    ) {
+                        RulesSelectionActionContent(
+                            iconName = "visibility",
+                            label = stringResource(R.string.preview_title),
+                        )
+                    }
+                } else {
+                    FilePipeButton(
+                        onClick = onPreviewSelected,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = pillShape,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    ) {
+                        RulesSelectionActionContent(
+                            iconName = "visibility",
+                            label = stringResource(R.string.preview_title),
+                        )
+                    }
+                    if (selectedSupportsDirectRun) {
+                        FilePipeFilledTonalButton(
+                            onClick = onRunSelectedNow,
+                            enabled = canRunSelectedNow,
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                            shape = pillShape,
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                        ) {
+                            RulesSelectionActionContent(
+                                iconName = "play_arrow",
+                                label = stringResource(R.string.run_now),
+                            )
+                        }
+                    }
                 }
                 // Same action as the phone selection bar's Group button (that bar is hidden in two-pane
                 // layouts). Off during a run like Select all and Delete; the phone bar is hidden then too.

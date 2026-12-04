@@ -5,16 +5,22 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,14 +32,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.bikram.filepipe.R
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.data.preferences.materialSymbolName
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
+import dev.bikram.filepipe.ui.components.FilePipeToggleButton
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.theme.swipeActionAccent
 
@@ -53,6 +63,111 @@ internal fun swipeActionLabel(action: SwipeAction): String =
         SwipeAction.PREVIEW -> stringResource(R.string.preview_title)
         SwipeAction.VIEW_HISTORY -> stringResource(R.string.settings_swipe_action_history)
     }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PrimaryRuleActionSettingsRow(
+    selected: PrimaryRuleAction,
+    onSelect: (PrimaryRuleAction) -> Unit,
+) {
+    val options = PrimaryRuleAction.entries
+    val colors =
+        ToggleButtonDefaults.colors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+    val labels =
+        options.map { option ->
+            when (option) {
+                PrimaryRuleAction.PREVIEW -> stringResource(R.string.preview_title)
+                PrimaryRuleAction.RUN_NOW -> stringResource(R.string.run_now)
+            }
+        }
+    val shapes =
+        options.mapIndexed { index, _ ->
+            when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            }
+        }
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.settings_primary_rule_action),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.settings_primary_rule_action_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ButtonGroup(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            overflowIndicator = { menuState ->
+                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+            },
+        ) {
+            options.forEachIndexed { index, option ->
+                val label = labels[index]
+                val iconName =
+                    when (option) {
+                        PrimaryRuleAction.PREVIEW -> "visibility"
+                        PrimaryRuleAction.RUN_NOW -> "play_arrow"
+                    }
+                customItem(
+                    buttonGroupContent = {
+                        FilePipeToggleButton(
+                            checked = selected == option,
+                            onCheckedChange = { checked -> if (checked) onSelect(option) },
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .semantics { role = Role.RadioButton },
+                            shapes = shapes[index],
+                            colors = colors,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            FilePipeMaterialRoundedSymbol(
+                                name = iconName,
+                                contentDescription = null,
+                                size = 18.dp,
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
+                    menuContent = { menuState ->
+                        FilePipeDropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                onSelect(option)
+                                menuState.dismiss()
+                            },
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 internal fun SwipeExecuteOneActionsEditor(

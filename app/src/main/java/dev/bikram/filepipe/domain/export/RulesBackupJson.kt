@@ -4,6 +4,7 @@ package dev.bikram.filepipe.domain.export
 
 import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppPreferences
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.data.repository.legacyFilenamePatternAsLines
 import dev.bikram.filepipe.domain.model.ConflictPolicy
@@ -147,6 +148,7 @@ data class SettingsBackupDto(
     val logRetentionDays: Int = 30,
     val swipeStartToEnd: String = SwipeAction.EDIT.name,
     val swipeEndToStart: String = SwipeAction.DELETE.name,
+    val primaryRuleAction: String = PrimaryRuleAction.PREVIEW.name,
     val rulesSortKey: String? = null,
     val rulesSortDirection: String? = null,
     val rulesCompactMode: Boolean = false,
@@ -272,6 +274,7 @@ fun AppPreferences.toBackupDto(): SettingsBackupDto =
         logRetentionDays = logRetentionDays,
         swipeStartToEnd = swipeStartToEnd.name,
         swipeEndToStart = swipeEndToStart.name,
+        primaryRuleAction = primaryRuleAction.name,
         rulesSortKey = rulesSortKey.name,
         rulesSortDirection = rulesSortDirection.name,
         rulesCompactMode = rulesCompactMode,

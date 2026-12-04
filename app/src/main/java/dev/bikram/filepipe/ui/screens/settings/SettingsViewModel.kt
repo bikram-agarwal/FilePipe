@@ -17,6 +17,7 @@ import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppPreferences
 import dev.bikram.filepipe.data.preferences.AppThemeMode
 import dev.bikram.filepipe.data.preferences.FolderAccessMode
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.data.preferences.ThemePaletteStyle
 import dev.bikram.filepipe.data.preferences.UpdateCheckSchedule
@@ -319,6 +320,11 @@ class SettingsViewModel
         fun setSwipeEndToStart(action: SwipeAction) =
             viewModelScope.launch {
                 userPreferencesRepository.setSwipeEndToStart(action)
+            }
+
+        fun setPrimaryRuleAction(action: PrimaryRuleAction) =
+            viewModelScope.launch {
+                userPreferencesRepository.setPrimaryRuleAction(action)
             }
 
         fun setHapticFeedbackEnabled(enabled: Boolean) =

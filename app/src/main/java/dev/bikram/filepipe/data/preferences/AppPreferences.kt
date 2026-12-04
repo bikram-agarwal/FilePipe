@@ -4,6 +4,11 @@ import dev.bikram.filepipe.BuildConfig
 import dev.bikram.filepipe.domain.model.HistorySortDirection
 import dev.bikram.filepipe.domain.model.HistorySortKey
 
+enum class PrimaryRuleAction {
+    PREVIEW,
+    RUN_NOW,
+}
+
 enum class SwipeAction {
     EDIT,
     DELETE,
@@ -57,6 +62,7 @@ data class AppPreferences(
     val logRetentionDays: Int = 30,
     val swipeStartToEnd: SwipeAction = SwipeAction.EDIT,
     val swipeEndToStart: SwipeAction = SwipeAction.DELETE,
+    val primaryRuleAction: PrimaryRuleAction = PrimaryRuleAction.PREVIEW,
     val rulesSortKey: HistorySortKey = HistorySortKey.LAST_RAN,
     val rulesSortDirection: HistorySortDirection = HistorySortDirection.DESCENDING,
     val rulesCompactMode: Boolean = false,
