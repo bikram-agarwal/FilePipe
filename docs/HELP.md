@@ -57,11 +57,13 @@
 - If every file include pattern requires a specific extension (such as `*.pdf`) but your file types do not include it — or you only selected **No extension** — the rule editor shows a warning because no files would match.
 
 ### How do I run a rule manually?
-- Tap **Preview** on a rule card. A sheet lists the files the rule would act on.
-- Tap the sheet's **Move**, **Copy**, or **Delete** button to run it. The run progess is shown in the sheet, file by file, and you can **Cancel** it there. When it ends, tap **Done**, or **View in History** to see what happened.
-- To run several rules at once, long-press a rule card to start selecting, pick the others, then tap **Preview**. If the rules do different things, the button reads **Run**.
-- The run acts on exactly the files the sheet listed. A listed file that changed since then is left alone, and a file that appeared since then waits for the next run.
-- If you close the sheet while it runs, the run keeps going and its progress shows on the rule card.
+- By default, **Preview** is the primary button on rule cards and the multi-select bar. Tapping **Preview** opens a sheet listing the files the rule would act on.
+- Tap the sheet's **Move**, **Copy**, or **Delete** button to run it. Progress is shown in the sheet file by file, and you can **Cancel** it there. When it ends, tap **Done**, or **View in History** to see what happened.
+- For **Move** and **Copy** rules, you can also run directly with **Run now** — either from its secondary button on an expanded card or multi-select bar, or by choosing **Run now** as the primary button in **Settings → Interaction**.
+- **Delete** rules always show **Preview** only (never a direct Run now button), so you always see and confirm which files will be permanently deleted.
+- To act on several rules at once, long-press a rule card to start selecting, pick the others, then tap **Preview** or **Run now** on the selection bar. If a previewed batch mixes different actions, the sheet's button reads **Run**.
+- A run started from the preview sheet acts on exactly the files the sheet listed. A listed file that changed since then is left alone, and a file that appeared since then waits for the next run.
+- If you close the sheet while it runs (or start a direct **Run now**), the run keeps going and its progress shows on the rule card.
 
 ---
 
@@ -103,7 +105,7 @@
 - **Delete** permanently removes matched files from your source folders. There is no destination folder and no undo anywhere in the app.
 - The rule editor shows a warning when **Delete** is selected. Use **Preview** first and narrow your filters carefully before you run or schedule the rule.
 - **Conflict setting** does not apply to **Delete** — it is only used for **Move** and **Copy**.
-- When you run it yourself, the preview sheet is the confirmation: it says the files would be **permanently deleted**, and its button turns red (reading **Delete**, or **Run** if the batch mixes in other rules). Only the files it lists are deleted, and a listed file that changed since is kept.
+- When you run it yourself, **Delete** rules always open the preview sheet as confirmation (even if **Run now** is set as the primary button in **Settings → Interaction**): it says the files would be **permanently deleted**, and its button turns red (reading **Delete**, or **Run** if the batch mixes in other rules). Only the files it lists are deleted, and a listed file that changed since is kept.
 - If the sheet has been open for more than 5 minutes, tapping **Delete** closes it, scans again, and asks you to confirm in a dialog instead.
 - Scheduled delete rules run automatically in the background with no confirmation at all. Double-check filters and schedules before turning them on.
 

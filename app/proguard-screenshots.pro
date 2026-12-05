@@ -5,19 +5,24 @@
 # Regenerate after changing the screenshot tests: list the app classes they reference with
 #   jdeps -verbose:class <androidTest classes>/dev/bikram/filepipe/screenshots
 
+-keep class dev.bikram.filepipe.AppDatabase { *; }
 -keep class dev.bikram.filepipe.MainActivity { *; }
+-keep class dev.bikram.filepipe.data.local.dao.FileMovedDao { *; }
+-keep class dev.bikram.filepipe.data.local.dao.RunHistoryDao { *; }
 -keep class dev.bikram.filepipe.data.preferences.AppColorSource { *; }
 -keep class dev.bikram.filepipe.data.preferences.AppPreferences { *; }
 -keep class dev.bikram.filepipe.data.preferences.AppPreferences$Companion { *; }
 -keep class dev.bikram.filepipe.data.preferences.AppThemeMode { *; }
 -keep class dev.bikram.filepipe.data.preferences.FolderAccessMode { *; }
+-keep class dev.bikram.filepipe.data.preferences.PrimaryRuleAction { *; }
 -keep class dev.bikram.filepipe.data.preferences.SwipeAction { *; }
 -keep class dev.bikram.filepipe.data.preferences.ThemePaletteStyle { *; }
 -keep class dev.bikram.filepipe.data.preferences.UpdateCheckSchedule { *; }
 -keep class dev.bikram.filepipe.data.preferences.UserPreferencesRepository { *; }
+-keep class dev.bikram.filepipe.data.repository.RuleRepository { *; }
+-keep class dev.bikram.filepipe.devtools.DemoRuleSeed { *; }
 -keep class dev.bikram.filepipe.devtools.DevMockFileMove { *; }
--keep class dev.bikram.filepipe.di.SettingsDependenciesEntryPoint { *; }
--keep class dev.bikram.filepipe.domain.export.RulesBackupJsonKt { *; }
+-keep class dev.bikram.filepipe.di.DevOptionsDependenciesEntryPoint { *; }
 -keep class dev.bikram.filepipe.domain.model.ConflictPolicy { *; }
 -keep class dev.bikram.filepipe.domain.model.FileMoved { *; }
 -keep class dev.bikram.filepipe.domain.model.FileOrientation { *; }
@@ -32,10 +37,15 @@
 -keep class dev.bikram.filepipe.domain.model.RunStatus { *; }
 -keep class dev.bikram.filepipe.domain.model.ScheduleType { *; }
 -keep class dev.bikram.filepipe.domain.model.TriggerType { *; }
--keep class dev.bikram.filepipe.domain.usecase.ImportRulesUseCase { *; }
+
+# Top-level screenshot seeding hook in SettingsScreen.kt. Nothing in the app calls it, so R8 would
+# otherwise strip it and the androidTest fails with NoSuchMethodError.
+-keep class dev.bikram.filepipe.ui.screens.settings.SettingsScreenKt {
+    void seedSettingsCollapsedSectionKeysForScreenshots(java.util.Set);
+}
 
 # The Hilt component implementing the entry point the tests use.
--keep class * implements dev.bikram.filepipe.di.SettingsDependenciesEntryPoint { *; }
+-keep class * implements dev.bikram.filepipe.di.DevOptionsDependenciesEntryPoint { *; }
 
 # Libraries the androidTest APK shares with the app. At runtime the test uses the app APK's copy,
 # so anything R8 strips from the app (e.g. androidx.tracing, which only the test runner needs)

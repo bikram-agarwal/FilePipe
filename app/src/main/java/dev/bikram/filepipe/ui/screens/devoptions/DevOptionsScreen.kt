@@ -345,8 +345,14 @@ fun DevOptionsScreen(
                             actions =
                                 listOf(
                                     DevAction(
-                                        label = stringResource(R.string.dev_options_action_add_mock_large_file_move_rule),
-                                        onClick = { viewModel.addMockLargeFileMoveRule() },
+                                        label =
+                                            if (state.hasMockRules) {
+                                                stringResource(R.string.dev_options_mock_rules_already_exist)
+                                            } else {
+                                                stringResource(R.string.dev_options_action_add_mock_rules)
+                                            },
+                                        enabled = !state.hasMockRules,
+                                        onClick = { viewModel.addMockRulesAndHistory() },
                                     ),
                                     DevAction(
                                         label = stringResource(R.string.dev_options_action_add_mock_saf_permission_lost_rule),
@@ -358,6 +364,7 @@ fun DevOptionsScreen(
                                     ),
                                     DevAction(
                                         label = stringResource(R.string.dev_options_action_remove_mock_rules),
+                                        enabled = state.hasMockRules,
                                         onClick = { viewModel.removeMockRulesAndHistory() },
                                     ),
                                     DevAction(

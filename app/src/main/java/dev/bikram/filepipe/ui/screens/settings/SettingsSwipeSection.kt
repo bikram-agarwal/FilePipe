@@ -182,9 +182,21 @@ internal fun SwipeExecuteOneActionsEditor(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = stringResource(R.string.settings_swipe_gestures_title),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = stringResource(R.string.settings_swipe_execute_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -206,8 +218,6 @@ internal fun SwipeExecuteOneActionsEditor(
                 modifier = Modifier.weight(1f),
             )
         }
-        SwipePanelDivider()
-        SwipeHintText(text = stringResource(R.string.settings_swipe_execute_hint))
     }
 }
 
@@ -377,25 +387,3 @@ internal fun SwipeAction.settingsSwipeAccent(): Color = swipeActionAccent()
 internal fun SwipeAction.settingsSwipeIconContainerColor(): Color = settingsSwipeAccent()
 
 internal fun SwipeAction.settingsSwipeIconColor(): Color = Color.White
-
-@Composable
-internal fun SwipePanelDivider() {
-    Box(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f)),
-    )
-}
-
-@Composable
-internal fun SwipeHintText(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}

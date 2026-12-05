@@ -3,6 +3,9 @@ package dev.bikram.filepipe.di
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.bikram.filepipe.AppDatabase
+import dev.bikram.filepipe.data.local.dao.FileMovedDao
+import dev.bikram.filepipe.data.local.dao.RunHistoryDao
 import dev.bikram.filepipe.data.preferences.UserPreferencesRepository
 import dev.bikram.filepipe.data.repository.RuleRepository
 import dev.bikram.filepipe.domain.usecase.ExportRulesUseCase
@@ -44,9 +47,15 @@ interface SettingsDependenciesEntryPoint {
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface DevOptionsDependenciesEntryPoint {
+    fun appDatabase(): AppDatabase
+
     fun userPreferencesRepository(): UserPreferencesRepository
 
     fun ruleRepository(): RuleRepository
+
+    fun runHistoryDao(): RunHistoryDao
+
+    fun fileMovedDao(): FileMovedDao
 
     fun updateCheckWorkScheduler(): UpdateCheckWorkScheduler
 

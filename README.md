@@ -63,7 +63,7 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 
 ### 🛡️ Safety & Reliability (Multiple Fail-Safes)
 
-- **Preview Mode**: See exactly which files will be affected before a single byte is moved. Works in batch mode too.
+- **Preview Mode & Direct Run**: See exactly which files will be affected before a single byte is moved — or set **Run now** as your primary button in **Settings → Interaction** for one-tap Move/Copy runs (Delete rules always preview first). Works in batch mode too.
 - **Cancel Mid-Run**: Stop any operation instantly mid-batch if you change your mind.
 - **Rule Trash** - Deleted rules go to Trash for 30 days, restore from History.
 - **Undo After the Fact**: Made a mistake? Reverse moves or delete copies directly from the history log, for a whole run or just the files you pick.

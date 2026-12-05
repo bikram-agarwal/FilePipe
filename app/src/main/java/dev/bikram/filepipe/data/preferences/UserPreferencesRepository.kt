@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.bikram.filepipe.domain.export.SettingsBackupDto
@@ -106,6 +107,7 @@ private object PrefKeys {
     val PLAY_AUTO_REVIEW_PROMPTED_FOR_LAST_UPDATE_TIME =
         longPreferencesKey("play_auto_review_prompted_for_last_update_time")
     val DEVELOPER_OPTIONS_ENABLED = booleanPreferencesKey("developer_options_enabled")
+    val DEV_MOCK_RULE_IDS = stringSetPreferencesKey("dev_mock_rule_ids")
     val CUSTOM_FONT_PATH = stringPreferencesKey("custom_font_path")
     val CUSTOM_FONT_NAME = stringPreferencesKey("custom_font_name")
 }
@@ -274,6 +276,28 @@ class UserPreferencesRepository
 
         val developerOptionsEnabledFlow: Flow<Boolean> =
             dataStore.data.map { prefs -> prefs[PrefKeys.DEVELOPER_OPTIONS_ENABLED] ?: false }
+
+        val devMockRuleIdsFlow: Flow<Set<Long>> =
+            dataStore.data.map { prefs ->
+                prefs[PrefKeys.DEV_MOCK_RULE_IDS]
+                    .orEmpty()
+                    .mapNotNull(String::toLongOrNull)
+                    .toSet()
+            }
+
+        suspend fun addDevMockRuleIds(ruleIds: Collection<Long>) {
+            if (ruleIds.isEmpty()) return
+            dataStore.edit { prefs ->
+                val current = prefs[PrefKeys.DEV_MOCK_RULE_IDS].orEmpty()
+                prefs[PrefKeys.DEV_MOCK_RULE_IDS] = current + ruleIds.map(Long::toString)
+            }
+        }
+
+        suspend fun clearDevMockRuleIds() {
+            dataStore.edit { prefs ->
+                prefs.remove(PrefKeys.DEV_MOCK_RULE_IDS)
+            }
+        }
 
         suspend fun getPreferencesSnapshot(): AppPreferences = preferencesFlow.first()
 

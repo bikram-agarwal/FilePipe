@@ -544,7 +544,8 @@
     <string name="dev_options_action_sync_scheduled_rules">Sync scheduled rules</string>
     <string name="dev_options_action_sync_update_checks">Sync update checks</string>
     <string name="dev_options_action_sync_log_pruning">Sync log pruning</string>
-    <string name="dev_options_action_add_mock_large_file_move_rule">Add a mock rule</string>
+    <string name="dev_options_action_add_mock_rules">Add mock rules and history</string>
+    <string name="dev_options_mock_rules_already_exist">Mock rules already exist</string>
     <string name="dev_options_action_add_mock_saf_permission_lost_rule">Add SAF permission-lost rule</string>
     <string name="dev_options_action_add_mock_saf_download_rule">Add SAF Download access rule</string>
     <string name="dev_options_action_remove_mock_rules">Remove mock rules and history</string>
@@ -660,8 +661,8 @@
     <string name="dev_options_event_updates_hidden">Updates are hidden for this build</string>
     <string name="dev_options_event_mock_update_notification_requested">Mock update notification requested</string>
     <string name="dev_options_event_mock_file_operation_notification_requested">Mock file operation notification requested</string>
-    <string name="dev_options_event_mock_large_file_rule_added">Mock rule added</string>
-    <string name="dev_options_event_mock_large_file_rule_exists">Mock rule already exists</string>
+    <string name="dev_options_event_mock_rules_added">Mock rules and history added</string>
+    <string name="dev_options_event_mock_rules_exist">Mock rules already exist</string>
     <string name="dev_options_event_mock_saf_permission_lost_rule_added">SAF permission-lost mock rule added</string>
     <string name="dev_options_event_mock_saf_download_rule_added">SAF Download access mock rule added</string>
     <string name="dev_options_event_mock_folder_issue_rule_exists">Folder issue mock rule already exists</string>
@@ -788,6 +789,7 @@
     <string name="settings_interaction_section">Interaction</string>
     <string name="settings_primary_rule_action">Primary action button</string>
     <string name="settings_primary_rule_action_desc">Main button on rule cards (Delete rules always preview)</string>
+    <string name="settings_swipe_gestures_title">Swipe gestures</string>
     <string name="settings_swipe_right">Swipe right</string>
     <string name="settings_swipe_left">Swipe left</string>
     <string name="settings_swipe_action_trash">Trash</string>

@@ -1,6 +1,9 @@
-## v3.12.1
+## v3.13.0 Choose primary action
 
 ### 🛠 Improved Features
+- Choose whether **Preview** or **Run now** is the primary action button on rule cards. Set at **Settings → Interaction**. Move and Copy rules offer both actions, while Delete rules always use Preview so you can confirm before deleting.
+- Haptics, swipe gestures, and the primary action button setting are now grouped together under **Settings → Interaction**.
+- A rule's group now appears as a compact tag chip next to the rule name, keeping the bottom action bar clean even for long group names.
 - Notification settings now group FilePipe's channels under "Rule runs" (progress and summaries) and "App" (update alerts), instead of listing them under "Other".
 - Settings sections now start collapsed each time the app is started. They stay as you left them while the app is running, but are no longer remembered after you close the app.
 

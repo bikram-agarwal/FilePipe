@@ -38,6 +38,7 @@ import dev.bikram.filepipe.data.local.entity.RunHistoryEntity
 import dev.bikram.filepipe.data.preferences.AppPreferences
 import dev.bikram.filepipe.data.preferences.UserPreferencesRepository
 import dev.bikram.filepipe.data.repository.RuleRepository
+import dev.bikram.filepipe.devtools.DemoRuleSeed
 import dev.bikram.filepipe.devtools.DevMockFileMove
 import dev.bikram.filepipe.di.IoDispatcher
 import dev.bikram.filepipe.diagnostics.DiagnosticLog
@@ -67,6 +68,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -110,6 +112,7 @@ data class DevOptionsUiState(
     val showUpdates: Boolean = false,
     val usePlayInAppUpdates: Boolean = false,
     val isGithubFlavor: Boolean = false,
+    val hasMockRules: Boolean = false,
 )
 
 @HiltViewModel
@@ -143,6 +146,16 @@ class DevOptionsViewModel
             viewModelScope.launch {
                 userPreferencesRepository.developerOptionsEnabledFlow.collect { enabled ->
                     _uiState.update { it.copy(developerOptionsEnabled = enabled) }
+                }
+            }
+            viewModelScope.launch {
+                combine(
+                    ruleRepository.observeAllRulesIncludingTrashed(),
+                    userPreferencesRepository.devMockRuleIdsFlow,
+                ) { allRules, trackedIds ->
+                    allRules.any { rule -> DemoRuleSeed.isMockRule(rule, trackedIds) }
+                }.collect { hasMocks ->
+                    _uiState.update { it.copy(hasMockRules = hasMocks) }
                 }
             }
             refresh()
@@ -217,34 +230,33 @@ class DevOptionsViewModel
             }
         }
 
-        fun addMockLargeFileMoveRule() {
+        fun addMockRulesAndHistory() {
             viewModelScope.launch {
-                val existingMockRule =
+                val insertedIds =
                     withContext(ioDispatcher) {
-                        ruleRepository.getAllRulesOrderedBySortOrder().firstOrNull(DevMockFileMove::isMockRule)
+                        val trackedIds = userPreferencesRepository.devMockRuleIdsFlow.first()
+                        val ids =
+                            DemoRuleSeed.seedDemoRulesAndHistory(
+                                appDatabase = appDatabase,
+                                ruleRepository = ruleRepository,
+                                runHistoryDao = runHistoryDao,
+                                fileMovedDao = fileMovedDao,
+                                mockMoveRuleName = context.getString(R.string.dev_options_mock_large_file_rule_name),
+                                trackedMockRuleIds = trackedIds,
+                            )
+                        userPreferencesRepository.addDevMockRuleIds(ids)
+                        ids
                     }
-                if (existingMockRule != null) {
-                    _events.emit(context.getString(R.string.dev_options_event_mock_large_file_rule_exists))
-                    return@launch
-                }
-                val now = System.currentTimeMillis()
-                ruleRepository.saveRule(
-                    Rule(
-                        name = context.getString(R.string.dev_options_mock_large_file_rule_name),
-                        sourceFolderPaths = listOf(DevMockFileMove.SOURCE_FOLDER_URI),
-                        destinationFolderPath = DevMockFileMove.DESTINATION_FOLDER_URI,
-                        fileExtensions = listOf("mp4", "mov", "jpg", "png", "mp3", "flac", "pdf", "docx", "zip", "dat"),
-                        isEnabled = true,
-                        createdAt = now,
-                        updatedAt = now,
-                        conflictPolicy = ConflictPolicy.RENAME_SUFFIX,
-                        operationMode = OperationMode.MOVE,
-                        suppressMissingSourceFolderCardWarning = true,
-                        icon = RuleIcon.DEFAULT,
+                _events.emit(
+                    context.getString(
+                        if (insertedIds.isNotEmpty()) {
+                            R.string.dev_options_event_mock_rules_added
+                        } else {
+                            R.string.dev_options_event_mock_rules_exist
+                        },
                     ),
                 )
-                _events.emit(context.getString(R.string.dev_options_event_mock_large_file_rule_added))
-                refresh()
+                if (insertedIds.isNotEmpty()) refresh()
             }
         }
 
@@ -274,18 +286,15 @@ class DevOptionsViewModel
 
         fun removeMockRulesAndHistory() {
             viewModelScope.launch {
-                val mockFolderIssueNames =
-                    setOf(
-                        context.getString(R.string.dev_options_mock_saf_permission_lost_rule_name),
-                        context.getString(R.string.dev_options_mock_saf_download_rule_name),
-                    )
                 withContext(ioDispatcher) {
+                    val trackedIds = userPreferencesRepository.devMockRuleIdsFlow.first()
                     val mockRuleIds =
                         ruleRepository
-                            .getAllRulesOrderedBySortOrder()
-                            .filter { rule ->
-                                DevMockFileMove.isMockRule(rule) || rule.name in mockFolderIssueNames
-                            }.map { rule -> rule.id }
+                            .observeAllRulesIncludingTrashed()
+                            .first()
+                            .filter { rule -> DemoRuleSeed.isMockRule(rule, trackedIds) }
+                            .map { rule -> rule.id }
+                            .toSet()
                     val mockHistoryRows =
                         runHistoryDao.getAllHistoryOnce().filter { history ->
                             history.ruleId in mockRuleIds ||
@@ -298,6 +307,7 @@ class DevOptionsViewModel
                         }
                     mockHistoryRows.forEach { history -> runHistoryDao.deleteHistoryById(history.id) }
                     mockRuleIds.forEach { ruleId -> ruleRepository.deleteRule(ruleId) }
+                    userPreferencesRepository.clearDevMockRuleIds()
                 }
                 _events.emit(context.getString(R.string.dev_options_event_mock_rules_removed))
                 refresh()
@@ -320,21 +330,23 @@ class DevOptionsViewModel
                 return
             }
             val now = System.currentTimeMillis()
-            ruleRepository.saveRule(
-                Rule(
-                    name = ruleName,
-                    sourceFolderPaths = sourceFolderPaths,
-                    destinationFolderPath = destinationFolderPath,
-                    fileExtensions = listOf("jpg", "png", "pdf"),
-                    isEnabled = true,
-                    createdAt = now,
-                    updatedAt = now,
-                    conflictPolicy = ConflictPolicy.RENAME_SUFFIX,
-                    operationMode = OperationMode.MOVE,
-                    suppressMissingSourceFolderCardWarning = false,
-                    icon = RuleIcon.DEFAULT,
-                ),
-            )
+            val savedId =
+                ruleRepository.saveRule(
+                    Rule(
+                        name = ruleName,
+                        sourceFolderPaths = sourceFolderPaths,
+                        destinationFolderPath = destinationFolderPath,
+                        fileExtensions = listOf("jpg", "png", "pdf"),
+                        isEnabled = true,
+                        createdAt = now,
+                        updatedAt = now,
+                        conflictPolicy = ConflictPolicy.RENAME_SUFFIX,
+                        operationMode = OperationMode.MOVE,
+                        suppressMissingSourceFolderCardWarning = false,
+                        icon = RuleIcon.DEFAULT,
+                    ),
+                )
+            userPreferencesRepository.addDevMockRuleIds(listOf(savedId))
             _events.emit(context.getString(addedMessageRes))
             refresh()
         }
@@ -703,6 +715,12 @@ class DevOptionsViewModel
                         workerStateSummary(ruleWorkerStates, scheduledRules.size),
                     ),
                 )
+            val trackedMockIds = userPreferencesRepository.devMockRuleIdsFlow.first()
+            val hasMockRules =
+                ruleRepository
+                    .observeAllRulesIncludingTrashed()
+                    .first()
+                    .any { rule -> DemoRuleSeed.isMockRule(rule, trackedMockIds) }
             return DevOptionsUiState(
                 loading = false,
                 developerOptionsEnabled = userPreferencesRepository.developerOptionsEnabledFlow.first(),
@@ -715,6 +733,7 @@ class DevOptionsViewModel
                 showUpdates = BuildConfig.CHECK_UPDATES,
                 usePlayInAppUpdates = BuildConfig.USE_PLAY_IN_APP_UPDATES,
                 isGithubFlavor = BuildConfig.FLAVOR == "github",
+                hasMockRules = hasMockRules,
             )
         }
 

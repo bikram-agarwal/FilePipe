@@ -34,7 +34,7 @@ Not every file in a folder should match. Narrow things down with:
 All optional, all collapsed by default so simple rules stay simple.
 
 <b>━━ 👁️ PREVIEW BEFORE YOU RUN ━━</b>
-Not sure a rule will pick up the right files? <b>Preview</b> it first. FilePipe shows exactly which files would be moved — without touching anything on disk.
+Not sure a rule will pick up the right files? <b>Preview</b> it first. FilePipe shows exactly which files would be moved — without touching anything on disk. Choose whether <b>Preview</b> or <b>Run now</b> is your primary button in Settings — Delete rules always preview first so nothing is removed by mistake.
 
 <b>━━ ⏰ FLEXIBLE SCHEDULES ━━</b>
 Run rules on demand, or schedule them to run:

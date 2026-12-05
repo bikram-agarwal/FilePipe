@@ -33,12 +33,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import dagger.hilt.android.EntryPointAccessors
-import dev.bikram.filepipe.BuildConfig
 import dev.bikram.filepipe.MainActivity
 import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppThemeMode
-import dev.bikram.filepipe.di.SettingsDependenciesEntryPoint
-import dev.bikram.filepipe.domain.export.buildAppBackupJson
+import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
+import dev.bikram.filepipe.devtools.DemoRuleSeed
+import dev.bikram.filepipe.di.DevOptionsDependenciesEntryPoint
+import dev.bikram.filepipe.domain.model.FileMoved
+import dev.bikram.filepipe.domain.model.RunHistory
 import dev.bikram.filepipe.ui.screens.settings.seedSettingsCollapsedSectionKeysForScreenshots
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
@@ -51,6 +53,7 @@ import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileOutputStream
+import dev.bikram.filepipe.domain.model.Rule as DomainRule
 
 /**
  * End-to-end Fastlane screenshot generator for FilePipe (8 phone + 4 tablet shots).
@@ -71,7 +74,7 @@ class FastlaneScreenshotsTest {
         )
 
     private lateinit var targetContext: Context
-    private lateinit var entryPoint: SettingsDependenciesEntryPoint
+    private lateinit var deps: DevOptionsDependenciesEntryPoint
 
     @Before
     fun setUp() {
@@ -82,38 +85,38 @@ class FastlaneScreenshotsTest {
             shouldCapture,
         )
         targetContext = InstrumentationRegistry.getInstrumentation().targetContext
-        entryPoint =
+        deps =
             EntryPointAccessors.fromApplication(
                 targetContext.applicationContext,
-                SettingsDependenciesEntryPoint::class.java,
+                DevOptionsDependenciesEntryPoint::class.java,
             )
         ScreenshotDemoData.ensureDemoDirectoriesExist()
     }
 
     @Test
     fun seedDemoStateOnly() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.DARK,
-                colorSource = AppColorSource.CURATED_GROVE,
-            )
-        val backupJson = ScreenshotDemoData.buildPhoneDateGroupedHistoryBackupJson(preferences)
-        seedBackupState(backupJson)
+        seedState(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.DARK,
+                    colorSource = AppColorSource.CURATED_GROVE,
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+            historyEntries = ScreenshotDemoData.buildPhoneDateGroupedHistoryEntries(),
+        )
     }
 
     @Test
     fun phone1Rules() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.DARK,
-                colorSource = AppColorSource.CURATED_GROVE,
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildPhoneRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.DARK,
+                    colorSource = AppColorSource.CURATED_GROVE,
+                    primaryRuleAction = PrimaryRuleAction.RUN_NOW,
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+        ) {
             waitForText("Videos")
             waitForText("Installables")
             captureDeviceScreenshot("1_rules.jpg")
@@ -122,17 +125,14 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun phone2Multiselect() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.LIGHT,
-                colorSource = AppColorSource.CURATED_EMBER,
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildPhoneRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.LIGHT,
+                    colorSource = AppColorSource.CURATED_EMBER,
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+        ) {
             waitForText("Videos")
             selectThreeRules("Videos", "Images", "Music")
             waitForContentDescription("Cancel selection")
@@ -142,19 +142,16 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun phone3Templates() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.DARK,
-                colorSource = AppColorSource.CUSTOM,
-                activeCustomSeedHex = "#A16207",
-                savedCustomSeedHexes = listOf("#A16207"),
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildPhoneRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.DARK,
+                    colorSource = AppColorSource.CUSTOM,
+                    activeCustomSeedHex = "#A16207",
+                    savedCustomSeedHexes = listOf("#A16207"),
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+        ) {
             waitForText("Videos")
             composeRule.onNodeWithContentDescription("Add rule").performClick()
             waitForText("Use template")
@@ -167,17 +164,14 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun phone4Edit() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.DARK,
-                colorSource = AppColorSource.CURATED_GROVE,
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildPhoneRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.DARK,
+                    colorSource = AppColorSource.CURATED_GROVE,
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+        ) {
             waitForText("Videos")
             composeRule.onNodeWithContentDescription("Add rule").performClick()
             waitForText("Use template")
@@ -192,17 +186,14 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun phone5Icons() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.DARK,
-                colorSource = AppColorSource.CURATED_GROVE,
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildPhoneRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.DARK,
+                    colorSource = AppColorSource.CURATED_GROVE,
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+        ) {
             waitForText("Videos")
             composeRule.onNodeWithContentDescription("Add rule").performClick()
             waitForText("Use template")
@@ -221,14 +212,16 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun phone6History() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.DARK,
-                useBlackTheme = true,
-                colorSource = AppColorSource.CURATED_OCEAN,
-            )
-        val backupJson = ScreenshotDemoData.buildPhoneDateGroupedHistoryBackupJson(preferences)
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.DARK,
+                    useBlackTheme = true,
+                    colorSource = AppColorSource.CURATED_OCEAN,
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+            historyEntries = ScreenshotDemoData.buildPhoneDateGroupedHistoryEntries(),
+        ) {
             waitForText("Videos")
             composeRule.onNodeWithContentDescription("History").performClick()
             waitForText("Yesterday")
@@ -238,17 +231,17 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun phone7History() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.LIGHT,
-                colorSource = AppColorSource.DEFAULT,
-            )
-        val backupJson =
-            ScreenshotDemoData.buildMockMoveDetailBackupJson(
-                settings = preferences,
-                includeTabletStatusVariety = false,
-            )
-        seedAndLaunch(backupJson) {
+        val (rules, historyEntries) =
+            ScreenshotDemoData.buildMockMoveDetailData(includeTabletStatusVariety = false)
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.LIGHT,
+                    colorSource = AppColorSource.DEFAULT,
+                ),
+            rules = rules,
+            historyEntries = historyEntries,
+        ) {
             waitForText("Mock move")
             composeRule.onNodeWithContentDescription("History").performClick()
             waitForText("10 files moved", substring = true)
@@ -274,17 +267,14 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun phone8Settings() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.SYSTEM,
-                colorSource = AppColorSource.CURATED_OCEAN,
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildPhoneRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.SYSTEM,
+                    colorSource = AppColorSource.CURATED_OCEAN,
+                ),
+            rules = ScreenshotDemoData.buildPhoneRules(),
+        ) {
             waitForText("Videos")
             composeRule.onNodeWithContentDescription("Settings").performClick()
             waitForText("Use pure black dark theme")
@@ -296,17 +286,15 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun tablet1Rules() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.LIGHT,
-                colorSource = AppColorSource.CURATED_EMBER,
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildTabletRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.LIGHT,
+                    colorSource = AppColorSource.CURATED_EMBER,
+                    primaryRuleAction = PrimaryRuleAction.RUN_NOW,
+                ),
+            rules = ScreenshotDemoData.buildTabletRules(),
+        ) {
             waitForText("Rule details")
             waitForText("Source folders")
             captureDeviceScreenshot("tablet_1_rules.jpg")
@@ -315,17 +303,14 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun tablet2Multiselect() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.LIGHT,
-                colorSource = AppColorSource.CURATED_GROVE,
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildTabletRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.LIGHT,
+                    colorSource = AppColorSource.CURATED_GROVE,
+                ),
+            rules = ScreenshotDemoData.buildTabletRules(),
+        ) {
             waitForText("Rule details")
             selectThreeRules("Images", "Videos", "Music")
             waitForText("3 selected rules")
@@ -335,18 +320,18 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun tablet3History() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.DARK,
-                useBlackTheme = true,
-                colorSource = AppColorSource.CURATED_HONEY,
-            )
-        val backupJson =
-            ScreenshotDemoData.buildMockMoveDetailBackupJson(
-                settings = preferences,
-                includeTabletStatusVariety = true,
-            )
-        seedAndLaunch(backupJson) {
+        val (rules, historyEntries) =
+            ScreenshotDemoData.buildMockMoveDetailData(includeTabletStatusVariety = true)
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.DARK,
+                    useBlackTheme = true,
+                    colorSource = AppColorSource.CURATED_HONEY,
+                ),
+            rules = rules,
+            historyEntries = historyEntries,
+        ) {
             waitForText("Mock move")
             composeRule.onAllNodesWithText("History").onFirst().performClick()
             waitForContentDescription("Group runs")
@@ -361,18 +346,16 @@ class FastlaneScreenshotsTest {
 
     @Test
     fun tablet4Settings() {
-        val preferences =
-            ScreenshotDemoData.buildBasePreferences(
-                themeMode = AppThemeMode.SYSTEM,
-                colorSource = AppColorSource.MATERIAL_YOU,
-                savedCustomSeedHexes = listOf("#84CC16"),
-            )
-        val backupJson =
-            buildAppBackupJson(
-                rules = ScreenshotDemoData.buildTabletRules(),
-                settings = preferences,
-            )
-        seedAndLaunch(backupJson) {
+        seedAndLaunch(
+            themeConfig =
+                DemoThemeConfig(
+                    themeMode = AppThemeMode.SYSTEM,
+                    colorSource = AppColorSource.MATERIAL_YOU,
+                    savedCustomSeedHexes = listOf("#84CC16"),
+                    developerOptionsEnabled = true,
+                ),
+            rules = ScreenshotDemoData.buildTabletRules(),
+        ) {
             waitForText("Rule details")
             composeRule.onAllNodesWithText("Settings").onFirst().performClick()
             waitForText("Use pure black dark theme")
@@ -402,28 +385,42 @@ class FastlaneScreenshotsTest {
             .performClick()
     }
 
-    private fun seedBackupState(backupJson: String) {
+    private fun seedState(
+        themeConfig: DemoThemeConfig,
+        rules: List<DomainRule>,
+        historyEntries: List<Pair<RunHistory, List<FileMoved>>> = emptyList(),
+    ) {
         // Settings starts fully collapsed on a cold start (the state is no longer persisted); the store
         // screenshots show every section open, as before.
         seedSettingsCollapsedSectionKeysForScreenshots(emptySet())
         runBlocking {
-            val _ =
-                entryPoint
-                    .importRulesUseCase()
-                    .restoreFromBackupJson(backupJson)
-                    .getOrThrow()
-            entryPoint
-                .userPreferencesRepository()
-                .setLastSeenAppVersion(BuildConfig.VERSION_NAME)
+            ScreenshotDemoData.resetAndConfigureEnvironment(
+                deps = deps,
+                themeConfig = themeConfig,
+            )
+            DemoRuleSeed.insertRulesAndHistory(
+                appDatabase = deps.appDatabase(),
+                ruleRepository = deps.ruleRepository(),
+                runHistoryDao = deps.runHistoryDao(),
+                fileMovedDao = deps.fileMovedDao(),
+                rules = rules,
+                historyEntries = historyEntries,
+            )
         }
     }
 
     private fun seedAndLaunch(
-        backupJson: String,
+        themeConfig: DemoThemeConfig,
+        rules: List<DomainRule>,
+        historyEntries: List<Pair<RunHistory, List<FileMoved>>> = emptyList(),
         block: () -> Unit,
     ) {
         finishAllActivities()
-        seedBackupState(backupJson)
+        seedState(
+            themeConfig = themeConfig,
+            rules = rules,
+            historyEntries = historyEntries,
+        )
         val launchIntent =
             Intent(targetContext, MainActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
