@@ -2,7 +2,7 @@
 #
 # - Main/tag build: creates stable v{versionName}.
 # - Non-main branch build: creates draft prerelease v{versionName}-Preview-{run number}.
-# - Build toggles:
+# - Build toggles (built in parallel via matrix jobs):
 #     - build_fdroid: filepipe-v{version}-fdroid.apk   (F-Droid distribution flavor)
 #     - build_github: filepipe-v{version}-github.apk   (GitHub Releases / sideload; GitHub distribution flavor)
 #     - build_offline: filepipe-v{version}-offline.apk (no INTERNET; offline distribution flavor)
@@ -15,7 +15,7 @@
 #   (Google Cloud: enable Play Android Developer API, create key; Play Console: add service account and grant access to releases and store listing as needed).
 # - Runs Fastlane deploy_internal / deploy_beta / deploy_production last: uploads playstore AAB to the chosen track and
 #   syncs listing from fastlane/metadata/android (screenshots and image assets upload only if PNGs/JPEGs are present there).
-#   Order is intentional so a Play failure does not skip the draft GitHub Release or workflow artifact.
+#   Order is intentional so a Play failure does not skip the draft GitHub Release or workflow artifacts.
 # - Tracks: internal (internal testing), beta (open/public testing), production. Choose "none" to skip upload.
 
 name: Build and release
@@ -55,19 +55,123 @@ on:
           - production
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
+
+# Node 20 actions are deprecated; official actions below use Node 24. Third-party actions
+# still on node20 (e.g. softprops/action-gh-release) run on Node 24 when this is set.
+# https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  build:
+  # Validate inputs, resolve versionName, and construct the dynamic flavor matrix once.
+  meta:
+    name: Prepare release matrix
     runs-on: ubuntu-latest
-    # Node 20 actions are deprecated; official actions below use Node 24. Third-party actions
-    # still on node20 (e.g. softprops/action-gh-release) run on Node 24 when this is set.
-    # https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      matrix: ${{ steps.resolve.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
 
+      - name: Validate build target
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.build_fdroid }}" != "true" ] && [ "${{ inputs.build_github }}" != "true" ] && [ "${{ inputs.build_offline }}" != "true" ] && [ "${{ inputs.build_playstore }}" != "true" ]; then
+            echo "Enable at least one build toggle."
+            exit 1
+          fi
+          if [ "${{ inputs.play_track }}" != "none" ] && [ "${{ inputs.build_playstore }}" != "true" ]; then
+            echo "Play upload requires build_playstore=true."
+            exit 1
+          fi
+
+      - name: Resolve version and build matrix
+        id: resolve
+        env:
+          BUILD_FDROID: ${{ inputs.build_fdroid }}
+          BUILD_GITHUB: ${{ inputs.build_github }}
+          BUILD_OFFLINE: ${{ inputs.build_offline }}
+          BUILD_PLAYSTORE: ${{ inputs.build_playstore }}
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | sed -E 's/versionName = "([^"]+)"/\1/')
+          if [ -z "$VERSION" ]; then
+            echo "Could not parse versionName from app/build.gradle.kts"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building versionName=$VERSION (tag will be v${VERSION})"
+
+          MATRIX=$(VERSION="$VERSION" python3 - <<'PY'
+          import json, os
+
+          version = os.environ["VERSION"]
+          candidates = [
+              (
+                  os.environ["BUILD_FDROID"] == "true",
+                  {
+                      "flavor": "fdroid",
+                      "task": ":app:assembleFdroidRelease",
+                      "source_path": "app/build/outputs/apk/fdroid/release/app-fdroid-release.apk",
+                      "asset_name": f"filepipe-v{version}-fdroid.apk",
+                  },
+              ),
+              (
+                  os.environ["BUILD_GITHUB"] == "true",
+                  {
+                      "flavor": "github",
+                      "task": ":app:assembleGithubRelease",
+                      "source_path": "app/build/outputs/apk/github/release/app-github-release.apk",
+                      "asset_name": f"filepipe-v{version}-github.apk",
+                  },
+              ),
+              (
+                  os.environ["BUILD_OFFLINE"] == "true",
+                  {
+                      "flavor": "offline",
+                      "task": ":app:assembleOfflineRelease",
+                      "source_path": "app/build/outputs/apk/offline/release/app-offline-release.apk",
+                      "asset_name": f"filepipe-v{version}-offline.apk",
+                  },
+              ),
+              (
+                  os.environ["BUILD_PLAYSTORE"] == "true",
+                  {
+                      "flavor": "playstore",
+                      "task": ":app:bundlePlaystoreRelease",
+                      "source_path": "app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab",
+                      "asset_name": f"filepipe-v{version}-playstore.aab",
+                  },
+              ),
+          ]
+
+          entries = [entry for enabled, entry in candidates if enabled]
+          # Only one parallel matrix entry writes shared caches to avoid key-reservation races.
+          for index, entry in enumerate(entries):
+              entry["saves_cache"] = index == 0
+
+          print(json.dumps(entries, separators=(",", ":")))
+          PY
+          )
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "Matrix: $MATRIX"
+
+  # Build each enabled flavor in parallel on its own runner.
+  build:
+    needs: meta
+    name: Build ${{ matrix.flavor }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.meta.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
 
@@ -84,6 +188,15 @@ jobs:
           packages: ''
           log-accepted-android-sdk-licenses: false
 
+      - name: Restore Android SDK 37.0
+        id: sdk-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: android-sdk-37.0-bt-37.0.0-${{ runner.os }}
+
       - name: Install Android SDK packages
         run: |
           if [ ! -d "$ANDROID_HOME/platforms/android-37.0" ] || [ ! -d "$ANDROID_HOME/build-tools/37.0.0" ]; then
@@ -92,28 +205,19 @@ jobs:
             echo "Android SDK 37.0 and build-tools 37.0.0 already present."
           fi
 
+      - name: Save Android SDK 37.0
+        if: matrix.saves_cache && steps.sdk-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            /usr/local/lib/android/sdk/platforms/android-37.0
+            /usr/local/lib/android/sdk/build-tools/37.0.0
+          key: android-sdk-37.0-bt-37.0.0-${{ runner.os }}
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
-
-      - name: Validate build target
-        run: |
-          set -euo pipefail
-          if [ "${{ inputs.build_fdroid }}" != "true" ] && [ "${{ inputs.build_github }}" != "true" ] && [ "${{ inputs.build_offline }}" != "true" ] && [ "${{ inputs.build_playstore }}" != "true" ]; then
-            echo "Enable at least one build toggle."
-            exit 1
-          fi
-          if [ "${{ inputs.play_track }}" != "none" ] && [ "${{ inputs.build_playstore }}" != "true" ]; then
-            echo "Play upload requires build_playstore=true."
-            exit 1
-          fi
-
-      - name: Resolve version label
-        id: version
-        run: |
-          VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -1 | sed -E 's/versionName = "([^"]+)"/\1/')
-          if [ -z "$VERSION" ]; then echo "Could not parse versionName from app/build.gradle.kts"; exit 1; fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building versionName=$VERSION (tag will be v${VERSION})"
+        with:
+          cache-read-only: ${{ !matrix.saves_cache }}
 
       - name: Configure signing
         run: |
@@ -131,100 +235,85 @@ jobs:
           KEY_PASS: ${{ secrets.KEY_PASSWORD }}
           K_ALIAS: ${{ secrets.KEY_ALIAS }}
 
-      - name: Build selected release artifacts
+      - name: Build ${{ matrix.flavor }} release artifact
         run: |
           set -euo pipefail
-          gradle_tasks=()
           gradle_arguments=()
-          if [ "${{ inputs.build_fdroid }}" = "true" ]; then
-            gradle_tasks+=(":app:assembleFdroidRelease")
-          fi
-          if [ "${{ inputs.build_github }}" = "true" ]; then
-            gradle_tasks+=(":app:assembleGithubRelease")
-          fi
-          if [ "${{ inputs.build_offline }}" = "true" ]; then
-            gradle_tasks+=(":app:assembleOfflineRelease")
-          fi
-          if [ "${{ inputs.build_playstore }}" = "true" ]; then
-            gradle_tasks+=(":app:bundlePlaystoreRelease")
-          fi
           if [[ "$GITHUB_REF" == refs/heads/* && "$GITHUB_REF" != refs/heads/main ]]; then
             gradle_arguments+=("-PpreviewVersionSuffix=-Preview-${GITHUB_RUN_NUMBER}")
           fi
-          ./gradlew "${gradle_tasks[@]}" "${gradle_arguments[@]}" --no-configuration-cache
+          ./gradlew "${{ matrix.task }}" "${gradle_arguments[@]}" --no-configuration-cache
 
-      - name: Collect and rename release assets
+      - name: Collect and rename release asset
         run: |
           set -euo pipefail
-          version="${{ steps.version.outputs.version }}"
           out="release-assets"
           mkdir -p "$out"
-
-          fdroid_apk="app/build/outputs/apk/fdroid/release/app-fdroid-release.apk"
-          github_apk="app/build/outputs/apk/github/release/app-github-release.apk"
-          offline_apk="app/build/outputs/apk/offline/release/app-offline-release.apk"
-          play_aab="app/build/outputs/bundle/playstoreRelease/app-playstore-release.aab"
-
-          if [ "${{ inputs.build_fdroid }}" = "true" ]; then
-            if [ ! -f "$fdroid_apk" ]; then
-              echo "Expected F-Droid flavor APK not found: $fdroid_apk"
-              find app/build/outputs/apk -name '*.apk' -print || true
-              exit 1
-            fi
-            cp "$fdroid_apk" "$out/filepipe-v${version}-fdroid.apk"
+          source_path="${{ matrix.source_path }}"
+          if [ ! -f "$source_path" ]; then
+            echo "Expected ${{ matrix.flavor }} artifact not found: $source_path"
+            find app/build/outputs -maxdepth 4 \( -name '*.apk' -o -name '*.aab' \) -print || true
+            exit 1
           fi
-
-          if [ "${{ inputs.build_github }}" = "true" ]; then
-            if [ ! -f "$github_apk" ]; then
-              echo "Expected GitHub flavor APK not found: $github_apk"
-              find app/build/outputs/apk -name '*.apk' -print || true
-              exit 1
-            fi
-            cp "$github_apk" "$out/filepipe-v${version}-github.apk"
-          fi
-
-
-          if [ "${{ inputs.build_offline }}" = "true" ]; then
-            if [ ! -f "$offline_apk" ]; then
-              echo "Expected Offline flavor APK not found: $offline_apk"
-              find app/build/outputs/apk -name '*.apk' -print || true
-              exit 1
-            fi
-            cp "$offline_apk" "$out/filepipe-v${version}-offline.apk"
-          fi
-
-          if [ "${{ inputs.build_playstore }}" = "true" ]; then
-            if [ ! -f "$play_aab" ]; then
-              echo "Expected Play Store bundle not found: $play_aab"
-              find app/build/outputs/bundle -name '*.aab' -print || true
-              exit 1
-            fi
-            cp "$play_aab" "$out/filepipe-v${version}-playstore.aab"
-          fi
-
+          cp "$source_path" "$out/${{ matrix.asset_name }}"
           ls -la "$out"
 
-      - name: Generate GitHub Artifact Attestations
+      - name: Remove signing material
+        if: always()
+        run: rm -f filepipe-release.keystore keystore.properties
+
+      - name: Generate GitHub Artifact Attestation
         uses: actions/attest@v4
         with:
-          subject-path: 'release-assets/*'
+          subject-path: 'release-assets/${{ matrix.asset_name }}'
 
-      - name: Upload release artifacts
+      - name: Upload ${{ matrix.flavor }} release artifact
         uses: actions/upload-artifact@v7
         with:
-          name: filepipe-v${{ steps.version.outputs.version }}-release
-          path: release-assets/*
+          name: filepipe-release-v${{ needs.meta.outputs.version }}-${{ matrix.flavor }}
+          path: release-assets/${{ matrix.asset_name }}
+          if-no-files-found: error
+
+      - name: Upload Play Store mapping file
+        if: matrix.flavor == 'playstore' && inputs.play_track != 'none'
+        uses: actions/upload-artifact@v7
+        with:
+          name: filepipe-playstore-mapping-v${{ needs.meta.outputs.version }}
+          path: app/build/outputs/mapping/playstoreRelease/mapping.txt
+          if-no-files-found: ignore
+
+  # Gather all built assets, create the draft GitHub Release, and optionally upload to Play.
+  publish:
+    needs:
+      - meta
+      - build
+    name: Publish release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    permissions:
+      contents: write
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          pattern: filepipe-release-v${{ needs.meta.outputs.version }}-*
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -la release-assets
 
       # Pass token via `with.token`, not env GITHUB_TOKEN — env-only breaks
       # `on: release: types: [published]` for downstream workflows (softprops/action-gh-release #770).
-      - name: Create stable draft GitHub Release (tag v${{ steps.version.outputs.version }})
+      - name: Create stable draft GitHub Release (tag v${{ needs.meta.outputs.version }})
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v3
         with:
           token: ${{ github.token }}
           draft: true
-          tag_name: v${{ steps.version.outputs.version }}
-          name: v${{ steps.version.outputs.version }}
+          tag_name: v${{ needs.meta.outputs.version }}
+          name: v${{ needs.meta.outputs.version }}
           target_commitish: ${{ github.sha }}
           body: |
             **Release assets**
@@ -239,19 +328,31 @@ jobs:
           draft: true
           prerelease: true
           make_latest: false
-          tag_name: v${{ steps.version.outputs.version }}-Preview-${{ github.run_number }}
-          name: v${{ steps.version.outputs.version }}-Preview-${{ github.run_number }}
+          tag_name: v${{ needs.meta.outputs.version }}-Preview-${{ github.run_number }}
+          name: v${{ needs.meta.outputs.version }}-Preview-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           body: |
             ### In preview
             - one
             - two
             > [!WARNING]
-            > This is a preview build intended for testing. It may contain bugs, unfinished changes, or regressions. Do not install it if you want a stable experience.
-            > Back up your FilePipe data before installing and report any problems through the repository's issue tracker.
-
-            Built from `${{ github.ref_name }}` at commit `${{ github.sha }}`.
+            > This is a preview build intended for testing. It may contain bugs, unfinished changes, or regressions. Do not install it if you want a stable experience. Back up your FilePipe data before installing and report any problems through the repository's issue tracker.
+            > <sub>Built from `${{ github.ref_name }}` at commit `${{ github.sha }}`</sub>
           files: release-assets/*
+
+      - name: Checkout repository for Fastlane
+        if: ${{ inputs.play_track != 'none' }}
+        uses: actions/checkout@v7
+        with:
+          clean: false
+
+      - name: Download Play Store mapping file
+        if: ${{ inputs.play_track != 'none' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: filepipe-playstore-mapping-v${{ needs.meta.outputs.version }}
+          path: app/build/outputs/mapping/playstoreRelease
 
       - name: Write Play service account JSON
         if: ${{ inputs.play_track != 'none' }}
@@ -282,6 +383,7 @@ jobs:
         if: ${{ inputs.play_track != 'none' }}
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ runner.temp }}/play-service-account.json
+          PLAY_AAB_PATH: release-assets/filepipe-v${{ needs.meta.outputs.version }}-playstore.aab
         run: |
           set -euo pipefail
           case "${{ inputs.play_track }}" in

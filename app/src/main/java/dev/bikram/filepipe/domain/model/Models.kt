@@ -57,6 +57,11 @@ data class Rule(
     val orientation: FileOrientation? = null,
     val isRegexPattern: Boolean = false,
     val isExcludeRegexPattern: Boolean = false,
+    /**
+     * Also process each matched file's sidecars (XMP, subtitles, ...). Only honoured while the rule's
+     * extensions qualify, see [SidecarMapping.qualifies].
+     */
+    val includeSidecars: Boolean = false,
 )
 
 enum class ScheduleType { DAILY, WEEKLY, EVERY_N_HOURS }

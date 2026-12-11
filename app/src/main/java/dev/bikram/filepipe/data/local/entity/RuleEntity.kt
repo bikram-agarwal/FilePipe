@@ -56,6 +56,8 @@ data class RuleEntity(
     val isRegexPattern: Boolean = false,
     @ColumnInfo(defaultValue = "0")
     val isExcludeRegexPattern: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val includeSidecars: Boolean = false,
 )
 
 fun RuleEntity.toDomain(): Rule =
@@ -103,6 +105,7 @@ fun RuleEntity.toDomain(): Rule =
         orientation = orientation?.let { runCatching { FileOrientation.valueOf(it) }.getOrNull() },
         isRegexPattern = isRegexPattern,
         isExcludeRegexPattern = isExcludeRegexPattern,
+        includeSidecars = includeSidecars,
     )
 
 fun Rule.toEntity(): RuleEntity =
@@ -152,4 +155,5 @@ fun Rule.toEntity(): RuleEntity =
         orientation = orientation?.name,
         isRegexPattern = isRegexPattern,
         isExcludeRegexPattern = isExcludeRegexPattern,
+        includeSidecars = includeSidecars,
     )

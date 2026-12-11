@@ -156,6 +156,7 @@ import dev.bikram.filepipe.domain.model.RuleIcon
 import dev.bikram.filepipe.domain.model.RuleSchedule
 import dev.bikram.filepipe.domain.model.RuleTemplate
 import dev.bikram.filepipe.domain.model.ScheduleType
+import dev.bikram.filepipe.domain.model.SidecarMapping
 import dev.bikram.filepipe.domain.model.appliesToImageAndVideoOnly
 import dev.bikram.filepipe.domain.model.formatExtensionLabel
 import dev.bikram.filepipe.domain.model.isAllFilesExtension
@@ -1344,6 +1345,38 @@ fun RuleDetailScreen(
                                     onCheckedChange = viewModel::setRecreateDestinationSubfolders,
                                     enabled = state.scanSubdirectories && !isReadOnly,
                                 )
+                            }
+                        }
+                        if (SidecarMapping.qualifies(state.fileExtensions)) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.rule_include_sidecars_label),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        ToggleLabelHelpDropdown(
+                                            tipText = stringResource(R.string.rule_include_sidecars_support),
+                                            contentDescription = stringResource(R.string.rule_toggle_tip_show_help),
+                                        )
+                                    }
+                                    FilePipeSwitch(
+                                        checked = state.includeSidecars,
+                                        onCheckedChange = viewModel::setIncludeSidecars,
+                                        enabled = !isReadOnly,
+                                    )
+                                }
                             }
                         }
                         Column(Modifier.fillMaxWidth()) {

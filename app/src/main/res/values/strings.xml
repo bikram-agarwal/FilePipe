@@ -885,6 +885,8 @@
     <string name="rule_scan_subdirs_support">Subfolders will be scanned up to 32 levels deep for matching files</string>
     <string name="rule_recreate_subfolders_label">Mirror subfolders to destination</string>
     <string name="rule_recreate_subfolders_support">Replicate the source folder hierarchy at the destination, instead of saving all matched files directly at the destination folder</string>
+    <string name="rule_include_sidecars_label">Include sidecar files</string>
+    <string name="rule_include_sidecars_support">Include each matched photo or video\'s companion files (.xmp, .aae, .srt, .vtt, .nfo) named like it, such as clip.xmp or clip.mp4.xmp. A sidecar shared with another file that isn\'t moving is left in place. Deleting a file deletes its sidecars too.</string>
     <string name="rule_suppress_missing_source_card_label">Hide missing source folder warnings</string>
     <string name="rule_suppress_missing_source_card_support">When a source folder is missing, hide the warning on the rules screen. You will still see it while editing this rule. Doesn\'t apply to the destination folder or lost access.</string>
     <string name="rule_toggle_tip_show_help">Show help</string>
