@@ -97,7 +97,6 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8_settings.jpg" alt="Extensive theming options. Make it your own." width="300" /><br />
 </td>
 </tr>
-
 <tr>
 <td width="33%" align="center" valign="top">
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_templates.jpg" alt="Rule creation templates" width="300" /><br />
@@ -109,7 +108,6 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_icons.jpg" alt="Set icons or your choice of emojis" width="300" /><br />
 </td>
 </tr>
-
 <tr>
 <td width="33%" align="center" valign="top">
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_history.jpg" alt="All runs saved in history" width="300" /><br />
@@ -132,7 +130,6 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/tablet_2_multiselect.jpg" alt="Home Page: Rules Multi-select" width="450" /><br />
 </td>
 </tr>
-
 <tr>
 <td width="50%" align="center" valign="top">
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/tablet_3_history.jpg" alt="All runs saved in history" width="450" /><br />
@@ -154,17 +151,23 @@ However, the application names "Remember", "FilePipe", and "ObtainX", along with
 
 <table>
   <tr>
-    <td width="50%" align="center">
+    <td width="33%" align="center">
       <a href="https://github.com/bikram-agarwal/Remember">
         <img src="docs/assets/feature_remember.jpg" alt="Remember feature graphic" width="100%">
-      <b>Remember</b></a>
-      <p>Notes, tasks, and reminders that keep coming back until they are done.</p>
+      <b>Remember</b></a><br/>
+      <sub>Notes, tasks, and reminders that keep coming back until they are done.</sub>
     </td>
-    <td width="50%" align="center">
+    <td width="33%" align="center">
       <a href="https://github.com/bikram-agarwal/ObtainX">
         <img src="docs/assets/feature_obtainx.jpg" alt="ObtainX feature graphic" width="100%">
-      <b>ObtainX</b></a>
-      <p>A supercharged Obtainium: get Android app updates straight from the source.</p>
+      <b>ObtainX</b></a><br/>
+      <sub>Supercharged Obtainium: get Android app updates straight from the source.</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="https://github.com/bikram-agarwal/TagShelf">
+        <img src="docs/assets/feature_tagshelf.jpg" alt="TagShelf feature graphic" width="100%">
+      <b>TagShelf</b></a><br/>
+      <sub>Tag-first local media organizer for Windows. Batch-edit native tags and ratings.</sub>
     </td>
   </tr>
 </table>

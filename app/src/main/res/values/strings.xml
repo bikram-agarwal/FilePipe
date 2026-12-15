@@ -503,6 +503,8 @@
     <string name="settings_about_remember_tagline">Notes, tasks, reminders - done right</string>
     <string name="settings_about_obtainx_name">ObtainX</string>
     <string name="settings_about_obtainx_tagline">Get app updates straight from the source</string>
+    <string name="settings_about_tagshelf_name">TagShelf</string>
+    <string name="settings_about_tagshelf_tagline">Tag-first media organizer for Windows</string>
     <string name="settings_about_website">Website</string>
     <string name="settings_about_privacy_policy">Privacy policy</string>
     <string name="settings_about_terms">Terms</string>
@@ -510,8 +512,9 @@
     <string name="settings_about_filepipe_privacy_url" translatable="false">https://bikram-agarwal.github.io/filepipe/privacy/</string>
     <string name="settings_about_filepipe_terms_url" translatable="false">https://bikram-agarwal.github.io/filepipe/terms/</string>
     <string name="settings_about_remember_play_store_url" translatable="false">https://play.google.com/store/apps/details?id=dev.bikram.remember</string>
-    <string name="settings_about_remember_website_url" translatable="false">https://bikram-agarwal.github.io/remember</string>
-    <string name="settings_about_obtainx_website_url" translatable="false">https://bikram-agarwal.github.io/obtainx</string>
+    <string name="settings_about_remember_website_url" translatable="false">https://bikram-agarwal.github.io/remember/</string>
+    <string name="settings_about_obtainx_website_url" translatable="false">https://bikram-agarwal.github.io/obtainx/</string>
+    <string name="settings_about_tagshelf_website_url" translatable="false">https://bikram-agarwal.github.io/tagshelf/</string>
     <string name="settings_share_diagnostics">Share diagnostic log</string>
     <string name="settings_share_diagnostics_chooser">Share diagnostic log</string>
     <string name="settings_share_diagnostics_subject">FilePipe diagnostic log</string>
