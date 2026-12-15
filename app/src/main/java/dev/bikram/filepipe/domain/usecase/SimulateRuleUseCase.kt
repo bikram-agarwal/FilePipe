@@ -10,6 +10,7 @@ import dev.bikram.filepipe.data.repository.unchangedPreviewResult
 import dev.bikram.filepipe.data.storage.isFilesystemAccessEffective
 import dev.bikram.filepipe.domain.model.OperationMode
 import dev.bikram.filepipe.domain.model.PreviewFileResult
+import dev.bikram.filepipe.domain.model.PreviewSkipReason
 import dev.bikram.filepipe.domain.model.Rule
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -88,7 +89,10 @@ class SimulateRuleUseCase
                     } +
                         // Shown as skipped so the user sees why a sidecar stays behind.
                         resolution.skippedSharedSidecars.map { entry ->
-                            unchangedPreviewResult(entry, "").copy(wouldSkip = true)
+                            unchangedPreviewResult(entry, "").copy(
+                                wouldSkip = true,
+                                skipReason = PreviewSkipReason.SHARED_SIDECAR,
+                            )
                         },
             )
         }

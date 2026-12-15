@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.domain.model.OperationMode
+import dev.bikram.filepipe.domain.model.PreviewSkipReason
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
@@ -127,7 +128,7 @@ internal fun previewGroupRunLine(
     val tally = run.tallies[group.ruleId] ?: PreviewRuleRunTally()
     val done = tally.done
     val failed = tally.failed
-    val total = group.results.size
+    val total = group.results.count { it.skipReason != PreviewSkipReason.SHARED_SIDECAR }
     val pluralRes =
         when (group.operationMode) {
             OperationMode.MOVE -> R.plurals.rule_card_progress_files_moved_summary
@@ -164,7 +165,7 @@ internal fun PreviewSheetRunFooter(
     val outcome = run.outcome
     if (outcome == null) {
         val runGroups = ruleGroups.filter { group -> group.ruleId in run.ruleIds }
-        val total = runGroups.sumOf { group -> group.results.size }
+        val total = runGroups.sumOf { group -> group.results.count { it.skipReason != PreviewSkipReason.SHARED_SIDECAR } }
         val processed = runGroups.sumOf { group -> run.tallies[group.ruleId]?.settled ?: 0 }
         val progress by animateFloatAsState(
             targetValue = if (total > 0) processed.toFloat() / total else 0f,

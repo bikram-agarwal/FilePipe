@@ -262,6 +262,11 @@ data class RunResult(
 
 // ---
 
+enum class PreviewSkipReason {
+    DESTINATION_EXISTS,
+    SHARED_SIDECAR,
+}
+
 data class PreviewFileResult(
     val fileName: String,
     val sourcePath: String,
@@ -270,6 +275,7 @@ data class PreviewFileResult(
     val wouldOverwrite: Boolean,
     val renamedTo: String?,
     val sizeBytes: Long,
+    val skipReason: PreviewSkipReason? = null,
 )
 
 // ---

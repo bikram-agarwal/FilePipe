@@ -934,6 +934,7 @@
     <string name="preview_run_view_in_history">View in History</string>
     <string name="preview_empty">No matching files found in the selected source folders</string>
     <string name="preview_would_skip">Would skip</string>
+    <string name="preview_would_skip_shared_sidecar">Would skip – shared sidecar</string>
     <string name="preview_would_overwrite">Would overwrite</string>
     <string name="preview_destination_path">To: %1$s</string>
     <plurals name="preview_files_would_move">
@@ -948,6 +949,15 @@
         <item quantity="one">%1$d file would be permanently deleted</item>
         <item quantity="other">%1$d files would be permanently deleted</item>
     </plurals>
+    <plurals name="preview_files_skipped_only">
+        <item quantity="one">%1$d file would be skipped</item>
+        <item quantity="other">%1$d files would be skipped</item>
+    </plurals>
+    <string name="preview_files_summary_with_skipped">%1$s, %2$d skipped</string>
+    <string name="preview_file_size_bytes">%1$d B</string>
+    <string name="preview_file_size_kb">%1$d KB</string>
+    <string name="preview_file_size_mb">%1$d MB</string>
+    <string name="preview_file_size_gb">%1$.1f GB</string>
 
     <!-- Template picker -->
 
