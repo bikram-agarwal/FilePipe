@@ -1,14 +1,14 @@
-# Publish an existing GitHub Release playstore .aab to Play via Fastlane (track is selectable).
-# Does not rebuild the app. Listing and screenshots come from fastlane/metadata/android at the release tag.
+# Publish an existing "Build and release" playstore .aab workflow artifact to Play via Fastlane.
+# Does not rebuild the app. Listing and screenshots come from fastlane/metadata/android at the run's commit.
 #
 # Tracks (Google Play API names): internal (internal testing), beta (open testing / public beta), production.
 #
 # Prerequisites:
 # - Repository secret PLAY_SERVICE_ACCOUNT_JSON_B64 (base64-encoded Google Play service account JSON).
-# - The GitHub release must include an asset matching *playstore.aab (same naming as Build and release).
+# - The workflow run must have an unexpired playstore AAB artifact matching filepipe-release-v*-playstore.
 #
 # workflow_dispatch:
-# - release_tag: Git tag of the release (e.g. v2.0.0). Leave empty to use the latest non-draft release.
+# - run_id: Workflow run ID from "Build and release" (empty = latest successful run).
 # - play_track: internal, beta, or production.
 
 name: Publish to Play Store
@@ -16,8 +16,8 @@ name: Publish to Play Store
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: "Git tag of the GitHub release (e.g. v2.0.0). Empty = latest published non-draft release."
+      run_id:
+        description: "Build and release workflow run ID (empty = latest successful run)."
         required: false
         default: ""
         type: string
@@ -33,6 +33,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   publish:
@@ -41,44 +42,61 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
-      - name: Resolve release tag
-        id: release
+      - name: Resolve workflow run
+        id: run
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=$(echo "${{ inputs.release_tag }}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-          if [ -z "$tag" ]; then
-            tag=$(gh release list --repo "${{ github.repository }}" --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
-            if [ -z "$tag" ] || [ "$tag" = "null" ]; then
-              echo "No published non-draft release found. Publish a release first or set release_tag."
+          run_id=$(echo "${{ inputs.run_id }}" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          if [ -z "$run_id" ]; then
+            run_id=$(gh run list --repo "${{ github.repository }}" --workflow build-release.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
+              echo "No successful Build and release workflow run found. Provide run_id explicitly."
               exit 1
             fi
           fi
-          echo "Using release tag: $tag"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          head_sha=$(gh run view "$run_id" --repo "${{ github.repository }}" --json headSha --jq '.headSha')
+          if [ -z "$head_sha" ] || [ "$head_sha" = "null" ]; then
+            echo "Could not resolve commit SHA for workflow run $run_id."
+            exit 1
+          fi
+          echo "Using workflow run $run_id (commit $head_sha)"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: ${{ steps.run.outputs.head_sha }}
 
-      - name: Download playstore AAB from GitHub release
+      - name: Download playstore AAB and mapping artifacts
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="${{ steps.release.outputs.tag }}"
+          run_id="${{ steps.run.outputs.run_id }}"
           mkdir -p downloaded-aab
-          gh release download "$tag" --repo "${{ github.repository }}" --pattern "*playstore.aab" --dir downloaded-aab
-          count=$(find downloaded-aab -maxdepth 1 -name '*.aab' -type f | wc -l)
+          gh run download "$run_id" --repo "${{ github.repository }}" --pattern "filepipe-release-v*-playstore" --dir downloaded-aab
+          count=$(find downloaded-aab -name '*.aab' -type f | wc -l)
           if [ "$count" -ne 1 ]; then
-            echo "Expected exactly one *playstore.aab on release $tag; found:"
+            echo "Expected exactly one playstore .aab in workflow run $run_id; found:"
             find downloaded-aab -type f -print || true
             exit 1
           fi
-          aab=$(find downloaded-aab -maxdepth 1 -name '*.aab' -type f -print -quit)
+          aab=$(find downloaded-aab -name '*.aab' -type f -print -quit)
           echo "PLAY_AAB_PATH=$GITHUB_WORKSPACE/$aab" >> "$GITHUB_ENV"
           echo "AAB: $aab"
+
+          mkdir -p downloaded-mapping app/build/outputs/mapping/playstoreRelease
+          if gh run download "$run_id" --repo "${{ github.repository }}" --pattern "filepipe-playstore-mapping-v*" --dir downloaded-mapping 2>/dev/null; then
+            mapping=$(find downloaded-mapping -name 'mapping.txt' -type f -print -quit)
+            if [ -n "$mapping" ]; then
+              cp "$mapping" app/build/outputs/mapping/playstoreRelease/mapping.txt
+              echo "Mapping: $mapping"
+            fi
+          else
+            echo "No mapping artifact found on run $run_id; continuing without mapping file."
+          fi
 
       - name: Write Play service account JSON
         env:

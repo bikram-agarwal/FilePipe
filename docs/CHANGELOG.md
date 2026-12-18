@@ -1,3 +1,15 @@
+## v3.14.0 Include sidecar files
+
+### ✨ New Features
+- **Include sidecar files**: rules targeting photos, videos, or RAW images can now automatically move, copy, or delete matching companion files (`.xmp`, `.aae`, `.srt`, `.vtt`, `.nfo`) alongside them. Supports both `clip.xmp` and `clip.mp4.xmp` naming styles, leaves sidecars in place when they are shared with another file that isn't moving.
+
+### 🛠 Improved Features
+- Dry Run preview counts now reflect only files that will actually be moved, copied, or deleted, and show skipped files separately (for example, "1 file would be moved, 1 skipped").
+- Files smaller than 1 KB now show their exact size in bytes (such as `336 B`) in the Dry Run preview too, instead of `0 KB`.
+- Added TagShelf to the "Other apps" list in **Settings → About**.
+
+---
+
 ## v3.13.0 Choose primary action
 
 ### 🛠 Improved Features

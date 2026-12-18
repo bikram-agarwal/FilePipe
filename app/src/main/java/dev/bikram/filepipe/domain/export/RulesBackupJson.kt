@@ -28,7 +28,7 @@ import java.io.InputStream
  * Backup JSON / Room DB schema version. Must match the **literal** `version` on [dev.bikram.filepipe.AppDatabase]
  * (`@Database`); Room KSP does not allow that annotation to reference this constant.
  */
-const val APP_DATABASE_SCHEMA_VERSION = 13
+const val APP_DATABASE_SCHEMA_VERSION = 14
 
 /**
  * Root object for `filepipe_backup_*.json`.
@@ -78,6 +78,8 @@ data class RuleBackupDto(
     val orientation: String? = null,
     val isRegexPattern: Boolean = false,
     val isExcludeRegexPattern: Boolean = false,
+    /** Absent in backups written before sidecar support, so it restores as off. */
+    val includeSidecars: Boolean = false,
     /**
      * True in backups written since pattern boxes hold one pattern per line. Absent - so false - in
      * older backups, whose wildcard [filenamePattern] was comma separated: import rewrites it as lines
@@ -212,6 +214,7 @@ fun Rule.toBackupDto(): RuleBackupDto =
         orientation = orientation?.name,
         isRegexPattern = isRegexPattern,
         isExcludeRegexPattern = isExcludeRegexPattern,
+        includeSidecars = includeSidecars,
         patternsOnePerLine = true,
     )
 
@@ -334,6 +337,7 @@ fun RuleBackupDto.toDomain(): Rule =
         orientation = orientation?.let { runCatching { FileOrientation.valueOf(it) }.getOrNull() },
         isRegexPattern = isRegexPattern,
         isExcludeRegexPattern = isExcludeRegexPattern,
+        includeSidecars = includeSidecars,
     )
 
 fun ScheduleBackupDto.toDomain(): RuleSchedule? {

@@ -57,6 +57,11 @@ data class Rule(
     val orientation: FileOrientation? = null,
     val isRegexPattern: Boolean = false,
     val isExcludeRegexPattern: Boolean = false,
+    /**
+     * Also process each matched file's sidecars (XMP, subtitles, ...). Only honoured while the rule's
+     * extensions qualify, see [SidecarMapping.qualifies].
+     */
+    val includeSidecars: Boolean = false,
 )
 
 enum class ScheduleType { DAILY, WEEKLY, EVERY_N_HOURS }
@@ -257,6 +262,11 @@ data class RunResult(
 
 // ---
 
+enum class PreviewSkipReason {
+    DESTINATION_EXISTS,
+    SHARED_SIDECAR,
+}
+
 data class PreviewFileResult(
     val fileName: String,
     val sourcePath: String,
@@ -265,6 +275,7 @@ data class PreviewFileResult(
     val wouldOverwrite: Boolean,
     val renamedTo: String?,
     val sizeBytes: Long,
+    val skipReason: PreviewSkipReason? = null,
 )
 
 // ---

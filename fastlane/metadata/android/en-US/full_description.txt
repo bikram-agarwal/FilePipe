@@ -14,6 +14,7 @@ That's exactly what <b>FilePipe</b> does. Set a rule, pick a schedule, and let t
 Use templates to start fast or build your own. Every rule has:
 • Source folders, with optional subfolder scanning
 • File types: specific extensions, All files, or No extension (names with no file type)
+• Optional sidecar files for photos, videos, and RAW images (.xmp, .aae, .srt, .vtt, .nfo), with shared-sidecar protection
 • An action: move, copy, or delete
 • A destination, for move and copy
 • What to do when a file with the same name is already there: skip, overwrite, or rename

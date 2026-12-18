@@ -155,6 +155,13 @@ object DatabaseModule {
             }
         }
 
+    internal val migration13To14 =
+        object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE rules ADD COLUMN includeSidecars INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
     @Provides
     @Singleton
     fun provideDatabase(
@@ -173,6 +180,7 @@ object DatabaseModule {
                 migration10To11,
                 migration11To12,
                 migration12To13,
+                migration13To14,
             )
             // Fail closed if a migration path is missing. Recreating this database would silently
             // erase rules and run history, while a failed open leaves the original file recoverable.

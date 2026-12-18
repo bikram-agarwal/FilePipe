@@ -35,6 +35,7 @@ import dev.bikram.filepipe.domain.model.Rule
 import dev.bikram.filepipe.domain.model.RuleIcon
 import dev.bikram.filepipe.domain.model.RuleSchedule
 import dev.bikram.filepipe.domain.model.RuleTemplate
+import dev.bikram.filepipe.domain.model.SidecarMapping
 import dev.bikram.filepipe.domain.model.TemplateAutoSource
 import dev.bikram.filepipe.domain.model.appliesToImageAndVideoOnly
 import dev.bikram.filepipe.domain.model.isAllFilesExtension
@@ -135,6 +136,7 @@ data class RuleDetailUiState(
     val maxAgeDays: String = "",
     val excludePatternsText: String = "",
     val isExcludeRegexPattern: Boolean = false,
+    val includeSidecars: Boolean = false,
     val orientation: FileOrientation? = null,
     val isLoading: Boolean = true,
     val isSaved: Boolean = false,
@@ -196,6 +198,7 @@ private data class RuleSnapshot(
     val maxAgeDays: String,
     val excludePatternsText: String,
     val isExcludeRegexPattern: Boolean,
+    val includeSidecars: Boolean,
     val orientation: FileOrientation?,
 )
 
@@ -221,6 +224,7 @@ private fun RuleDetailUiState.toSnapshot(): RuleSnapshot =
         maxAgeDays = maxAgeDays,
         excludePatternsText = excludePatternsText,
         isExcludeRegexPattern = if (excludePatternsText.isBlank()) false else isExcludeRegexPattern,
+        includeSidecars = includeSidecars && SidecarMapping.qualifies(fileExtensions),
         orientation = orientation,
     )
 
@@ -246,6 +250,7 @@ private fun RuleDetailUiState.withSnapshot(snapshot: RuleSnapshot): RuleDetailUi
         maxAgeDays = snapshot.maxAgeDays,
         excludePatternsText = snapshot.excludePatternsText,
         isExcludeRegexPattern = snapshot.isExcludeRegexPattern,
+        includeSidecars = snapshot.includeSidecars,
         orientation = snapshot.orientation,
         errors = emptyList(),
         previewFiles = null,
@@ -399,6 +404,7 @@ class RuleDetailViewModel
                             maxAgeDays = rule.maxAgeDays?.toString() ?: "",
                             excludePatternsText = rule.excludePatterns.joinToString("\n"),
                             isExcludeRegexPattern = rule.isExcludeRegexPattern,
+                            includeSidecars = rule.includeSidecars,
                             orientation = rule.orientation,
                             isLoading = false,
                             isTrashed = rule.trashedAt != null,
@@ -581,6 +587,8 @@ class RuleDetailViewModel
                 state.copy(recreateDestinationSubfolders = enabled && state.scanSubdirectories)
             }
         }
+
+        fun setIncludeSidecars(enabled: Boolean) = _uiState.update { it.copy(includeSidecars = enabled) }
 
         fun setSuppressMissingSourceFolderCardWarning(enabled: Boolean) = _uiState.update { it.copy(suppressMissingSourceFolderCardWarning = enabled) }
 
@@ -913,5 +921,7 @@ class RuleDetailViewModel
                 orientation = if (appliesToImageAndVideoOnly(state.fileExtensions)) state.orientation else null,
                 isRegexPattern = state.isRegexPattern,
                 isExcludeRegexPattern = state.isExcludeRegexPattern,
+                // Stored off while the extensions don't qualify, so it can't act unseen.
+                includeSidecars = state.includeSidecars && SidecarMapping.qualifies(state.fileExtensions),
             )
     }

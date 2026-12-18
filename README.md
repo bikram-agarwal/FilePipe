@@ -42,6 +42,7 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 
 - **Templates**: Get started instantly with presets for screenshots, images, video, music, downloads, documents, and more.
 - **Advanced Filtering**: Go beyond extensions with include/exclude patterns, wildcards, regular expressions, file size limits, media orientation (portrait/landscape), and age-based rules. You can skip whole folders too.
+- **Sidecar Files**: Automatically move, copy, or delete matching companion files (`.xmp`, `.aae`, `.srt`, `.vtt`, `.nfo`) alongside photos, videos, and RAW images, while leaving shared sidecars in place.
 - **Recursive Scanning**: Deep-dive into subfolders to find every matching file. Optionally mirror folder structure at the destination.
 - **Action Control**: Choose your action (move, copy, or delete) and conflict resolution method (skip, overwrite, or rename).
 
@@ -97,7 +98,6 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/8_settings.jpg" alt="Extensive theming options. Make it your own." width="300" /><br />
 </td>
 </tr>
-
 <tr>
 <td width="33%" align="center" valign="top">
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_templates.jpg" alt="Rule creation templates" width="300" /><br />
@@ -109,7 +109,6 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5_icons.jpg" alt="Set icons or your choice of emojis" width="300" /><br />
 </td>
 </tr>
-
 <tr>
 <td width="33%" align="center" valign="top">
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6_history.jpg" alt="All runs saved in history" width="300" /><br />
@@ -132,7 +131,6 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/tablet_2_multiselect.jpg" alt="Home Page: Rules Multi-select" width="450" /><br />
 </td>
 </tr>
-
 <tr>
 <td width="50%" align="center" valign="top">
 <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/tablet_3_history.jpg" alt="All runs saved in history" width="450" /><br />
@@ -154,17 +152,23 @@ However, the application names "Remember", "FilePipe", and "ObtainX", along with
 
 <table>
   <tr>
-    <td width="50%" align="center">
+    <td width="33%" align="center">
       <a href="https://github.com/bikram-agarwal/Remember">
         <img src="docs/assets/feature_remember.jpg" alt="Remember feature graphic" width="100%">
-      <b>Remember</b></a>
-      <p>Notes, tasks, and reminders that keep coming back until they are done.</p>
+      <b>Remember</b></a><br/>
+      <sub>Notes, tasks, and reminders that keep coming back until they are done.</sub>
     </td>
-    <td width="50%" align="center">
+    <td width="33%" align="center">
       <a href="https://github.com/bikram-agarwal/ObtainX">
         <img src="docs/assets/feature_obtainx.jpg" alt="ObtainX feature graphic" width="100%">
-      <b>ObtainX</b></a>
-      <p>A supercharged Obtainium: get Android app updates straight from the source.</p>
+      <b>ObtainX</b></a><br/>
+      <sub>Supercharged Obtainium: get Android app updates straight from the source.</sub>
+    </td>
+    <td width="33%" align="center">
+      <a href="https://github.com/bikram-agarwal/TagShelf">
+        <img src="docs/assets/feature_tagshelf.jpg" alt="TagShelf feature graphic" width="100%">
+      <b>TagShelf</b></a><br/>
+      <sub>Tag-first local media organizer for Windows. Batch-edit native tags and ratings.</sub>
     </td>
   </tr>
 </table>
@@ -173,10 +177,10 @@ However, the application names "Remember", "FilePipe", and "ObtainX", along with
 
 <p align="center">
   <!-- Stack / Technical Chips -->
-  <img alt="Android API" src="https://img.shields.io/badge/Api%2031+-50f270?logo=android&logoColor=black&style=for-the-badge"/>
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-a503fc?logo=kotlin&logoColor=white&style=for-the-badge"/>
-  <img alt="Jetpack Compose" src="https://img.shields.io/static/v1?style=for-the-badge&message=Jetpack+Compose&color=4285F4&logo=Jetpack+Compose&logoColor=FFFFFF&label="/>
-  <img alt="Material You" src="https://custom-icon-badges.demolab.com/badge/material%20you-lightblue?style=for-the-badge&logoColor=333&logo=material-you"/>
+  <img alt="Android API" src="docs/assets/badge_android_api_31.svg"/>
+  <img alt="Kotlin" src="docs/assets/badge_kotlin.svg"/>
+  <img alt="Jetpack Compose" src="docs/assets/badge_jetpack_compose.svg"/>
+  <img alt="Material You" src="docs/assets/badge_material_you.svg"/>
   <br/>
   <!-- Dynamic Lines of Code Badge -->
   <img alt="Lines of Code" src="https://img.shields.io/endpoint?url=https%3A%2F%2Ftokei.kojix2.net%2Fbadge%2Fgithub%2Fbikram-agarwal%2FFilePipe%2Flines&style=for-the-badge&color=aeff4d&labelColor=4b731a&label=Lines%20of%20code"/>
@@ -187,8 +191,8 @@ However, the application names "Remember", "FilePipe", and "ObtainX", along with
   <a href="https://github.com/bikram-agarwal/FilePipe/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/bikram-agarwal/FilePipe/total?color=00bcd4&style=for-the-badge&labelColor=006064"/></a>
   <br/>
   <!-- Distribution Badges -->
-  <a href="https://github.com/bikram-agarwal/FilePipe/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/bikram-agarwal/FilePipe?color=a1168e&include_prereleases&logo=github&style=for-the-badge&labelColor=700f63"/></a>
-  <a href="https://play.google.com/store/apps/details?id=dev.bikram.filepipe"><img alt="Play Store" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplaybadges.pavi2410.com%2Fapp%2Fdetails%3Fid%3Ddev.bikram.filepipe%26country%3Dus&query=%24.version&prefix=v&label=Play%20Store&color=a1168e&logo=google-play&style=for-the-badge&labelColor=700f63"/></a>
-  <a href="https://f-droid.org/packages/dev.bikram.filepipe.gh"><img alt="F-Droid" src="https://img.shields.io/f-droid/v/dev.bikram.filepipe.gh?color=a1168e&logo=FDROID&style=for-the-badge&labelColor=700f63"/></a><br/>
+  <a href="https://github.com/bikram-agarwal/FilePipe/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/bikram-agarwal/FilePipe?color=57606A&include_prereleases&logo=github&style=for-the-badge&labelColor=24292F"/></a>
+  <a href="https://play.google.com/store/apps/details?id=dev.bikram.filepipe"><img alt="Play Store" src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fplaybadges.pavi2410.com%2Fapp%2Fdetails%3Fid%3Ddev.bikram.filepipe%26country%3Dus&query=%24.version&prefix=v&label=Play%20Store&color=00BFA5&logo=google-play&style=for-the-badge&labelColor=01875F"/></a>
+  <a href="https://f-droid.org/packages/dev.bikram.filepipe.gh"><img alt="F-Droid" src="https://img.shields.io/f-droid/v/dev.bikram.filepipe.gh?color=42A5F5&logo=FDROID&style=for-the-badge&labelColor=1976D2"/></a><br/>
 Made with ❤️ by Bikram Agarwal
 </p>

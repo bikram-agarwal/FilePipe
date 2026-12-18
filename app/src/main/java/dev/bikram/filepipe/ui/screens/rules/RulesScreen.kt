@@ -128,7 +128,10 @@ import dev.bikram.filepipe.ui.components.RuleCardFolderIssueSeverity
 import dev.bikram.filepipe.ui.components.SwipeDismissCardDefaults
 import dev.bikram.filepipe.ui.components.ThemeColoredEmptyRulesIllustration
 import dev.bikram.filepipe.ui.components.displayPath
+import dev.bikram.filepipe.ui.components.formatPreviewFileSize
+import dev.bikram.filepipe.ui.components.previewSkipLabel
 import dev.bikram.filepipe.ui.components.previewSourceFolderDisplayPath
+import dev.bikram.filepipe.ui.components.previewSummaryLine
 import dev.bikram.filepipe.ui.feedback.LocalHapticEnabled
 import dev.bikram.filepipe.ui.feedback.performRejectHaptic
 import dev.bikram.filepipe.ui.modifiers.progressiveBlurScrollableList
@@ -1032,25 +1035,12 @@ fun RulesScreen(
                                             color = runLineColor,
                                         )
                                     } else {
+                                        val (summaryText, summaryColor) =
+                                            previewSummaryLine(ruleGroup.results, ruleGroup.operationMode)
                                         Text(
-                                            text =
-                                                pluralStringResource(
-                                                    when (ruleGroup.operationMode) {
-                                                        OperationMode.MOVE -> R.plurals.preview_files_would_move
-                                                        OperationMode.COPY -> R.plurals.preview_files_would_copy
-                                                        OperationMode.DELETE -> R.plurals.preview_files_would_delete
-                                                    },
-                                                    ruleGroup.results.size,
-                                                    ruleGroup.results.size,
-                                                ),
+                                            text = summaryText,
                                             style = MaterialTheme.typography.bodySmall,
-                                            // "Permanently deleted" is a warning, so it takes the error color.
-                                            color =
-                                                if (ruleGroup.operationMode == OperationMode.DELETE) {
-                                                    MaterialTheme.colorScheme.error
-                                                } else {
-                                                    MaterialTheme.colorScheme.primary
-                                                },
+                                            color = summaryColor,
                                         )
                                     }
                                 }
@@ -1101,7 +1091,7 @@ fun RulesScreen(
                                             when {
                                                 result.wouldSkip -> {
                                                     Text(
-                                                        text = stringResource(R.string.preview_would_skip),
+                                                        text = previewSkipLabel(result.skipReason),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = detailModifier,
@@ -1137,9 +1127,8 @@ fun RulesScreen(
                                                 }
                                             }
                                         }
-                                        val sizeKb = result.sizeBytes / 1024
                                         Text(
-                                            if (sizeKb > 1024) "${sizeKb / 1024} MB" else "$sizeKb KB",
+                                            text = formatPreviewFileSize(result.sizeBytes),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.outline,
                                         )

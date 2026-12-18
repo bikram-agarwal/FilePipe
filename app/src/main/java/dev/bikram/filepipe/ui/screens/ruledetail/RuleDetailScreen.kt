@@ -156,6 +156,7 @@ import dev.bikram.filepipe.domain.model.RuleIcon
 import dev.bikram.filepipe.domain.model.RuleSchedule
 import dev.bikram.filepipe.domain.model.RuleTemplate
 import dev.bikram.filepipe.domain.model.ScheduleType
+import dev.bikram.filepipe.domain.model.SidecarMapping
 import dev.bikram.filepipe.domain.model.appliesToImageAndVideoOnly
 import dev.bikram.filepipe.domain.model.formatExtensionLabel
 import dev.bikram.filepipe.domain.model.isAllFilesExtension
@@ -190,7 +191,10 @@ import dev.bikram.filepipe.ui.components.ScheduleDialog
 import dev.bikram.filepipe.ui.components.ToggleLabelHelpDropdown
 import dev.bikram.filepipe.ui.components.absoluteStoragePathToOpenTreeInitialUri
 import dev.bikram.filepipe.ui.components.displayPath
+import dev.bikram.filepipe.ui.components.formatPreviewFileSize
+import dev.bikram.filepipe.ui.components.previewSkipLabel
 import dev.bikram.filepipe.ui.components.previewSourceFolderDisplayPath
+import dev.bikram.filepipe.ui.components.previewSummaryLine
 import dev.bikram.filepipe.ui.components.rememberMaxLabelMinWidth
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.modifiers.progressiveBlurFullBleedLayer
@@ -1344,6 +1348,38 @@ fun RuleDetailScreen(
                                     onCheckedChange = viewModel::setRecreateDestinationSubfolders,
                                     enabled = state.scanSubdirectories && !isReadOnly,
                                 )
+                            }
+                        }
+                        if (SidecarMapping.qualifies(state.fileExtensions)) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.rule_include_sidecars_label),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 3,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        ToggleLabelHelpDropdown(
+                                            tipText = stringResource(R.string.rule_include_sidecars_support),
+                                            contentDescription = stringResource(R.string.rule_toggle_tip_show_help),
+                                        )
+                                    }
+                                    FilePipeSwitch(
+                                        checked = state.includeSidecars,
+                                        onCheckedChange = viewModel::setIncludeSidecars,
+                                        enabled = !isReadOnly,
+                                    )
+                                }
                             }
                         }
                         Column(Modifier.fillMaxWidth()) {
@@ -2762,25 +2798,11 @@ fun RuleDetailScreen(
                             modifier = Modifier.padding(vertical = 16.dp),
                         )
                     } else {
+                        val (summaryText, summaryColor) = previewSummaryLine(files, state.operationMode)
                         Text(
-                            text =
-                                pluralStringResource(
-                                    when (state.operationMode) {
-                                        OperationMode.MOVE -> R.plurals.preview_files_would_move
-                                        OperationMode.COPY -> R.plurals.preview_files_would_copy
-                                        OperationMode.DELETE -> R.plurals.preview_files_would_delete
-                                    },
-                                    files.size,
-                                    files.size,
-                                ),
+                            text = summaryText,
                             style = MaterialTheme.typography.bodySmall,
-                            // Same as the Rules preview sheet: "permanently deleted" takes the error color.
-                            color =
-                                if (state.operationMode == OperationMode.DELETE) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                },
+                            color = summaryColor,
                             modifier = Modifier.padding(bottom = 8.dp),
                         )
                         val groupedFiles =
@@ -2825,7 +2847,7 @@ fun RuleDetailScreen(
                                             when {
                                                 file.wouldSkip -> {
                                                     Text(
-                                                        text = stringResource(R.string.preview_would_skip),
+                                                        text = previewSkipLabel(file.skipReason),
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     )
@@ -2858,9 +2880,8 @@ fun RuleDetailScreen(
                                                 }
                                             }
                                         }
-                                        val sizeKb = file.sizeBytes / 1024
                                         Text(
-                                            text = if (sizeKb > 1024) "${sizeKb / 1024} MB" else "$sizeKb KB",
+                                            text = formatPreviewFileSize(file.sizeBytes),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.outline,
                                         )

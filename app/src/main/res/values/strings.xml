@@ -503,6 +503,8 @@
     <string name="settings_about_remember_tagline">Notes, tasks, reminders - done right</string>
     <string name="settings_about_obtainx_name">ObtainX</string>
     <string name="settings_about_obtainx_tagline">Get app updates straight from the source</string>
+    <string name="settings_about_tagshelf_name">TagShelf</string>
+    <string name="settings_about_tagshelf_tagline">Tag-first media organizer for Windows</string>
     <string name="settings_about_website">Website</string>
     <string name="settings_about_privacy_policy">Privacy policy</string>
     <string name="settings_about_terms">Terms</string>
@@ -510,8 +512,9 @@
     <string name="settings_about_filepipe_privacy_url" translatable="false">https://bikram-agarwal.github.io/filepipe/privacy/</string>
     <string name="settings_about_filepipe_terms_url" translatable="false">https://bikram-agarwal.github.io/filepipe/terms/</string>
     <string name="settings_about_remember_play_store_url" translatable="false">https://play.google.com/store/apps/details?id=dev.bikram.remember</string>
-    <string name="settings_about_remember_website_url" translatable="false">https://bikram-agarwal.github.io/remember</string>
-    <string name="settings_about_obtainx_website_url" translatable="false">https://bikram-agarwal.github.io/obtainx</string>
+    <string name="settings_about_remember_website_url" translatable="false">https://bikram-agarwal.github.io/remember/</string>
+    <string name="settings_about_obtainx_website_url" translatable="false">https://bikram-agarwal.github.io/obtainx/</string>
+    <string name="settings_about_tagshelf_website_url" translatable="false">https://bikram-agarwal.github.io/tagshelf/</string>
     <string name="settings_share_diagnostics">Share diagnostic log</string>
     <string name="settings_share_diagnostics_chooser">Share diagnostic log</string>
     <string name="settings_share_diagnostics_subject">FilePipe diagnostic log</string>
@@ -885,6 +888,8 @@
     <string name="rule_scan_subdirs_support">Subfolders will be scanned up to 32 levels deep for matching files</string>
     <string name="rule_recreate_subfolders_label">Mirror subfolders to destination</string>
     <string name="rule_recreate_subfolders_support">Replicate the source folder hierarchy at the destination, instead of saving all matched files directly at the destination folder</string>
+    <string name="rule_include_sidecars_label">Include sidecar files</string>
+    <string name="rule_include_sidecars_support">Include each matched photo or video\'s companion files (.xmp, .aae, .srt, .vtt, .nfo) named like it, such as clip.xmp or clip.mp4.xmp. A sidecar shared with another file that isn\'t moving is left in place. Deleting a file deletes its sidecars too.</string>
     <string name="rule_suppress_missing_source_card_label">Hide missing source folder warnings</string>
     <string name="rule_suppress_missing_source_card_support">When a source folder is missing, hide the warning on the rules screen. You will still see it while editing this rule. Doesn\'t apply to the destination folder or lost access.</string>
     <string name="rule_toggle_tip_show_help">Show help</string>
@@ -929,6 +934,7 @@
     <string name="preview_run_view_in_history">View in History</string>
     <string name="preview_empty">No matching files found in the selected source folders</string>
     <string name="preview_would_skip">Would skip</string>
+    <string name="preview_would_skip_shared_sidecar">Would skip – shared sidecar</string>
     <string name="preview_would_overwrite">Would overwrite</string>
     <string name="preview_destination_path">To: %1$s</string>
     <plurals name="preview_files_would_move">
@@ -943,6 +949,15 @@
         <item quantity="one">%1$d file would be permanently deleted</item>
         <item quantity="other">%1$d files would be permanently deleted</item>
     </plurals>
+    <plurals name="preview_files_skipped_only">
+        <item quantity="one">%1$d file would be skipped</item>
+        <item quantity="other">%1$d files would be skipped</item>
+    </plurals>
+    <string name="preview_files_summary_with_skipped">%1$s, %2$d skipped</string>
+    <string name="preview_file_size_bytes">%1$d B</string>
+    <string name="preview_file_size_kb">%1$d KB</string>
+    <string name="preview_file_size_mb">%1$d MB</string>
+    <string name="preview_file_size_gb">%1$.1f GB</string>
 
     <!-- Template picker -->
 

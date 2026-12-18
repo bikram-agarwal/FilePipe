@@ -113,16 +113,29 @@
 - The file may not match the extensions or advanced filters.
 - An exclude pattern may match the file, or a folder the file is inside if the pattern ends in `/` (see **How do include and exclude patterns work?**).
 - For **Move** and **Copy**, **Conflict setting** controls what happens when a file with the same name already exists in the destination: **Skip** leaves it untouched, **Overwrite** replaces it, **Rename** keeps both by adding a suffix to the incoming filename.
+- When **Include sidecar files** is enabled, a sidecar shared with another media file that isn't moving (or whose main file was skipped or failed) is left in place so pairs aren't split.
 - Lost folder access can hide files until you grant access again.
 
 ### What does preview do?
 - Preview lists files the rule would act on.
+- Skipped shared sidecars are labeled **Would skip – shared sidecar** so you can see why they stay behind.
 - Nothing changes on disk until you run the rule for real.
 - Use it to check filters, destination (for **Move** and **Copy**), and access before you rely on the rule.
 
 ### Can rules scan subfolders?
 - Yes. In the rule editor, turn on **Scan subfolders** in the **Source folders** section. This applies to the whole rule. Subfolders are scanned up to 32 levels deep.
 - For **Move** and **Copy**, turn on **Mirror subfolders to destination** to recreate the source subfolder structure in the destination, so files land in matching subdirectories.
+
+### How does "Include sidecar files" work?
+- In the rule editor, **Include sidecar files** appears in the **Source folders** section whenever your selected file types include photos, videos, or RAW images. (It is hidden for **All files** or non-media types.)
+- When enabled, matching companion files in the same folder follow their main file automatically:
+  - **Photos:** `.xmp`, `.aae`
+  - **Videos:** `.xmp`, `.srt`, `.vtt`, `.nfo`
+  - **RAW images:** `.xmp`
+- Both `clip.xmp` and `clip.mp4.xmp` naming styles are supported (case-insensitive).
+- **Shared sidecars are protected:** if two media files share a name (for example `Photo.jpg` and `Photo.dng` alongside `Photo.xmp`) and only one matches the rule, the shared sidecar stays put instead of orphaning the other file.
+- If a main file is skipped or fails to transfer, its sidecars are skipped too so the pair stays together.
+- On **Delete** rules, matching sidecars are deleted along with their main files. Sidecars appear in Preview and History, and Move/Copy runs undo them along with the main files.
 
 ### How do include and exclude patterns work?
 Under **Advanced filters** in the rule editor, two boxes narrow down which files a rule acts on. Put one pattern per line. A file only has to match one line.

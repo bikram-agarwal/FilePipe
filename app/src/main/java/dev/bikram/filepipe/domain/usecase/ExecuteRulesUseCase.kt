@@ -9,6 +9,7 @@ import dev.bikram.filepipe.data.repository.FileOperationRepository
 import dev.bikram.filepipe.data.repository.RuleRepository
 import dev.bikram.filepipe.data.repository.RunHistoryRepository
 import dev.bikram.filepipe.data.repository.canonicalIdentity
+import dev.bikram.filepipe.data.repository.matchesExtensions
 import dev.bikram.filepipe.data.repository.normalizeSourcePath
 import dev.bikram.filepipe.data.storage.isFilesystemAccessEffective
 import dev.bikram.filepipe.diagnostics.DiagnosticLog
@@ -45,6 +46,7 @@ class ExecuteRulesUseCase
         private val runHistoryRepository: RunHistoryRepository,
         private val ruleRepository: RuleRepository,
         private val userPreferencesRepository: UserPreferencesRepository,
+        private val sidecarResolver: SidecarResolver,
     ) {
         suspend operator fun invoke(
             rules: List<Rule>,
@@ -65,6 +67,35 @@ class ExecuteRulesUseCase
                     onProgress = onProgress,
                 )
             }
+
+        private suspend fun scanMatchingFiles(
+            rule: Rule,
+            useCache: Boolean,
+            filesystemAccessEnabled: Boolean,
+        ): List<FileEntry> =
+            rule.sourceFolderPaths
+                .distinctBy { path -> normalizeSourcePath(path, filesystemAccessEnabled) }
+                .flatMap { sourcePath ->
+                    fileOperationRepository.listMatchingFiles(
+                        folderUriString = sourcePath,
+                        extensions = rule.fileExtensions,
+                        scanSubdirectories = rule.scanSubdirectories,
+                        filenamePattern = rule.filenamePattern,
+                        minFileSizeBytes = rule.minFileSizeBytes,
+                        maxFileSizeBytes = rule.maxFileSizeBytes,
+                        minAgeDays = rule.minAgeDays,
+                        maxAgeDays = rule.maxAgeDays,
+                        excludePatterns = rule.excludePatterns,
+                        filesystemAccessEnabled = filesystemAccessEnabled,
+                        orientation = rule.orientation,
+                        isRegexPattern = rule.isRegexPattern,
+                        isExcludeRegexPattern = rule.isExcludeRegexPattern,
+                        useCache = useCache,
+                        // Never rescan the destination when it sits inside a recursively scanned source.
+                        excludedFolderUriString =
+                            rule.destinationFolderPath.takeIf { rule.operationMode != OperationMode.DELETE },
+                    )
+                }.distinctBy { entry -> entry.canonicalIdentity() }
 
         private suspend fun executeRule(
             rule: Rule,
@@ -94,32 +125,25 @@ class ExecuteRulesUseCase
                 // Collect all matching files across all source folders
                 val fileEntries =
                     preparedFileEntries
+                        // Prepared by the preview, which already added the sidecars.
                         ?.distinctBy { entry -> entry.canonicalIdentity() }
-                        ?: rule.sourceFolderPaths
-                            .distinctBy { path -> normalizeSourcePath(path, filesystemAccessEnabled) }
-                            .flatMap { sourcePath ->
-                                fileOperationRepository.listMatchingFiles(
-                                    folderUriString = sourcePath,
-                                    extensions = rule.fileExtensions,
-                                    scanSubdirectories = rule.scanSubdirectories,
-                                    filenamePattern = rule.filenamePattern,
-                                    minFileSizeBytes = rule.minFileSizeBytes,
-                                    maxFileSizeBytes = rule.maxFileSizeBytes,
-                                    minAgeDays = rule.minAgeDays,
-                                    maxAgeDays = rule.maxAgeDays,
-                                    excludePatterns = rule.excludePatterns,
-                                    filesystemAccessEnabled = filesystemAccessEnabled,
-                                    orientation = rule.orientation,
-                                    isRegexPattern = rule.isRegexPattern,
-                                    isExcludeRegexPattern = rule.isExcludeRegexPattern,
-                                    useCache = useCache,
-                                    // Never rescan the destination when it sits inside a recursively scanned source.
-                                    excludedFolderUriString =
-                                        rule.destinationFolderPath.takeIf { rule.operationMode != OperationMode.DELETE },
-                                )
-                            }.distinctBy { entry -> entry.canonicalIdentity() }
+                        ?: sidecarResolver
+                            .withSidecars(
+                                rule = rule,
+                                primaries = scanMatchingFiles(rule, useCache, filesystemAccessEnabled),
+                                filesystemAccessEnabled = filesystemAccessEnabled,
+                            ).also { resolution ->
+                                if (resolution.skippedSharedSidecars.isNotEmpty()) {
+                                    DiagnosticLog.record(
+                                        context,
+                                        "Sidecars left in place because another media file shares their name: " +
+                                            "ruleId=${rule.id}, count=${resolution.skippedSharedSidecars.size}",
+                                    )
+                                }
+                            }.entries
 
                 val total = fileEntries.size
+                var lastPrimaryTransferred = false
                 totalPlanned = total
                 fileEntries.forEachIndexed { index, entry ->
                     val destinationEntry =
@@ -140,29 +164,46 @@ class ExecuteRulesUseCase
                         ),
                     )
                     val sourceKey = entry.uri.toString()
+                    // Sidecars are the entries the rule's own extensions don't match; each follows its media file.
+                    val isSidecar = !matchesExtensions(entry.name, rule.fileExtensions)
                     onFileEvent(RunFileEvent.Started(rule.id, sourceKey))
 
                     val result =
-                        fileOperationRepository.moveFile(
-                            sourceEntry = destinationEntry,
-                            destFolderUriString = rule.destinationFolderPath,
-                            conflictPolicy = rule.conflictPolicy,
-                            operationMode = rule.operationMode,
-                            // Recorded for moves as well as copies: undoing either empties the
-                            // destination subfolders the run created, and undo can only sweep
-                            // folders it knows the run is responsible for.
-                            destFoldersCreatedCollector =
-                                if (rule.operationMode == OperationMode.DELETE) {
-                                    null
-                                } else {
-                                    copyCreatedDestFolders
-                                },
-                            filesystemAccessEnabled = filesystemAccessEnabled,
-                            // Prepared entries are a list the user confirmed (the delete dialog, or the
-                            // preview sheet for any mode): a file that changed since is refused, not acted on.
-                            requireUnchangedSource = preparedFileEntries != null,
-                            destinationFolderCache = destinationFolderCache,
-                        )
+                        if (isSidecar && !lastPrimaryTransferred) {
+                            // The file this sidecar belongs to was skipped or failed. Moving the sidecar
+                            // alone would separate the pair, so it stays beside its media file.
+                            FileMoved(
+                                fileName = entry.name,
+                                sourceUri = sourceKey,
+                                destinationUri = "",
+                                fileSizeBytes = entry.size,
+                                relativeParentSegments = entry.relativeParentSegments,
+                                success = true,
+                                skipped = true,
+                            )
+                        } else {
+                            fileOperationRepository.moveFile(
+                                sourceEntry = destinationEntry,
+                                destFolderUriString = rule.destinationFolderPath,
+                                conflictPolicy = rule.conflictPolicy,
+                                operationMode = rule.operationMode,
+                                // Recorded for moves as well as copies: undoing either empties the
+                                // destination subfolders the run created, and undo can only sweep
+                                // folders it knows the run is responsible for.
+                                destFoldersCreatedCollector =
+                                    if (rule.operationMode == OperationMode.DELETE) {
+                                        null
+                                    } else {
+                                        copyCreatedDestFolders
+                                    },
+                                filesystemAccessEnabled = filesystemAccessEnabled,
+                                // Prepared entries are a list the user confirmed (the delete dialog, or the
+                                // preview sheet for any mode): a file that changed since is refused, not acted on.
+                                requireUnchangedSource = preparedFileEntries != null,
+                                destinationFolderCache = destinationFolderCache,
+                            )
+                        }
+                    if (!isSidecar) lastPrimaryTransferred = result.success && !result.skipped
                     // Job may be cancelled as soon as moveFile returns; record the outcome so undo/history match disk.
                     withContext(NonCancellable) {
                         allFiles.add(result)

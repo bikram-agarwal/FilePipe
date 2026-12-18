@@ -6,9 +6,11 @@ import dev.bikram.filepipe.data.repository.FileEntry
 import dev.bikram.filepipe.data.repository.FileOperationRepository
 import dev.bikram.filepipe.data.repository.canonicalIdentity
 import dev.bikram.filepipe.data.repository.normalizeSourcePath
+import dev.bikram.filepipe.data.repository.unchangedPreviewResult
 import dev.bikram.filepipe.data.storage.isFilesystemAccessEffective
 import dev.bikram.filepipe.domain.model.OperationMode
 import dev.bikram.filepipe.domain.model.PreviewFileResult
+import dev.bikram.filepipe.domain.model.PreviewSkipReason
 import dev.bikram.filepipe.domain.model.Rule
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -23,6 +25,7 @@ class SimulateRuleUseCase
     constructor(
         private val fileOperationRepository: FileOperationRepository,
         private val userPreferencesRepository: UserPreferencesRepository,
+        private val sidecarResolver: SidecarResolver,
     ) {
         suspend operator fun invoke(rule: Rule): List<PreviewFileResult> = prepare(rule).previewResults
 
@@ -34,7 +37,7 @@ class SimulateRuleUseCase
             val filesystemAccessEnabled =
                 isFilesystemAccessEffective(userPreferencesRepository.preferencesFlow.first().folderAccessMode)
             val destinationFolderCache = DestinationFolderCache()
-            val fileEntries =
+            val matchedEntries =
                 rule.sourceFolderPaths
                     .distinctBy { path -> normalizeSourcePath(path, filesystemAccessEnabled) }
                     .flatMap { path ->
@@ -57,6 +60,13 @@ class SimulateRuleUseCase
                                 rule.destinationFolderPath.takeIf { rule.operationMode != OperationMode.DELETE },
                         )
                     }.distinctBy { entry -> entry.canonicalIdentity() }
+            val resolution =
+                sidecarResolver.withSidecars(
+                    rule = rule,
+                    primaries = matchedEntries,
+                    filesystemAccessEnabled = filesystemAccessEnabled,
+                )
+            val fileEntries = resolution.entries
 
             return PreparedRuleSimulation(
                 fileEntries = fileEntries,
@@ -76,7 +86,14 @@ class SimulateRuleUseCase
                             destinationFolderCache = destinationFolderCache,
                             filesystemAccessEnabled = filesystemAccessEnabled,
                         )
-                    },
+                    } +
+                        // Shown as skipped so the user sees why a sidecar stays behind.
+                        resolution.skippedSharedSidecars.map { entry ->
+                            unchangedPreviewResult(entry, "").copy(
+                                wouldSkip = true,
+                                skipReason = PreviewSkipReason.SHARED_SIDECAR,
+                            )
+                        },
             )
         }
     }
