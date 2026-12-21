@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -26,9 +27,14 @@ class FaqViewModel
         private val uiStateStore: FaqUiStateStore,
     ) : ViewModel() {
         val sections: List<FaqSectionContent> =
-            context.assets.open("HELP.md").bufferedReader().use { reader ->
-                parseHelpContent(reader.readText())
-            }
+            // 简体中文系统语言下加载中文帮助文档；其它语言沿用英文原文。
+            // 两份文档的 section/item id 完全一致，深链与展开状态不受影响。
+            context.assets
+                .open(if (Locale.getDefault().language == "zh") "HELP.zh-CN.md" else "HELP.md")
+                .bufferedReader()
+                .use { reader ->
+                    parseHelpContent(reader.readText())
+                }
 
         private val keywordMap: Map<String, Set<String>> =
             context.assets.open("HELP_KEYWORDS.txt").bufferedReader().use { reader ->

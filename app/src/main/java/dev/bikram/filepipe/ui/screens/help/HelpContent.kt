@@ -58,6 +58,17 @@ private val sectionOptionsByTitle =
         "Backup & restore" to SectionOptions("backup_restore"),
         "Customization" to SectionOptions("customization"),
         "Offline flavor" to SectionOptions("offline_flavor"),
+        // 简体中文标题（对应 docs/HELP.zh-CN.md）。id 与英文版保持一致，
+        // 以免破坏深链、展开状态与搜索关键词映射。
+        "常见问题排查" to SectionOptions("fix_common_issues"),
+        "快速入门" to SectionOptions("getting_started"),
+        "存储访问模式" to SectionOptions("storage_access_modes", showNotSureBanner = true),
+        "管理规则" to SectionOptions("managing_rules"),
+        "历史与撤销" to SectionOptions("history_undo"),
+        "自动化与定时" to SectionOptions("automation_scheduling"),
+        "备份与恢复" to SectionOptions("backup_restore"),
+        "个性化" to SectionOptions("customization"),
+        "离线版" to SectionOptions("offline_flavor"),
     )
 
 private val itemOptionsByTitle =
@@ -106,6 +117,37 @@ private val itemOptionsByTitle =
         "Colors" to ItemOptions("colors"),
         "Visual effects" to ItemOptions("visual_effects"),
         "What's different in the Offline flavor" to ItemOptions("offline_flavor_differences"),
+        // 简体中文标题（对应 docs/HELP.zh-CN.md）。id 与英文版保持一致。
+        "修复无法正常工作的规则" to ItemOptions("rule_not_working", actions = folderAccessAction),
+        "修复“文件夹需要注意”错误" to ItemOptions("folder_access_denied", actions = folderAccessAction),
+        "无法添加下载文件夹？" to ItemOptions("cant_add_downloads_folder", actions = folderAccessAction),
+        "文件没有移动？" to ItemOptions("files_not_moving_automatically", actions = notificationAndFolderAccessActions),
+        "所有文件访问权限" to ItemOptions("storage_all_files", actions = folderAccessAction),
+        "选择性访问" to ItemOptions("storage_selective", actions = folderAccessAction),
+        "如何创建规则？" to ItemOptions("create_rule"),
+        "什么是模板？" to ItemOptions("templates"),
+        "“所有文件”和“无扩展名”是什么文件类型？" to ItemOptions("file_types_all_no_ext"),
+        "如何手动运行规则？" to ItemOptions("run_manually"),
+        "“包含伴随文件”是如何工作的？" to ItemOptions("include_sidecar_files"),
+        "为什么规则跳过了文件？" to ItemOptions("rule_skipping_files"),
+        "删除操作有什么作用？" to ItemOptions("delete_operation"),
+        "预览有什么作用？" to ItemOptions("what_preview_does"),
+        "规则可以扫描子文件夹吗？" to ItemOptions("subfolders"),
+        "包含和排除模式是如何工作的？" to ItemOptions("include_exclude_patterns"),
+        "正则表达式筛选是如何工作的？" to ItemOptions("regex_filters"),
+        "历史记录里有什么？" to ItemOptions("history_contents"),
+        "如何撤销规则运行？" to ItemOptions("undo_run"),
+        "定时规则是如何工作的？" to ItemOptions("scheduled_rules"),
+        "收不到定时运行通知？" to ItemOptions("schedule_notifications", actions = notificationAndFolderAccessActions),
+        "为什么规则没有运行？" to ItemOptions("rule_did_not_run", actions = notificationAndFolderAccessActions),
+        "备份包含哪些内容？" to ItemOptions("backup_contents"),
+        "可以设置定时自动备份吗？" to ItemOptions("scheduled_backup"),
+        "恢复后需要修复什么？" to ItemOptions("permissions_after_restore", actions = folderAccessAction),
+        "主题与外观" to ItemOptions("theme_appearance"),
+        "颜色" to ItemOptions("colors"),
+        "视觉效果" to ItemOptions("visual_effects"),
+        "离线版有什么不同" to ItemOptions("offline_flavor_differences"),
+        "为什么规则图标有橙色/红色圆环？" to ItemOptions("rule_icon_ring"),
     )
 
 fun parseHelpContent(markdown: String): List<FaqSectionContent> {
