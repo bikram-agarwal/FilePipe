@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,52 +37,57 @@ import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
+import dev.bikram.filepipe.ui.components.containers.GroupPosition
+import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.components.displayPath
-import dev.bikram.filepipe.ui.feedback.appCombinedClickable
 
 @Composable
 internal fun BackupFolderPickerItem(
+    position: GroupPosition,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .appCombinedClickable(
-                    onClick = onClick,
-                    onLongClick = onLongClick,
-                ).settingsRowPadding(),
-        verticalAlignment = Alignment.CenterVertically,
+    GroupedListItem(
+        position = position,
+        onClick = onClick,
+        onLongClick = onLongClick,
     ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .settingsRowPadding(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.width(16.dp))
-        SettingsRowOutlinedButton(
-            onClick = {
-                onClick()
-            },
-        ) {
-            FilePipeMaterialRoundedSymbol(
-                name = "folder_open",
-                contentDescription = null,
-                size = 18.dp,
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            SettingsRowTonalButton(
+                onClick = {
+                    onClick()
+                },
+            ) {
+                FilePipeMaterialRoundedSymbol(
+                    name = "folder_open",
+                    contentDescription = null,
+                    size = 18.dp,
+                )
+            }
         }
     }
 }
@@ -164,25 +172,48 @@ internal fun logRetentionLabel(days: Int): String =
         else -> stringResource(R.string.log_retention_never)
     }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LogRetentionDropdown(
     currentDays: Int,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
     onSelect: (Int) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    SettingsRowOutlinedButton(onClick = { expanded = true }) {
-        Text(logRetentionLabel(currentDays))
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        ) {
-            LOG_RETENTION_OPTIONS.forEach { option ->
-                FilePipeDropdownMenuItem(
-                    text = { Text(logRetentionLabel(option)) },
+    SettingsRowDropdownButton(
+        label = logRetentionLabel(currentDays),
+        expanded = expanded,
+        onExpandedChange = onExpandedChange,
+    ) {
+        val itemColors =
+            MenuDefaults.selectableItemColors(
+                containerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
+            )
+        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+            LOG_RETENTION_OPTIONS.forEachIndexed { index, option ->
+                SelectableDropdownMenuItem(
+                    selected = option == currentDays,
                     onClick = {
                         onSelect(option)
-                        expanded = false
+                        onExpandedChange(false)
+                    },
+                    text = {
+                        Text(
+                            text = logRetentionLabel(option),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                    shapes = MenuDefaults.itemShape(index = index, count = LOG_RETENTION_OPTIONS.size),
+                    colors = itemColors,
+                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
+                    selectedLeadingIcon = {
+                        FilePipeMaterialRoundedSymbol(
+                            name = "check",
+                            size = 20.dp,
+                            weight = FontWeight.Medium,
+                        )
                     },
                 )
             }
@@ -190,6 +221,7 @@ internal fun LogRetentionDropdown(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SettingsInfoDropdown(
     tipText: String,
@@ -217,47 +249,48 @@ internal fun SettingsInfoDropdown(
                 modifier = Modifier.semantics { this.contentDescription = contentDescription },
             )
         }
-        DropdownMenu(
+        DropdownMenuPopup(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
             modifier = Modifier.widthIn(max = 260.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         ) {
-            Column(
-                modifier =
-                    Modifier
-                        .widthIn(max = 236.dp)
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (title != null) {
+            FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                Column(
+                    modifier =
+                        Modifier
+                            .widthIn(max = 236.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (title != null) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.labelLarge,
+                        text = tipText,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
-                }
-                Text(
-                    text = tipText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                bulletItems.forEach { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "\u2022",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = item,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
-                        )
+                    bulletItems.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                text = "\u2022",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = item,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     }
                 }
             }

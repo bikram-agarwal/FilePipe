@@ -176,6 +176,7 @@ data class SettingsBackupDto(
     val folderAccessMode: String? = null,
     val customFontPath: String = "",
     val customFontName: String = "",
+    val timePickerMode: String? = null,
 )
 
 private val jsonFormatter =
@@ -301,6 +302,7 @@ fun AppPreferences.toBackupDto(): SettingsBackupDto =
         folderAccessMode = folderAccessMode.name,
         customFontPath = customFontPath,
         customFontName = customFontName,
+        timePickerMode = timePickerMode.name,
     )
 
 fun RuleBackupDto.toDomain(): Rule =

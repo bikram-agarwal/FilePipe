@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,8 +39,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -87,7 +86,6 @@ import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListColumn
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.components.displayPath
-import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.modifiers.progressiveBlurScrollableList
 import dev.bikram.filepipe.ui.navigation.DEV_OPTIONS_SHARED_BOUNDS_KEY
 import dev.bikram.filepipe.ui.navigation.LocalNavAnimatedVisibilityScope
@@ -632,6 +630,7 @@ private fun DevDeveloperModeCard(
     GroupedListColumn(modifier = modifier.fillMaxWidth()) {
         GroupedListItem(
             position = GroupPosition.ONLY,
+            onClick = { onDeveloperOptionsEnabledChange(!developerOptionsEnabled) },
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Row(
@@ -1024,9 +1023,10 @@ private fun DevActionSection(
     ) {
         GroupedListColumn(modifier = Modifier.fillMaxWidth()) {
             actions.forEachIndexed { index, action ->
-                GroupedListItem(position = groupPositionFor(index, actions.size)) {
-                    DevActionRow(action)
-                }
+                DevActionRow(
+                    position = groupPositionFor(index, actions.size),
+                    action = action,
+                )
             }
         }
         content()
@@ -1064,21 +1064,34 @@ private fun DevInfoRow(row: DevOptionsInfoRow) {
 }
 
 @Composable
-private fun DevActionRow(action: DevAction) {
-    ListItem(
+private fun DevActionRow(
+    position: GroupPosition,
+    action: DevAction,
+) {
+    GroupedListItem(
+        position = position,
         onClick = action.onClick,
         enabled = action.enabled,
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     ) {
-        Text(
-            text = action.label,
-            color =
-                if (action.enabled) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                },
-        )
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = action.label,
+                style = MaterialTheme.typography.bodyLarge,
+                color =
+                    if (action.enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    },
+            )
+        }
     }
 }
 

@@ -1,1 +1,7 @@
-See changelog at https://github.com/bikram-agarwal/FilePipe/blob/main/docs/CHANGELOG.md
+v3.15.0 - Material 3 Expressive upgrades
+
+- 3-mode time picker (dial, scroll wheel, keyboard) plus tap-to-type inline interval wheel
+- Draggable divider handle in tablet/foldable two-pane view
+- Expandable side navigation rail on large screens
+- Shape-morphing settings lists, expressive grouped menus, and frosted dialog blur (Android 12+)
+- Smoother 2-pass progressive blur and crisp inset keyboard/controller focus rings

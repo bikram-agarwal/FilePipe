@@ -79,76 +79,72 @@ internal fun BackupSection(
     val scheduledExportSwitchEnabled = exportFolderReady || preferences.scheduledExportEnabled
 
     GroupedListColumn {
-        GroupedListItem(position = GroupPosition.FIRST) {
-            BackupFolderPickerItem(
-                title = localFolderLabel,
-                subtitle = stringResource(R.string.settings_local_backup_folder_hint),
-                onClick = onPickLocalFolder,
-                onLongClick = {
-                    if (preferences.exportFolderUri.isNotBlank()) {
-                        onClearLocalFolder()
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                message = resources.getString(R.string.settings_local_backup_folder_cleared),
-                                duration = SnackbarDuration.Short,
-                            )
-                        }
-                    }
-                },
-            )
-        }
-        GroupedListItem(position = GroupPosition.MIDDLE) {
-            BackupFolderPickerItem(
-                title = cloudFolderLabel,
-                subtitle = stringResource(R.string.settings_cloud_backup_folder_hint),
-                onClick = onPickCloudFolder,
-                onLongClick = {
-                    if (preferences.cloudExportFolderUri.isNotBlank()) {
-                        onClearCloudFolder()
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                message = resources.getString(R.string.settings_cloud_backup_file_cleared),
-                                duration = SnackbarDuration.Short,
-                            )
-                        }
-                    }
-                },
-            )
-        }
-        GroupedListItem(position = GroupPosition.MIDDLE) {
-            SettingsToggleRow(
-                title = stringResource(R.string.settings_auto_export_on_change),
-                subtitle = stringResource(R.string.settings_auto_export_on_change_hint),
-                checked = preferences.autoExportOnRuleChange,
-                switchEnabled = autoExportSwitchEnabled,
-                onDisabledInteraction = {
+        BackupFolderPickerItem(
+            position = GroupPosition.FIRST,
+            title = localFolderLabel,
+            subtitle = stringResource(R.string.settings_local_backup_folder_hint),
+            onClick = onPickLocalFolder,
+            onLongClick = {
+                if (preferences.exportFolderUri.isNotBlank()) {
+                    onClearLocalFolder()
                     scope.launch {
                         snackbarHostState.showSnackbar(
-                            message = resources.getString(R.string.settings_export_select_folder_first),
+                            message = resources.getString(R.string.settings_local_backup_folder_cleared),
                             duration = SnackbarDuration.Short,
                         )
                     }
-                },
-                onCheckedChange = onAutoExportChange,
-            )
-        }
-        GroupedListItem(position = GroupPosition.MIDDLE) {
-            SettingsToggleRow(
-                title = stringResource(R.string.settings_scheduled_export),
-                subtitle = stringResource(R.string.settings_scheduled_export_hint),
-                checked = preferences.scheduledExportEnabled,
-                switchEnabled = scheduledExportSwitchEnabled,
-                onDisabledInteraction = {
+                }
+            },
+        )
+        BackupFolderPickerItem(
+            position = GroupPosition.MIDDLE,
+            title = cloudFolderLabel,
+            subtitle = stringResource(R.string.settings_cloud_backup_folder_hint),
+            onClick = onPickCloudFolder,
+            onLongClick = {
+                if (preferences.cloudExportFolderUri.isNotBlank()) {
+                    onClearCloudFolder()
                     scope.launch {
                         snackbarHostState.showSnackbar(
-                            message = resources.getString(R.string.settings_export_select_folder_first),
+                            message = resources.getString(R.string.settings_cloud_backup_file_cleared),
                             duration = SnackbarDuration.Short,
                         )
                     }
-                },
-                onCheckedChange = onScheduledExportChange,
-            )
-        }
+                }
+            },
+        )
+        SettingsToggleRow(
+            position = GroupPosition.MIDDLE,
+            title = stringResource(R.string.settings_auto_export_on_change),
+            subtitle = stringResource(R.string.settings_auto_export_on_change_hint),
+            checked = preferences.autoExportOnRuleChange,
+            switchEnabled = autoExportSwitchEnabled,
+            onDisabledInteraction = {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = resources.getString(R.string.settings_export_select_folder_first),
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+            },
+            onCheckedChange = onAutoExportChange,
+        )
+        SettingsToggleRow(
+            position = GroupPosition.MIDDLE,
+            title = stringResource(R.string.settings_scheduled_export),
+            subtitle = stringResource(R.string.settings_scheduled_export_hint),
+            checked = preferences.scheduledExportEnabled,
+            switchEnabled = scheduledExportSwitchEnabled,
+            onDisabledInteraction = {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        message = resources.getString(R.string.settings_export_select_folder_first),
+                        duration = SnackbarDuration.Short,
+                    )
+                }
+            },
+            onCheckedChange = onScheduledExportChange,
+        )
         GroupedListItem(position = GroupPosition.LAST) {
             Column(
                 modifier =

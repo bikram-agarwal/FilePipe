@@ -35,12 +35,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
@@ -88,6 +89,7 @@ import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.isSmallLandscape
 import dev.bikram.filepipe.ui.components.DeliberateSwipeRevealCard
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeFilterChip
@@ -284,35 +286,49 @@ fun HistoryScreen(
                                             autoMirror = uiState.viewMode == HistoryViewMode.BY_RULE,
                                         )
                                     }
-                                    DropdownMenu(
+                                    DropdownMenuPopup(
                                         expanded = groupMenuExpanded,
                                         onDismissRequest = { groupMenuExpanded = false },
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                     ) {
-                                        FilePipeDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.history_group_by_date)) },
-                                            leadingIcon = { RadioButton(selected = uiState.viewMode == HistoryViewMode.BY_DATE, onClick = null) },
-                                            onClick = {
-                                                viewModel.setViewMode(HistoryViewMode.BY_DATE)
-                                                groupMenuExpanded = false
-                                            },
-                                        )
-                                        FilePipeDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.history_group_by_rule)) },
-                                            leadingIcon = { RadioButton(selected = uiState.viewMode == HistoryViewMode.BY_RULE, onClick = null) },
-                                            onClick = {
-                                                viewModel.setViewMode(HistoryViewMode.BY_RULE)
-                                                groupMenuExpanded = false
-                                            },
-                                        )
-                                        FilePipeDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.history_group_by_status)) },
-                                            leadingIcon = { RadioButton(selected = uiState.viewMode == HistoryViewMode.BY_STATUS, onClick = null) },
-                                            onClick = {
-                                                viewModel.setViewMode(HistoryViewMode.BY_STATUS)
-                                                groupMenuExpanded = false
-                                            },
-                                        )
+                                        val groupOptions =
+                                            listOf(
+                                                HistoryViewMode.BY_DATE to R.string.history_group_by_date,
+                                                HistoryViewMode.BY_RULE to R.string.history_group_by_rule,
+                                                HistoryViewMode.BY_STATUS to R.string.history_group_by_status,
+                                            )
+                                        val itemColors =
+                                            MenuDefaults.selectableItemColors(
+                                                containerColor = Color.Transparent,
+                                                disabledContainerColor = Color.Transparent,
+                                            )
+                                        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                                            groupOptions.forEachIndexed { index, (viewMode, labelRes) ->
+                                                SelectableDropdownMenuItem(
+                                                    selected = uiState.viewMode == viewMode,
+                                                    onClick = {
+                                                        viewModel.setViewMode(viewMode)
+                                                        groupMenuExpanded = false
+                                                    },
+                                                    text = {
+                                                        Text(
+                                                            text = stringResource(labelRes),
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                        )
+                                                    },
+                                                    shapes = MenuDefaults.itemShape(index = index, count = groupOptions.size),
+                                                    colors = itemColors,
+                                                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
+                                                    selectedLeadingIcon = {
+                                                        FilePipeMaterialRoundedSymbol(
+                                                            name = "check",
+                                                            size = 20.dp,
+                                                            weight = FontWeight.Medium,
+                                                        )
+                                                    },
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                                 Box {
@@ -328,43 +344,50 @@ fun HistoryScreen(
                                             autoMirror = true,
                                         )
                                     }
-                                    DropdownMenu(
+                                    DropdownMenuPopup(
                                         expanded = sortMenuExpanded,
                                         onDismissRequest = { sortMenuExpanded = false },
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                     ) {
-                                        FilePipeDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.history_sort_last_ran_newest)) },
-                                            leadingIcon = { RadioButton(selected = uiState.sortKey == HistorySortKey.LAST_RAN && uiState.sortDirection == HistorySortDirection.DESCENDING, onClick = null) },
-                                            onClick = {
-                                                viewModel.setSort(HistorySortKey.LAST_RAN, HistorySortDirection.DESCENDING)
-                                                sortMenuExpanded = false
-                                            },
-                                        )
-                                        FilePipeDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.history_sort_last_ran_oldest)) },
-                                            leadingIcon = { RadioButton(selected = uiState.sortKey == HistorySortKey.LAST_RAN && uiState.sortDirection == HistorySortDirection.ASCENDING, onClick = null) },
-                                            onClick = {
-                                                viewModel.setSort(HistorySortKey.LAST_RAN, HistorySortDirection.ASCENDING)
-                                                sortMenuExpanded = false
-                                            },
-                                        )
-                                        FilePipeDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.history_sort_rule_name_az)) },
-                                            leadingIcon = { RadioButton(selected = uiState.sortKey == HistorySortKey.RULE_NAME && uiState.sortDirection == HistorySortDirection.ASCENDING, onClick = null) },
-                                            onClick = {
-                                                viewModel.setSort(HistorySortKey.RULE_NAME, HistorySortDirection.ASCENDING)
-                                                sortMenuExpanded = false
-                                            },
-                                        )
-                                        FilePipeDropdownMenuItem(
-                                            text = { Text(stringResource(R.string.history_sort_rule_name_za)) },
-                                            leadingIcon = { RadioButton(selected = uiState.sortKey == HistorySortKey.RULE_NAME && uiState.sortDirection == HistorySortDirection.DESCENDING, onClick = null) },
-                                            onClick = {
-                                                viewModel.setSort(HistorySortKey.RULE_NAME, HistorySortDirection.DESCENDING)
-                                                sortMenuExpanded = false
-                                            },
-                                        )
+                                        val sortOptions =
+                                            listOf(
+                                                Triple(HistorySortKey.LAST_RAN, HistorySortDirection.DESCENDING, R.string.history_sort_last_ran_newest),
+                                                Triple(HistorySortKey.LAST_RAN, HistorySortDirection.ASCENDING, R.string.history_sort_last_ran_oldest),
+                                                Triple(HistorySortKey.RULE_NAME, HistorySortDirection.ASCENDING, R.string.history_sort_rule_name_az),
+                                                Triple(HistorySortKey.RULE_NAME, HistorySortDirection.DESCENDING, R.string.history_sort_rule_name_za),
+                                            )
+                                        val itemColors =
+                                            MenuDefaults.selectableItemColors(
+                                                containerColor = Color.Transparent,
+                                                disabledContainerColor = Color.Transparent,
+                                            )
+                                        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                                            sortOptions.forEachIndexed { index, (key, direction, labelRes) ->
+                                                SelectableDropdownMenuItem(
+                                                    selected = uiState.sortKey == key && uiState.sortDirection == direction,
+                                                    onClick = {
+                                                        viewModel.setSort(key, direction)
+                                                        sortMenuExpanded = false
+                                                    },
+                                                    text = {
+                                                        Text(
+                                                            text = stringResource(labelRes),
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                        )
+                                                    },
+                                                    shapes = MenuDefaults.itemShape(index = index, count = sortOptions.size),
+                                                    colors = itemColors,
+                                                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
+                                                    selectedLeadingIcon = {
+                                                        FilePipeMaterialRoundedSymbol(
+                                                            name = "check",
+                                                            size = 20.dp,
+                                                            weight = FontWeight.Medium,
+                                                        )
+                                                    },
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

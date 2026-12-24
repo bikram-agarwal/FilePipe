@@ -55,11 +55,11 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -68,8 +68,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -129,7 +131,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -172,7 +173,7 @@ import dev.bikram.filepipe.ui.components.CenteredTooltipText
 import dev.bikram.filepipe.ui.components.FileExtensionChips
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeElevatedCard
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
@@ -195,6 +196,7 @@ import dev.bikram.filepipe.ui.components.formatPreviewFileSize
 import dev.bikram.filepipe.ui.components.previewSkipLabel
 import dev.bikram.filepipe.ui.components.previewSourceFolderDisplayPath
 import dev.bikram.filepipe.ui.components.previewSummaryLine
+import dev.bikram.filepipe.ui.components.rememberDialogProperties
 import dev.bikram.filepipe.ui.components.rememberMaxLabelMinWidth
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.modifiers.progressiveBlurFullBleedLayer
@@ -206,7 +208,6 @@ import dev.bikram.filepipe.ui.theme.cardIconContainerColor
 import dev.bikram.filepipe.ui.theme.compactControlShape
 import dev.bikram.filepipe.ui.theme.elevatedCardColors
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
 import dev.bikram.filepipe.ui.theme.reducedMotionExitTransition
@@ -447,7 +448,7 @@ private fun RuleValidationErrorBar(
                             }
                         onOpenFaq(focusSection)
                     },
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     colors =
                         ButtonDefaults.filledTonalButtonColors(
                             containerColor = contentColor.copy(alpha = 0.14f),
@@ -1251,24 +1252,36 @@ fun RuleDetailScreen(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
-                                    DropdownMenu(
+                                    DropdownMenuPopup(
                                         expanded = bookmarkDropdownExpanded,
                                         onDismissRequest = { bookmarkDropdownExpanded = false },
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        modifier = Modifier.verticalScroll(rememberScrollState()),
                                     ) {
-                                        unusedBookmarks.forEach { bookmarkPath ->
-                                            FilePipeDropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = displayPath(bookmarkPath, internalStorageDisplayName, sdCardDisplayName),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                    )
-                                                },
-                                                onClick = {
-                                                    viewModel.addSourceFolder(bookmarkPath)
-                                                    bookmarkDropdownExpanded = false
-                                                },
-                                            )
+                                        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                                            unusedBookmarks.forEachIndexed { index, bookmarkPath ->
+                                                val itemShape =
+                                                    if (unusedBookmarks.size == 1) {
+                                                        MenuDefaults.selectedItemShape
+                                                    } else {
+                                                        MenuDefaults.itemShape(index = index, count = unusedBookmarks.size).shape
+                                                    }
+                                                DropdownMenuItem(
+                                                    onClick = {
+                                                        viewModel.addSourceFolder(bookmarkPath)
+                                                        bookmarkDropdownExpanded = false
+                                                    },
+                                                    text = {
+                                                        Text(
+                                                            text = displayPath(bookmarkPath, internalStorageDisplayName, sdCardDisplayName),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    },
+                                                    shape = itemShape,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1539,24 +1552,36 @@ fun RuleDetailScreen(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
-                                    DropdownMenu(
+                                    DropdownMenuPopup(
                                         expanded = destBookmarkDropdownExpanded,
                                         onDismissRequest = { destBookmarkDropdownExpanded = false },
-                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        modifier = Modifier.verticalScroll(rememberScrollState()),
                                     ) {
-                                        unusedDestBookmarks.forEach { bookmarkPath ->
-                                            FilePipeDropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = displayPath(bookmarkPath, internalStorageDisplayName, sdCardDisplayName),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                    )
-                                                },
-                                                onClick = {
-                                                    viewModel.setDestination(bookmarkPath)
-                                                    destBookmarkDropdownExpanded = false
-                                                },
-                                            )
+                                        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                                            unusedDestBookmarks.forEachIndexed { index, bookmarkPath ->
+                                                val itemShape =
+                                                    if (unusedDestBookmarks.size == 1) {
+                                                        MenuDefaults.selectedItemShape
+                                                    } else {
+                                                        MenuDefaults.itemShape(index = index, count = unusedDestBookmarks.size).shape
+                                                    }
+                                                DropdownMenuItem(
+                                                    onClick = {
+                                                        viewModel.setDestination(bookmarkPath)
+                                                        destBookmarkDropdownExpanded = false
+                                                    },
+                                                    text = {
+                                                        Text(
+                                                            text = displayPath(bookmarkPath, internalStorageDisplayName, sdCardDisplayName),
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis,
+                                                        )
+                                                    },
+                                                    shape = itemShape,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -2058,32 +2083,50 @@ fun RuleDetailScreen(
                                                         .fillMaxWidth(),
                                                 enabled = !isReadOnly,
                                             )
-                                            ExposedDropdownMenu(
+                                            DropdownMenuPopup(
                                                 expanded = orientationExpanded,
                                                 onDismissRequest = { orientationExpanded = false },
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                modifier = Modifier.exposedDropdownSize(),
                                             ) {
-                                                FilePipeDropdownMenuItem(
-                                                    text = { Text(stringResource(R.string.advanced_orientation_any)) },
-                                                    onClick = {
-                                                        viewModel.setOrientation(null)
-                                                        orientationExpanded = false
-                                                    },
-                                                )
-                                                FilePipeDropdownMenuItem(
-                                                    text = { Text(stringResource(R.string.advanced_orientation_portrait)) },
-                                                    onClick = {
-                                                        viewModel.setOrientation(FileOrientation.PORTRAIT)
-                                                        orientationExpanded = false
-                                                    },
-                                                )
-                                                FilePipeDropdownMenuItem(
-                                                    text = { Text(stringResource(R.string.advanced_orientation_landscape)) },
-                                                    onClick = {
-                                                        viewModel.setOrientation(FileOrientation.LANDSCAPE)
-                                                        orientationExpanded = false
-                                                    },
-                                                )
+                                                val orientationOptions =
+                                                    listOf(
+                                                        null to R.string.advanced_orientation_any,
+                                                        FileOrientation.PORTRAIT to R.string.advanced_orientation_portrait,
+                                                        FileOrientation.LANDSCAPE to R.string.advanced_orientation_landscape,
+                                                    )
+                                                val itemColors =
+                                                    MenuDefaults.selectableItemColors(
+                                                        containerColor = Color.Transparent,
+                                                        disabledContainerColor = Color.Transparent,
+                                                    )
+                                                FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                                                    orientationOptions.forEachIndexed { index, (optionOrientation, optionLabelRes) ->
+                                                        SelectableDropdownMenuItem(
+                                                            selected = state.orientation == optionOrientation,
+                                                            onClick = {
+                                                                viewModel.setOrientation(optionOrientation)
+                                                                orientationExpanded = false
+                                                            },
+                                                            text = {
+                                                                Text(
+                                                                    text = stringResource(optionLabelRes),
+                                                                    maxLines = 1,
+                                                                    softWrap = false,
+                                                                )
+                                                            },
+                                                            shapes = MenuDefaults.itemShape(index = index, count = orientationOptions.size),
+                                                            colors = itemColors,
+                                                            leadingIcon = { Spacer(Modifier.size(20.dp)) },
+                                                            selectedLeadingIcon = {
+                                                                FilePipeMaterialRoundedSymbol(
+                                                                    name = "check",
+                                                                    size = 20.dp,
+                                                                    weight = FontWeight.Medium,
+                                                                )
+                                                            },
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -2100,14 +2143,14 @@ fun RuleDetailScreen(
                             FilePipeButton(
                                 onClick = { viewModel.restoreRule() },
                                 modifier = Modifier.weight(1f),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                             ) {
                                 Text(stringResource(R.string.restore))
                             }
                             FilePipeOutlinedButton(
                                 onClick = { showDeleteForeverConfirm = true },
                                 modifier = Modifier.weight(1f),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                                 colors =
                                     ButtonDefaults.outlinedButtonColors(
                                         contentColor = MaterialTheme.colorScheme.error,
@@ -2273,14 +2316,14 @@ fun RuleDetailScreen(
                             FilePipeButton(
                                 onClick = { viewModel.restoreRule() },
                                 modifier = Modifier.weight(1f),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                             ) {
                                 Text(stringResource(R.string.restore))
                             }
                             FilePipeOutlinedButton(
                                 onClick = { showDeleteForeverConfirm = true },
                                 modifier = Modifier.weight(1f),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                                 colors =
                                     ButtonDefaults.outlinedButtonColors(
                                         contentColor = MaterialTheme.colorScheme.error,
@@ -2322,7 +2365,7 @@ fun RuleDetailScreen(
                             FilePipeOutlinedButton(
                                 onClick = { tryNavigateBack() },
                                 modifier = Modifier.weight(1f),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                             ) {
                                 Text(stringResource(R.string.cancel))
                             }
@@ -2333,7 +2376,7 @@ fun RuleDetailScreen(
                                 },
                                 enabled = !state.isSaving,
                                 modifier = Modifier.weight(1f),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                             ) {
                                 Text(stringResource(R.string.save))
                             }
@@ -2433,7 +2476,7 @@ fun RuleDetailScreen(
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
+            properties = rememberDialogProperties(usePlatformDefaultWidth = false),
             modifier =
                 Modifier
                     .widthIn(min = 320.dp, max = 560.dp)

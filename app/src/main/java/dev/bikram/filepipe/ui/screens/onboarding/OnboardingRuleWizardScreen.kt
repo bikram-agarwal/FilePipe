@@ -39,7 +39,6 @@ import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeElevatedCard
 import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
 import dev.bikram.filepipe.ui.components.RuleIconOrEmoji
-import dev.bikram.filepipe.ui.theme.pillShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +85,7 @@ fun OnboardingRuleWizardScreen(
             FilePipeOutlinedButton(
                 onClick = onBackToPermissions,
                 modifier = Modifier.weight(1f),
-                shape = pillShape,
+                shape = MaterialTheme.shapes.full,
                 contentPadding = onboardingCtaPadding,
             ) {
                 Row(
@@ -119,7 +118,7 @@ fun OnboardingRuleWizardScreen(
             FilePipeOutlinedButton(
                 onClick = onSkip,
                 modifier = Modifier.weight(1f),
-                shape = pillShape,
+                shape = MaterialTheme.shapes.full,
                 contentPadding = onboardingCtaPadding,
             ) {
                 Row(

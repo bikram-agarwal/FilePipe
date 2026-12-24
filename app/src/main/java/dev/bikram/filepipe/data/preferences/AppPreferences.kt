@@ -9,6 +9,12 @@ enum class PrimaryRuleAction {
     RUN_NOW,
 }
 
+enum class TimePickerInputMode {
+    DIAL,
+    SCROLL,
+    KEYBOARD,
+}
+
 enum class SwipeAction {
     EDIT,
     DELETE,
@@ -101,6 +107,7 @@ data class AppPreferences(
     /** Absolute path to a user-imported UI font under app filesDir/fonts. Empty == system font. */
     val customFontPath: String = "",
     val customFontName: String = "",
+    val timePickerMode: TimePickerInputMode = TimePickerInputMode.DIAL,
 ) {
     val useEnhancedShading: Boolean
         get() = shadingIntensity > 0.0f

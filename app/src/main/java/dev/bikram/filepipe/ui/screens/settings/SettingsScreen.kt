@@ -179,7 +179,6 @@ import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.compactControlShape
 import dev.bikram.filepipe.ui.theme.elevatedCardColors
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.swipeActionAccent
 import dev.bikram.filepipe.update.PlayInAppUpdateBannerUiState
@@ -933,14 +932,15 @@ fun SettingsScreen(
                     ) {
                         GroupedListColumn {
                             // Plain rows like the others, not Material ListItems: those bring their own 56 dp minimum.
-                            GroupedListItem(position = GroupPosition.FIRST) {
+                            GroupedListItem(
+                                position = GroupPosition.FIRST,
+                                onClick = { applyFolderAccessMode(FolderAccessMode.SAF_ONLY) },
+                            ) {
                                 Row(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .appClickable {
-                                                applyFolderAccessMode(FolderAccessMode.SAF_ONLY)
-                                            }.settingsRowPadding(),
+                                            .settingsRowPadding(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
@@ -955,14 +955,15 @@ fun SettingsScreen(
                                     )
                                 }
                             }
-                            GroupedListItem(position = GroupPosition.LAST) {
+                            GroupedListItem(
+                                position = GroupPosition.LAST,
+                                onClick = { applyFolderAccessMode(FolderAccessMode.ALL_FILES_PREFERRED) },
+                            ) {
                                 Row(
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
-                                            .appClickable {
-                                                applyFolderAccessMode(FolderAccessMode.ALL_FILES_PREFERRED)
-                                            }.settingsRowPadding(),
+                                            .settingsRowPadding(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 ) {
@@ -1078,51 +1079,53 @@ fun SettingsScreen(
                         highlightedSectionKey = activeSectionHighlightKey,
                     ) {
                         GroupedListColumn {
-                            GroupedListItem(position = GroupPosition.FIRST) {
-                                SettingsToggleRow(
-                                    iconName = "notifications",
-                                    title = stringResource(R.string.settings_notifications),
-                                    subtitle = stringResource(R.string.settings_notifications_desc),
-                                    checked = notificationsGranted,
-                                    onCheckedChange = { wantEnabled ->
-                                        when {
-                                            wantEnabled &&
-                                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-                                                pendingEnableUpdateNotificationsAfterPermission = false
-                                                requestPostNotificationPermissionOrOpenAppSettings()
-                                            }
-
-                                            wantEnabled &&
-                                                !NotificationManagerCompat
-                                                    .from(context)
-                                                    .areNotificationsEnabled() -> {
-                                                viewModel.openAppNotificationSettings()
-                                            }
-
-                                            !wantEnabled -> {
-                                                viewModel.openAppNotificationSettings()
-                                            }
+                            SettingsToggleRow(
+                                position = GroupPosition.FIRST,
+                                iconName = "notifications",
+                                title = stringResource(R.string.settings_notifications),
+                                subtitle = stringResource(R.string.settings_notifications_desc),
+                                checked = notificationsGranted,
+                                onCheckedChange = { wantEnabled ->
+                                    when {
+                                        wantEnabled &&
+                                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                                            pendingEnableUpdateNotificationsAfterPermission = false
+                                            requestPostNotificationPermissionOrOpenAppSettings()
                                         }
-                                    },
-                                )
-                            }
-                            GroupedListItem(position = GroupPosition.MIDDLE) {
-                                SettingsToggleRow(
-                                    iconName = "alarm_on",
-                                    title = stringResource(R.string.settings_reliable_schedules),
-                                    subtitle =
-                                        stringResource(
-                                            if (canScheduleExactAlarms) {
-                                                R.string.settings_reliable_schedules_desc_enabled
-                                            } else {
-                                                R.string.settings_reliable_schedules_desc_disabled
-                                            },
-                                        ),
-                                    checked = canScheduleExactAlarms,
-                                    onCheckedChange = { openExactAlarmSettings() },
-                                )
-                            }
-                            GroupedListItem(position = GroupPosition.LAST) {
+
+                                        wantEnabled &&
+                                            !NotificationManagerCompat
+                                                .from(context)
+                                                .areNotificationsEnabled() -> {
+                                            viewModel.openAppNotificationSettings()
+                                        }
+
+                                        !wantEnabled -> {
+                                            viewModel.openAppNotificationSettings()
+                                        }
+                                    }
+                                },
+                            )
+                            SettingsToggleRow(
+                                position = GroupPosition.MIDDLE,
+                                iconName = "alarm_on",
+                                title = stringResource(R.string.settings_reliable_schedules),
+                                subtitle =
+                                    stringResource(
+                                        if (canScheduleExactAlarms) {
+                                            R.string.settings_reliable_schedules_desc_enabled
+                                        } else {
+                                            R.string.settings_reliable_schedules_desc_disabled
+                                        },
+                                    ),
+                                checked = canScheduleExactAlarms,
+                                onCheckedChange = { openExactAlarmSettings() },
+                            )
+                            var logRetentionExpanded by remember { mutableStateOf(false) }
+                            GroupedListItem(
+                                position = GroupPosition.LAST,
+                                onClick = { logRetentionExpanded = true },
+                            ) {
                                 Row(
                                     modifier =
                                         Modifier
@@ -1153,6 +1156,8 @@ fun SettingsScreen(
                                     Spacer(Modifier.width(16.dp))
                                     LogRetentionDropdown(
                                         currentDays = preferences.logRetentionDays,
+                                        expanded = logRetentionExpanded,
+                                        onExpandedChange = { isOpen -> logRetentionExpanded = isOpen },
                                         onSelect = { viewModel.setLogRetentionDays(it) },
                                     )
                                 }
@@ -1192,15 +1197,14 @@ fun SettingsScreen(
                                     onEndActionChange = { viewModel.setSwipeEndToStart(it) },
                                 )
                             }
-                            GroupedListItem(position = GroupPosition.LAST) {
-                                SettingsToggleRow(
-                                    iconName = "vibration",
-                                    title = stringResource(R.string.settings_haptic_feedback),
-                                    subtitle = stringResource(R.string.settings_haptic_feedback_desc),
-                                    checked = preferences.hapticFeedbackEnabled,
-                                    onCheckedChange = viewModel::setHapticFeedbackEnabled,
-                                )
-                            }
+                            SettingsToggleRow(
+                                position = GroupPosition.LAST,
+                                iconName = "vibration",
+                                title = stringResource(R.string.settings_haptic_feedback),
+                                subtitle = stringResource(R.string.settings_haptic_feedback_desc),
+                                checked = preferences.hapticFeedbackEnabled,
+                                onCheckedChange = viewModel::setHapticFeedbackEnabled,
+                            )
                         }
                     }
                 }
@@ -1265,86 +1269,83 @@ fun SettingsScreen(
                         ) {
                             GroupedListColumn {
                                 if (BuildConfig.CHECK_UPDATES) {
-                                    GroupedListItem(position = GroupPosition.FIRST) {
-                                        UpdateCheckScheduleDropdown(
-                                            selected = preferences.updateCheckSchedule,
-                                            onSelect = { schedule ->
-                                                viewModel.setUpdateCheckSchedule(schedule)
-                                            },
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .settingsRowPadding(),
+                                    UpdateCheckScheduleDropdown(
+                                        position = GroupPosition.FIRST,
+                                        selected = preferences.updateCheckSchedule,
+                                        onSelect = { schedule ->
+                                            viewModel.setUpdateCheckSchedule(schedule)
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    if (BuildConfig.FLAVOR == "github") {
+                                        SettingsToggleRow(
+                                            position = GroupPosition.MIDDLE,
+                                            title = stringResource(R.string.settings_save_update_apk_to_downloads),
+                                            checked = preferences.saveUpdateApkToDownloads,
+                                            onCheckedChange = viewModel::setSaveUpdateApkToDownloads,
                                         )
                                     }
-                                    if (BuildConfig.FLAVOR == "github") {
-                                        GroupedListItem(position = GroupPosition.MIDDLE) {
-                                            SettingsToggleRow(
-                                                title = stringResource(R.string.settings_save_update_apk_to_downloads),
-                                                checked = preferences.saveUpdateApkToDownloads,
-                                                onCheckedChange = viewModel::setSaveUpdateApkToDownloads,
-                                            )
-                                        }
-                                    }
-                                    GroupedListItem(position = GroupPosition.MIDDLE) {
-                                        SettingsToggleRow(
-                                            title = stringResource(R.string.settings_notify_new_updates),
-                                            checked = preferences.notifyOnNewUpdates,
-                                            onCheckedChange = { enabled ->
-                                                when {
-                                                    !enabled -> {
-                                                        pendingEnableUpdateNotificationsAfterPermission = false
-                                                        viewModel.setNotifyOnNewUpdates(false)
-                                                    }
+                                    SettingsToggleRow(
+                                        position = GroupPosition.MIDDLE,
+                                        title = stringResource(R.string.settings_notify_new_updates),
+                                        checked = preferences.notifyOnNewUpdates,
+                                        onCheckedChange = { enabled ->
+                                            when {
+                                                !enabled -> {
+                                                    pendingEnableUpdateNotificationsAfterPermission = false
+                                                    viewModel.setNotifyOnNewUpdates(false)
+                                                }
 
-                                                    preferences.updateCheckSchedule == UpdateCheckSchedule.NEVER -> {
-                                                        coroutineScope.launch {
-                                                            snackbarHostState.showSnackbar(
-                                                                resources.getString(
-                                                                    R.string.settings_notify_updates_need_auto_check,
-                                                                ),
-                                                            )
-                                                        }
-                                                    }
-
-                                                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                                        ContextCompat.checkSelfPermission(
-                                                            context,
-                                                            Manifest.permission.POST_NOTIFICATIONS,
-                                                        ) != PackageManager.PERMISSION_GRANTED -> {
-                                                        pendingEnableUpdateNotificationsAfterPermission = true
-                                                        requestPostNotificationPermissionOrOpenAppSettings()
-                                                    }
-
-                                                    !NotificationManagerCompat.from(context).areNotificationsEnabled() -> {
-                                                        coroutineScope.launch {
-                                                            snackbarHostState.showSnackbar(
-                                                                resources.getString(
-                                                                    R.string.settings_notify_updates_enable_notifications,
-                                                                ),
-                                                            )
-                                                        }
-                                                        viewModel.openAppNotificationSettings()
-                                                    }
-
-                                                    else -> {
-                                                        viewModel.setNotifyOnNewUpdates(true)
+                                                preferences.updateCheckSchedule == UpdateCheckSchedule.NEVER -> {
+                                                    coroutineScope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            resources.getString(
+                                                                R.string.settings_notify_updates_need_auto_check,
+                                                            ),
+                                                        )
                                                     }
                                                 }
-                                            },
-                                        )
-                                    }
+
+                                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                                    ContextCompat.checkSelfPermission(
+                                                        context,
+                                                        Manifest.permission.POST_NOTIFICATIONS,
+                                                    ) != PackageManager.PERMISSION_GRANTED -> {
+                                                    pendingEnableUpdateNotificationsAfterPermission = true
+                                                    requestPostNotificationPermissionOrOpenAppSettings()
+                                                }
+
+                                                !NotificationManagerCompat.from(context).areNotificationsEnabled() -> {
+                                                    coroutineScope.launch {
+                                                        snackbarHostState.showSnackbar(
+                                                            resources.getString(
+                                                                R.string.settings_notify_updates_enable_notifications,
+                                                            ),
+                                                        )
+                                                    }
+                                                    viewModel.openAppNotificationSettings()
+                                                }
+
+                                                else -> {
+                                                    viewModel.setNotifyOnNewUpdates(true)
+                                                }
+                                            }
+                                        },
+                                    )
                                     // PARITY: Remember has the same row as CheckForUpdatesRow in
                                     // SettingsUpdateSection.kt.
-                                    GroupedListItem(position = checkForUpdatesRowPosition()) {
+                                    GroupedListItem(
+                                        position = checkForUpdatesRowPosition(),
+                                        onClick = {
+                                            onUpdateCheckStarted()
+                                            updateVm.openSheetFromSettingsRow()
+                                        },
+                                    ) {
                                         Row(
                                             modifier =
                                                 Modifier
                                                     .fillMaxWidth()
-                                                    .appClickable {
-                                                        onUpdateCheckStarted()
-                                                        updateVm.openSheetFromSettingsRow()
-                                                    }.settingsRowPadding(),
+                                                    .settingsRowPadding(),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                                         ) {

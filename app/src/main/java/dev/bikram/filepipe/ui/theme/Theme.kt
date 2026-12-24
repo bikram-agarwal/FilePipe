@@ -16,10 +16,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -322,7 +325,7 @@ fun FilePipeTheme(
         }
     val typography =
         remember(customFontFamily) {
-            customFontFamily?.let { customFontTypography(it) } ?: AppTypography
+            customFontFamily?.let { fontFamily -> Typography(fontFamily = fontFamily) } ?: AppTypography
         }
 
     val darkTheme = themeMode.effectiveDarkTheme(systemDark)
@@ -492,14 +495,18 @@ fun FilePipeTheme(
             shapes = AppShapes,
             typography = typography,
         ) {
-            Box(Modifier.fillMaxSize()) {
-                if (paintBackground) {
-                    GradientBackground(
-                        colors = gradientBackgroundColors,
-                        useGradient = effectiveUseGradientBackground,
-                    )
+            CompositionLocalProvider(
+                LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    if (paintBackground) {
+                        GradientBackground(
+                            colors = gradientBackgroundColors,
+                            useGradient = effectiveUseGradientBackground,
+                        )
+                    }
+                    content()
                 }
-                content()
             }
         }
     }

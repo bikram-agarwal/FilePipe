@@ -110,6 +110,7 @@ private object PrefKeys {
     val DEV_MOCK_RULE_IDS = stringSetPreferencesKey("dev_mock_rule_ids")
     val CUSTOM_FONT_PATH = stringPreferencesKey("custom_font_path")
     val CUSTOM_FONT_NAME = stringPreferencesKey("custom_font_name")
+    val TIME_PICKER_MODE = stringPreferencesKey("time_picker_mode")
 }
 
 private enum class ShadingIntensity {
@@ -271,6 +272,10 @@ class UserPreferencesRepository
                         prefs[PrefKeys.PLAY_AUTO_REVIEW_PROMPTED_FOR_LAST_UPDATE_TIME] ?: 0L,
                     customFontPath = prefs[PrefKeys.CUSTOM_FONT_PATH].orEmpty(),
                     customFontName = prefs[PrefKeys.CUSTOM_FONT_NAME].orEmpty(),
+                    timePickerMode =
+                        prefs[PrefKeys.TIME_PICKER_MODE]?.let { raw ->
+                            runCatching { TimePickerInputMode.valueOf(raw) }.getOrNull()
+                        } ?: TimePickerInputMode.DIAL,
                 )
             }
 
@@ -307,6 +312,10 @@ class UserPreferencesRepository
 
         suspend fun setThemeMode(mode: AppThemeMode) {
             dataStore.edit { it[PrefKeys.THEME_MODE] = mode.migrated().name }
+        }
+
+        suspend fun setTimePickerMode(mode: TimePickerInputMode) {
+            dataStore.edit { it[PrefKeys.TIME_PICKER_MODE] = mode.name }
         }
 
         suspend fun setUseBlackTheme(enabled: Boolean) {
@@ -855,6 +864,12 @@ class UserPreferencesRepository
                     runCatching { FolderAccessMode.valueOf(raw) }.getOrNull()?.let { mode ->
                         val toStore = if (mode == FolderAccessMode.DEFERRED) FolderAccessMode.SAF_ONLY else mode
                         prefs[PrefKeys.FOLDER_ACCESS_MODE] = toStore.name
+                    }
+                }
+
+                dto.timePickerMode?.let { raw ->
+                    runCatching { TimePickerInputMode.valueOf(raw) }.getOrNull()?.let { mode ->
+                        prefs[PrefKeys.TIME_PICKER_MODE] = mode.name
                     }
                 }
 

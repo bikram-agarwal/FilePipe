@@ -49,7 +49,6 @@ import dev.bikram.filepipe.R
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.AppIconImage
 import dev.bikram.filepipe.ui.components.FilePipeButton
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
 import kotlinx.coroutines.delay
 
@@ -145,7 +144,7 @@ fun OnboardingTitleScreen(
                 enter = reducedMotionEnterTransition(blockEnter),
             ) {
                 Surface(
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     color = scheme.surfaceContainerHigh,
                 ) {
                     Row(
@@ -181,7 +180,7 @@ fun OnboardingTitleScreen(
                 FilePipeButton(
                     onClick = onLetsBegan,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     contentPadding =
                         androidx.compose.foundation.layout.PaddingValues(
                             horizontal = 24.dp,

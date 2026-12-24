@@ -6,6 +6,8 @@
     <string name="nav_rules">Rules</string>
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_rail_expand_cd">Expand navigation rail</string>
+    <string name="nav_rail_collapse_cd">Collapse navigation rail</string>
 
     <!-- Rules screen -->
     <string name="rules_empty_title">No rules yet</string>
@@ -126,9 +128,13 @@
     <string name="day_thu">Thu</string>
     <string name="day_fri">Fri</string>
     <string name="day_sat">Sat</string>
-    <string name="schedule_time_picker_title">Pick time</string>
-    <string name="schedule_time_input_mode_cd">Type time with keyboard</string>
-    <string name="schedule_time_dial_mode_cd">Pick time with clock dial</string>
+    <string name="schedule_time_switch_to_scroll">Switch to scroll wheel</string>
+    <string name="schedule_time_switch_to_keyboard">Type time with keyboard</string>
+    <string name="schedule_time_switch_to_dial">Switch to clock dial</string>
+    <string name="schedule_time_hour_scroll_cd">Hour</string>
+    <string name="schedule_time_minute_scroll_cd">Minute</string>
+    <string name="schedule_time_am">AM</string>
+    <string name="schedule_time_pm">PM</string>
     <string name="rule_icon_sheet_title">Rule icon</string>
     <string name="rule_icon_emoji_section">Emoji</string>
     <string name="rule_icon_preset_section">Preset icons</string>

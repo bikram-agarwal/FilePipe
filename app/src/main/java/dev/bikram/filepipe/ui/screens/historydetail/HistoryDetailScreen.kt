@@ -111,7 +111,6 @@ import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.compactControlShape
 import dev.bikram.filepipe.ui.theme.elevatedCardColors
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -481,7 +480,7 @@ private fun RunSummaryCard(
                                 onClick = {},
                                 enabled = false,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                                 colors = undoButtonColors,
                             ) {
                                 LinearWavyProgressIndicator(
@@ -502,7 +501,7 @@ private fun RunSummaryCard(
                                 FilePipeOutlinedButton(
                                     onClick = onCancelUndoSelection,
                                     modifier = Modifier.weight(0.42f),
-                                    shape = pillShape,
+                                    shape = MaterialTheme.shapes.full,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.cancel),
@@ -514,7 +513,7 @@ private fun RunSummaryCard(
                                     onClick = onConfirmSelectedUndo,
                                     enabled = selectedCount > 0,
                                     modifier = Modifier.weight(0.58f),
-                                    shape = pillShape,
+                                    shape = MaterialTheme.shapes.full,
                                     colors =
                                         ButtonDefaults.buttonColors(
                                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -543,7 +542,7 @@ private fun RunSummaryCard(
                             FilePipeButton(
                                 onClick = onEnterUndoSelection,
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                                 colors = undoButtonColors,
                             ) {
                                 FilePipeMaterialRoundedSymbol(

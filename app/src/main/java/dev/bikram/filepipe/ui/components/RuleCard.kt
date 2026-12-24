@@ -79,7 +79,6 @@ import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.feedback.appCombinedClickable
 import dev.bikram.filepipe.ui.theme.elevatedCardColors
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
 import dev.bikram.filepipe.ui.theme.reducedMotionExitTransition
@@ -469,7 +468,7 @@ private fun CompactContent(
                                     if (showInlineProgressCancel) {
                                         FilePipeOutlinedButton(
                                             onClick = onCancelRunClick,
-                                            shape = pillShape,
+                                            shape = MaterialTheme.shapes.full,
                                             contentPadding =
                                                 androidx.compose.foundation.layout.PaddingValues(
                                                     horizontal = 10.dp,
@@ -1014,7 +1013,7 @@ private fun ExpandedContent(
                         ) {
                             FilePipeOutlinedButton(
                                 onClick = onCancelRunClick,
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                             ) {
                                 Text(text = stringResource(R.string.cancel))
                             }
@@ -1032,7 +1031,7 @@ private fun ExpandedContent(
                                 FilePipeFilledTonalButton(
                                     onClick = onRunNowClick,
                                     enabled = canRunNow,
-                                    shape = pillShape,
+                                    shape = MaterialTheme.shapes.full,
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 ) {
                                     FilePipeMaterialRoundedSymbol(
@@ -1057,7 +1056,7 @@ private fun ExpandedContent(
                                 // Read-only, so not gated on rule.isEnabled / another run (see CompactContent).
                                 FilePipeFilledTonalButton(
                                     onClick = onPreviewClick,
-                                    shape = pillShape,
+                                    shape = MaterialTheme.shapes.full,
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                 ) {
                                     FilePipeMaterialRoundedSymbol(

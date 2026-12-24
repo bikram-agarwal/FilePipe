@@ -13,11 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
@@ -42,6 +46,7 @@ import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.data.preferences.materialSymbolName
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
 import dev.bikram.filepipe.ui.components.FilePipeToggleButton
 import dev.bikram.filepipe.ui.feedback.appClickable
@@ -342,20 +347,49 @@ internal fun SwipeExecuteActionPicker(
                 )
             }
         }
-        DropdownMenu(
+        DropdownMenuPopup(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.verticalScroll(rememberScrollState()),
         ) {
-            availableActions.forEach { action ->
-                FilePipeDropdownMenuItem(
-                    text = { Text(swipeActionLabel(action)) },
-                    leadingIcon = { SwipeActionIcon(action = action) },
-                    onClick = {
-                        onActionChange(action)
-                        expanded = false
-                    },
+            val itemColors =
+                MenuDefaults.selectableItemColors(
+                    containerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
                 )
+            FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                availableActions.forEachIndexed { index, itemAction ->
+                    val isSelected = itemAction == action
+                    SelectableDropdownMenuItem(
+                        selected = isSelected,
+                        onClick = {
+                            onActionChange(itemAction)
+                            expanded = false
+                        },
+                        text = {
+                            Text(
+                                text = swipeActionLabel(itemAction),
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
+                        shapes = MenuDefaults.itemShape(index = index, count = availableActions.size),
+                        colors = itemColors,
+                        leadingIcon = { SwipeActionIcon(action = itemAction) },
+                        selectedLeadingIcon = { SwipeActionIcon(action = itemAction) },
+                        trailingContent = {
+                            if (isSelected) {
+                                FilePipeMaterialRoundedSymbol(
+                                    name = "check",
+                                    size = 18.dp,
+                                    weight = FontWeight.Medium,
+                                )
+                            } else {
+                                Spacer(Modifier.size(18.dp))
+                            }
+                        },
+                    )
+                }
             }
         }
     }

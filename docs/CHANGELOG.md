@@ -1,3 +1,19 @@
+## v3.15.0 — Material 3 Expressive Refresh
+
+### ✨ New Features
+- **Resizable split view:** On tablets and unfolded foldables, drag the vertical divider handle between the list and detail panes to resize them freely.
+
+### 🛠 Improved Features
+- **New scroll-wheel time picker:** Alongside the refreshed clock dial and keyboard input, you can now quickly tap and drag a scroll wheel when scheduling times. FilePipe remembers whichever style you used last.
+- **Expandable side menu:** On tablets, foldables, and landscape screens, use the menu button to expand or collapse the side navigation bar so you can see full labels alongside icons.
+- **Cleaner pop-up menus:** Dropdown and pop-up menus now feature rounded, grouped styling that makes the selected option easier to spot.
+- **Frosted glass dialogs:** On Android 12+, confirmation and scheduling pop-ups now softly blur the background when blur effects are turned on.
+- **Smoother scrolling:** Improved the blur effect behind the top and bottom bars so scrolling feels smoother and uses less battery.
+- **Better keyboard & controller navigation:** Using a physical keyboard, Chromebook, DeX, or controller now clearly highlights whichever button or control is selected.
+- **More consistent look & feel:** Updated fonts, rounded shapes, and subtle button animations across the app to match the latest Material 3 design.
+
+---
+
 ## v3.14.0 Include sidecar files
 
 ### ✨ New Features

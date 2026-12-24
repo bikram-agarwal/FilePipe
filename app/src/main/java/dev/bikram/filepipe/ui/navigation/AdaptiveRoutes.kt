@@ -3,6 +3,7 @@ package dev.bikram.filepipe.ui.navigation
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,22 +24,26 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDragHandle
+import androidx.compose.material3.VerticalDragHandleDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
-import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
 import androidx.compose.material3.adaptive.layout.PaneExpansionState
 import androidx.compose.material3.adaptive.layout.PaneExpansionStateKey
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldScope
 import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,7 +52,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -297,8 +306,8 @@ fun SettingsTwoPaneRoute(
     }
 
     Box(Modifier.fillMaxSize()) {
-        val balancedPaneExpansionState =
-            rememberFlatScreenBalancedPaneExpansionState(
+        val paneSplit =
+            rememberFlatScreenFreeDragPaneSplit(
                 directive = navigator.scaffoldDirective,
             )
         ListDetailPaneScaffold(
@@ -348,8 +357,22 @@ fun SettingsTwoPaneRoute(
                     }
                 }
             },
-            modifier = Modifier.fillMaxSize(),
-            paneExpansionState = balancedPaneExpansionState,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { size -> paneSplit.layoutState.scaffoldWidthPx = size.width },
+            paneExpansionState = paneSplit.expansionState,
+            paneExpansionDragHandle =
+                if (paneSplit.allowDraggableSplit) {
+                    { expansionState ->
+                        TwoPaneDragHandle(
+                            paneExpansionState = expansionState,
+                            onHandleCenterXChanged = { centerX -> paneSplit.layoutState.handleCenterXPx = centerX },
+                        )
+                    }
+                } else {
+                    null
+                },
         )
     }
 }
@@ -396,36 +419,105 @@ internal fun compactLandscapeFabBottomPadding(): Dp =
         24.dp
     }
 
+private const val DEFAULT_FIRST_PANE_PROPORTION = 0.40f
+private const val MIN_FIRST_PANE_PROPORTION = 0.30f
+private const val MAX_FIRST_PANE_PROPORTION = 0.70f
+private val MinTwoPaneWidth = 320.dp
+private const val IDLE_DRAG_HANDLE_ALPHA = 0.24f
+
+private object SharedTwoPaneSplitState {
+    var firstPaneProportion by mutableFloatStateOf(DEFAULT_FIRST_PANE_PROPORTION)
+}
+
+internal class TwoPaneDragLayoutState {
+    var scaffoldWidthPx: Int = 0
+    var handleCenterXPx: Float = -1f
+    var lastAppliedProportion: Float = Float.NaN
+}
+
+internal class FlatScreenPaneSplit(
+    val expansionState: PaneExpansionState,
+    val allowDraggableSplit: Boolean,
+    val layoutState: TwoPaneDragLayoutState,
+)
+
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-internal fun rememberFlatScreenBalancedPaneExpansionState(
+internal fun ThreePaneScaffoldScope.TwoPaneDragHandle(
+    paneExpansionState: PaneExpansionState,
+    onHandleCenterXChanged: (Float) -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    VerticalDragHandle(
+        modifier =
+            Modifier
+                .onGloballyPositioned { coordinates ->
+                    onHandleCenterXChanged(coordinates.positionInParent().x + coordinates.size.width / 2f)
+                }.paneExpansionDraggable(
+                    state = paneExpansionState,
+                    minTouchTargetSize = LocalMinimumInteractiveComponentSize.current,
+                    interactionSource = interactionSource,
+                ),
+        colors =
+            VerticalDragHandleDefaults.colors(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = IDLE_DRAG_HANDLE_ALPHA),
+                pressedColor = MaterialTheme.colorScheme.primary,
+                draggedColor = MaterialTheme.colorScheme.primary,
+            ),
+        interactionSource = interactionSource,
+    )
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+internal fun rememberFlatScreenFreeDragPaneSplit(
     directive: PaneScaffoldDirective,
-): PaneExpansionState {
-    val targetFirstPaneProportion: Float? =
-        if (directive.excludedBounds.isEmpty() && directive.maxHorizontalPartitions > 1) {
-            0.4f
-        } else {
-            null
-        }
-    val paneExpansionAnchors =
-        remember(targetFirstPaneProportion) {
-            if (targetFirstPaneProportion == null) {
-                emptyList()
-            } else {
-                listOf(PaneExpansionAnchor.Proportion(targetFirstPaneProportion))
-            }
-        }
+): FlatScreenPaneSplit {
+    val allowDraggableSplit =
+        directive.excludedBounds.isEmpty() && directive.maxHorizontalPartitions > 1
+    val sharedProportion = SharedTwoPaneSplitState.firstPaneProportion
+    val minPaneWidthPx = with(LocalDensity.current) { MinTwoPaneWidth.toPx() }
+    val layoutState = remember { TwoPaneDragLayoutState() }
     val paneExpansionState =
         rememberPaneExpansionState(
             key = PaneExpansionStateKey.Default,
-            anchors = paneExpansionAnchors,
+            anchors = emptyList(),
+            consumeDragDelta = { delta ->
+                val totalWidth = layoutState.scaffoldWidthPx
+                val currentCenter = layoutState.handleCenterXPx
+                if (totalWidth <= 0 || currentCenter < 0f) {
+                    delta
+                } else {
+                    val minCenter = (totalWidth * MIN_FIRST_PANE_PROPORTION).coerceAtLeast(minPaneWidthPx)
+                    val maxCenter = (totalWidth * MAX_FIRST_PANE_PROPORTION).coerceAtMost(totalWidth - minPaneWidthPx)
+                    if (minCenter >= maxCenter) {
+                        0f
+                    } else {
+                        val clampedNext = (currentCenter + delta).coerceIn(minCenter, maxCenter)
+                        val consumedDelta = clampedNext - currentCenter
+                        layoutState.handleCenterXPx = clampedNext
+                        val nextProportion = clampedNext / totalWidth.toFloat()
+                        layoutState.lastAppliedProportion = nextProportion
+                        SharedTwoPaneSplitState.firstPaneProportion = nextProportion
+                        consumedDelta
+                    }
+                }
+            },
         )
-    LaunchedEffect(paneExpansionState, targetFirstPaneProportion) {
-        if (targetFirstPaneProportion == null) {
+    LaunchedEffect(paneExpansionState, allowDraggableSplit, sharedProportion) {
+        if (!allowDraggableSplit) {
             paneExpansionState.clear()
-        } else {
-            paneExpansionState.setFirstPaneProportion(targetFirstPaneProportion)
+            layoutState.lastAppliedProportion = Float.NaN
+        } else if (paneExpansionState.isUnspecified() || layoutState.lastAppliedProportion != sharedProportion) {
+            paneExpansionState.setFirstPaneProportion(sharedProportion)
+            layoutState.lastAppliedProportion = sharedProportion
         }
     }
-    return paneExpansionState
+    return remember(paneExpansionState, allowDraggableSplit, layoutState) {
+        FlatScreenPaneSplit(
+            expansionState = paneExpansionState,
+            allowDraggableSplit = allowDraggableSplit,
+            layoutState = layoutState,
+        )
+    }
 }

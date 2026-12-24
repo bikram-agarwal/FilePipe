@@ -71,7 +71,6 @@ import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.feedback.appCombinedClickable
 import dev.bikram.filepipe.ui.theme.compactControlShape
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.update.OBTAINX_PACKAGE_ID
 import kotlinx.coroutines.launch
 
@@ -573,7 +572,7 @@ private fun AboutSettingsBlock(
     val pillIconSize = if (isSmallLandscape) 18.dp else 20.dp
     val pillIconSpacer = if (isSmallLandscape) 6.dp else 8.dp
     val hostActivity = context as? ComponentActivity
-    val aboutPillShape = pillShape
+    val aboutPillShape = MaterialTheme.shapes.full
     GroupedListColumn {
         GroupedListItem(position = GroupPosition.ONLY) {
             Box(modifier = Modifier.fillMaxWidth()) {
@@ -703,7 +702,7 @@ private fun AboutSettingsBlock(
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         val hostActivity = context as? ComponentActivity
-                        val aboutPillShape = pillShape
+                        val aboutPillShape = MaterialTheme.shapes.full
                         if (useGithubLikeAboutLinks) {
                             Surface(
                                 shape = aboutPillShape,

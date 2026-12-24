@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import dev.bikram.filepipe.ui.theme.pillShape
 
 @Composable
 internal fun AlertBarSurface(
@@ -17,16 +16,17 @@ internal fun AlertBarSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val barShape = MaterialTheme.shapes.full
     Surface(
         modifier = modifier.graphicsLayer { alpha = shadowAlpha },
-        shape = pillShape,
+        shape = barShape,
         color = Color.Transparent,
         tonalElevation = 0.dp,
         shadowElevation = 3.dp,
     ) {
         Box(modifier = Modifier.graphicsLayer { alpha = contentAlpha }) {
             Surface(
-                shape = pillShape,
+                shape = barShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 3.dp,
                 shadowElevation = 0.dp,

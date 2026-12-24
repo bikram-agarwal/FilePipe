@@ -17,8 +17,8 @@ val filePipeCompileSdk = 37
 val filePipeCompileSdkMinor = 2
 val filePipeMinSdk = 31
 val filePipeTargetSdk = 37
-val versionCode = 31400
-val versionName = "3.14.0"
+val versionCode = 31500
+val versionName = "3.15.0"
 
 kotlin {
     jvmToolchain(

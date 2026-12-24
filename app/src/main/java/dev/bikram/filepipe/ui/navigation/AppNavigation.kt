@@ -68,14 +68,16 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
+import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -92,6 +94,8 @@ import androidx.compose.material3.adaptive.navigationsuite.ExperimentalMaterial3
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.compose.material3.rememberWideNavigationRailState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -114,6 +118,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -195,8 +200,6 @@ import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
 import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.MorphPolygonShape
 import dev.bikram.filepipe.ui.theme.ProgressiveBlurStyle
-import dev.bikram.filepipe.ui.theme.RoundedPolygonShape
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.update.PlayInAppUpdateBannerUiState
 import kotlinx.coroutines.launch
@@ -1367,6 +1370,13 @@ fun AppNavigation(
             }
         }
         if (showNavigationSuiteScaffold) {
+            val railState = rememberWideNavigationRailState()
+            val railScope = rememberCoroutineScope()
+            val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+            val railToggleLabel =
+                stringResource(
+                    if (railExpanded) R.string.nav_rail_collapse_cd else R.string.nav_rail_expand_cd,
+                )
             Row(
                 modifier =
                     Modifier
@@ -1376,19 +1386,41 @@ fun AppNavigation(
                         // the theme background bleeding under the bar.
                         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
             ) {
-                NavigationRail(
-                    containerColor = Color.Transparent,
+                WideNavigationRail(
+                    state = railState,
+                    colors =
+                        WideNavigationRailDefaults.colors(
+                            containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                     // Vertical only: with full systemBars the rail also absorbed the opposite edge's
                     // horizontal inset, widening itself and pushing the list pane off-centre.
                     windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Vertical),
-                    modifier = Modifier.padding(start = 24.dp),
+                    modifier = Modifier.widthIn(max = 172.dp),
+                    header = {
+                        FilePipeIconButton(
+                            onClick = { railScope.launch { railState.toggle() } },
+                            tooltipLabel = railToggleLabel,
+                            modifier =
+                                Modifier
+                                    .padding(start = 24.dp)
+                                    .semantics { contentDescription = railToggleLabel },
+                        ) {
+                            FilePipeMaterialRoundedSymbol(
+                                name = if (railExpanded) "menu_open" else "menu",
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                 ) {
                     bottomNavItems.forEach { navItem ->
                         val selected =
                             currentDestination
                                 ?.hierarchy
                                 ?.any { it.route == navItem.screen.route } == true
-                        NavigationRailItem(
+                        WideNavigationRailItem(
+                            railExpanded = railExpanded,
                             selected = selected,
                             onClick = {
                                 navController.navigate(navItem.screen.route) {
@@ -1625,8 +1657,8 @@ private fun RulesTwoPaneRoute(
     }
 
     Box(Modifier.fillMaxSize()) {
-        val balancedPaneExpansionState =
-            rememberFlatScreenBalancedPaneExpansionState(
+        val paneSplit =
+            rememberFlatScreenFreeDragPaneSplit(
                 directive = navigator.scaffoldDirective,
             )
         val showDetailNavigateBack = navigator.scaffoldDirective.maxHorizontalPartitions <= 1
@@ -1741,8 +1773,22 @@ private fun RulesTwoPaneRoute(
                     }
                 }
             },
-            modifier = Modifier.fillMaxSize(),
-            paneExpansionState = balancedPaneExpansionState,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { size -> paneSplit.layoutState.scaffoldWidthPx = size.width },
+            paneExpansionState = paneSplit.expansionState,
+            paneExpansionDragHandle =
+                if (paneSplit.allowDraggableSplit) {
+                    { expansionState ->
+                        TwoPaneDragHandle(
+                            paneExpansionState = expansionState,
+                            onHandleCenterXChanged = { centerX -> paneSplit.layoutState.handleCenterXPx = centerX },
+                        )
+                    }
+                } else {
+                    null
+                },
         )
     }
 
@@ -1829,7 +1875,7 @@ private fun RulesSelectionActionPane(
                 FilePipeOutlinedButton(
                     onClick = onCancelRun,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 ) {
                     RulesSelectionActionContent(
@@ -1842,7 +1888,7 @@ private fun RulesSelectionActionPane(
                     onClick = onSelectAll,
                     enabled = !isRunning && selectedCount < totalRuleCount,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 ) {
                     RulesSelectionActionContent(
@@ -1854,7 +1900,7 @@ private fun RulesSelectionActionPane(
                     onClick = onClearSelection,
                     enabled = !isRunning,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     colors =
                         ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1875,7 +1921,7 @@ private fun RulesSelectionActionPane(
                         onClick = onRunSelectedNow,
                         enabled = canRunSelectedNow,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = pillShape,
+                        shape = MaterialTheme.shapes.full,
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     ) {
                         RulesSelectionActionContent(
@@ -1886,7 +1932,7 @@ private fun RulesSelectionActionPane(
                     FilePipeFilledTonalButton(
                         onClick = onPreviewSelected,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = pillShape,
+                        shape = MaterialTheme.shapes.full,
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     ) {
                         RulesSelectionActionContent(
@@ -1898,7 +1944,7 @@ private fun RulesSelectionActionPane(
                     FilePipeButton(
                         onClick = onPreviewSelected,
                         modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = pillShape,
+                        shape = MaterialTheme.shapes.full,
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     ) {
                         RulesSelectionActionContent(
@@ -1911,7 +1957,7 @@ private fun RulesSelectionActionPane(
                             onClick = onRunSelectedNow,
                             enabled = canRunSelectedNow,
                             modifier = Modifier.fillMaxWidth().height(56.dp),
-                            shape = pillShape,
+                            shape = MaterialTheme.shapes.full,
                             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         ) {
                             RulesSelectionActionContent(
@@ -1927,7 +1973,7 @@ private fun RulesSelectionActionPane(
                     onClick = onGroupSelected,
                     enabled = !isRunning,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 ) {
                     RulesSelectionActionContent(
@@ -1939,7 +1985,7 @@ private fun RulesSelectionActionPane(
                     onClick = onDeleteSelected,
                     enabled = !isRunning,
                     modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     colors =
                         ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -2102,8 +2148,8 @@ private fun HistoryTwoPaneRoute(
     }
 
     Box(Modifier.fillMaxSize()) {
-        val balancedPaneExpansionState =
-            rememberFlatScreenBalancedPaneExpansionState(
+        val paneSplit =
+            rememberFlatScreenFreeDragPaneSplit(
                 directive = navigator.scaffoldDirective,
             )
         val showDetailNavigateBack = navigator.scaffoldDirective.maxHorizontalPartitions <= 1
@@ -2174,8 +2220,22 @@ private fun HistoryTwoPaneRoute(
                     }
                 }
             },
-            modifier = Modifier.fillMaxSize(),
-            paneExpansionState = balancedPaneExpansionState,
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .onSizeChanged { size -> paneSplit.layoutState.scaffoldWidthPx = size.width },
+            paneExpansionState = paneSplit.expansionState,
+            paneExpansionDragHandle =
+                if (paneSplit.allowDraggableSplit) {
+                    { expansionState ->
+                        TwoPaneDragHandle(
+                            paneExpansionState = expansionState,
+                            onHandleCenterXChanged = { centerX -> paneSplit.layoutState.handleCenterXPx = centerX },
+                        )
+                    }
+                } else {
+                    null
+                },
         )
     }
 }
@@ -2318,7 +2378,7 @@ private fun TwoPaneEmptyDetail(
                 Spacer(Modifier.height(8.dp))
                 FilePipeButton(
                     onClick = onAction,
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     modifier = Modifier.fillMaxWidth(0.72f),
                 ) {
                     if (actionIconName != null) {
@@ -2682,7 +2742,7 @@ private fun SimpleNavFab(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         }
-    val fabShape = remember { RoundedPolygonShape(MaterialShapes.Cookie9Sided) }
+    val fabShape = MaterialShapes.Cookie9Sided.toShape()
 
     // Keep every elevation state equal. The FAB shape (Cookie9Sided) is concave, and Skia
     // has no fast path for shadows on concave outlines — each shadow draw runs

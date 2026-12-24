@@ -2,6 +2,7 @@ package dev.bikram.filepipe.ui.screens.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -20,17 +23,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -38,8 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeExpandableSectionHeader
-import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
+import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeSwitch
+import dev.bikram.filepipe.ui.components.containers.GroupPosition
+import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.navigation.DEV_OPTIONS_SHARED_BOUNDS_KEY
 import dev.bikram.filepipe.ui.navigation.LocalNavAnimatedVisibilityScope
@@ -52,7 +62,7 @@ import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
  * row with less (a single line of text, a plain title) is held to that height so no row in a stack looks thinner than
  * its neighbours; a row with more (a second subtitle line, a wrapped value) just grows. Nothing inside a row may make
  * it taller than that: a control keeps its own size instead of growing to its 48 dp touch target (see
- * [SettingsRowSwitch], [SettingsRowOutlinedButton]), and an inline icon is no taller than its title's line (see
+ * [SettingsRowSwitch], [SettingsRowTonalButton], [SettingsRowDropdownButton]), and an inline icon is no taller than its title's line (see
  * [settingsInlineIconButtonSize]). The whole row is the tap target anyway.
  * PARITY: Remember's SettingsSectionChrome.kt has the same helpers.
  */
@@ -82,15 +92,70 @@ internal fun SettingsRowSwitch(
     }
 }
 
-/** An outlined button in a settings row (a value picker), at its own height rather than a 48 dp touch target's. */
+/** A subtle tonal pill button in a settings row, at its own height rather than a 48 dp touch target's. */
 @Composable
-internal fun SettingsRowOutlinedButton(
+internal fun SettingsRowTonalButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
-        FilePipeOutlinedButton(onClick = onClick, modifier = modifier, content = content)
+        FilePipeFilledTonalButton(
+            onClick = onClick,
+            modifier = modifier,
+            colors =
+                ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            contentPadding = contentPadding,
+            content = content,
+        )
+    }
+}
+
+/**
+ * A tonal dropdown trigger pill in a settings row with an animated trailing chevron and attached
+ * [DropdownMenuPopup].
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun SettingsRowDropdownButton(
+    label: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    menuContent: @Composable ColumnScope.() -> Unit,
+) {
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.fastSpatialSpec()),
+        label = "settingsRowDropdownChevron",
+    )
+    Box(modifier = modifier) {
+        SettingsRowTonalButton(
+            onClick = { onExpandedChange(true) },
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+        ) {
+            Text(
+                text = label,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(Modifier.width(4.dp))
+            FilePipeMaterialRoundedSymbol(
+                name = "expand_more",
+                size = 18.dp,
+                weight = FontWeight.Medium,
+                modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
+            )
+        }
+        DropdownMenuPopup(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) },
+            content = menuContent,
+        )
     }
 }
 
@@ -287,6 +352,7 @@ internal fun SettingsSectionHeader(
 
 @Composable
 internal fun SettingsToggleRow(
+    position: GroupPosition,
     title: String,
     subtitle: String? = null,
     checked: Boolean,
@@ -295,60 +361,65 @@ internal fun SettingsToggleRow(
     switchEnabled: Boolean = true,
     onDisabledInteraction: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .appClickable {
-                    if (!switchEnabled) {
-                        onDisabledInteraction?.invoke()
-                    } else {
-                        onCheckedChange(!checked)
-                    }
-                }.settingsRowPadding(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (iconName != null) {
-            FilePipeMaterialRoundedSymbol(
-                name = iconName,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    GroupedListItem(
+        position = position,
+        onClick = {
+            if (!switchEnabled) {
+                onDisabledInteraction?.invoke()
+            } else {
+                onCheckedChange(!checked)
             }
-        }
-        Spacer(Modifier.width(16.dp))
-        val switchInteractive = switchEnabled || onDisabledInteraction != null
-        SettingsRowSwitch(
-            checked = checked,
-            onCheckedChange = { enabled ->
-                when {
-                    switchEnabled -> {
-                        onCheckedChange(enabled)
-                    }
-
-                    onDisabledInteraction != null && enabled -> {
-                        onDisabledInteraction.invoke()
-                    }
-
-                    else -> { }
+        },
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .settingsRowPadding(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (iconName != null) {
+                FilePipeMaterialRoundedSymbol(
+                    name = iconName,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(16.dp))
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(title, style = MaterialTheme.typography.bodyLarge)
+                if (subtitle != null) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-            },
-            enabled = switchInteractive,
-        )
+            }
+            Spacer(Modifier.width(16.dp))
+            val switchInteractive = switchEnabled || onDisabledInteraction != null
+            SettingsRowSwitch(
+                checked = checked,
+                onCheckedChange = { enabled ->
+                    when {
+                        switchEnabled -> {
+                            onCheckedChange(enabled)
+                        }
+
+                        onDisabledInteraction != null && enabled -> {
+                            onDisabledInteraction.invoke()
+                        }
+
+                        else -> { }
+                    }
+                },
+                enabled = switchInteractive,
+            )
+        }
     }
 }

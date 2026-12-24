@@ -485,15 +485,13 @@ fun AppearanceSection(
                 onPreviewCustomSeedHex = onPreviewCustomSeedHex,
             )
         }
-        GroupedListItem(position = GroupPosition.MIDDLE) {
-            val enabled = !blackThemeActive
+        val shadingEnabled = !blackThemeActive
+        val shadingContent: @Composable () -> Unit = {
             Column(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .appClickable(enabled = !enabled) {
-                            onBlackThemeEffectClick()
-                        }.padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp),
+                        .padding(start = 16.dp, top = 10.dp, end = 16.dp, bottom = 10.dp),
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -503,7 +501,7 @@ fun AppearanceSection(
                         text = stringResource(R.string.settings_surface_shading),
                         style = MaterialTheme.typography.bodyLarge,
                         color =
-                            if (enabled) {
+                            if (shadingEnabled) {
                                 MaterialTheme.colorScheme.onSurface
                             } else {
                                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
@@ -514,7 +512,7 @@ fun AppearanceSection(
                         tipText = stringResource(R.string.settings_surface_shading_desc),
                         contentDescription = stringResource(R.string.settings_surface_shading_info_cd),
                         iconTint =
-                            if (enabled) {
+                            if (shadingEnabled) {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
@@ -523,11 +521,23 @@ fun AppearanceSection(
                 }
                 ShadingIntensitySlider(
                     intensity = appearancePrefs.effectiveShadingIntensity(blackThemeActive),
-                    enabled = enabled,
+                    enabled = shadingEnabled,
                     onDisabledClick = onBlackThemeEffectClick,
                     onValueChange = onShadingIntensity,
                 )
             }
+        }
+        if (blackThemeActive) {
+            GroupedListItem(
+                position = GroupPosition.MIDDLE,
+                onClick = onBlackThemeEffectClick,
+                content = shadingContent,
+            )
+        } else {
+            GroupedListItem(
+                position = GroupPosition.MIDDLE,
+                content = shadingContent,
+            )
         }
         GroupedListItem(position = GroupPosition.MIDDLE) {
             Column(
@@ -557,38 +567,36 @@ fun AppearanceSection(
                 )
             }
         }
-        GroupedListItem(position = GroupPosition.MIDDLE) {
-            AppearanceToggleItem(
-                title = stringResource(R.string.settings_gradient_background),
-                subtitle = stringResource(R.string.settings_gradient_background_desc),
-                checked = appearancePrefs.effectiveUseGradient(blackThemeActive),
-                enabled = !blackThemeActive,
-                onDisabledClick = onBlackThemeEffectClick,
-                onCheckedChange = onUseGradientBackground,
-            )
-        }
-        GroupedListItem(position = GroupPosition.MIDDLE) {
-            AppearanceToggleItem(
-                title = stringResource(R.string.settings_progressive_blur),
-                subtitle = stringResource(R.string.settings_progressive_blur_desc),
-                checked = progressiveBlurEnabled,
-                leadingIconName = "blur_on",
-                onCheckedChange = onProgressiveBlurEnabled,
-            )
-        }
-        GroupedListItem(position = GroupPosition.LAST) {
-            CustomFontSettingsRow(
-                customFontPath = customFontPath,
-                customFontName = customFontName,
-                onCustomFontImported = onCustomFontImported,
-                onCustomFontClear = onCustomFontClear,
-            )
-        }
+        AppearanceToggleItem(
+            position = GroupPosition.MIDDLE,
+            title = stringResource(R.string.settings_gradient_background),
+            subtitle = stringResource(R.string.settings_gradient_background_desc),
+            checked = appearancePrefs.effectiveUseGradient(blackThemeActive),
+            enabled = !blackThemeActive,
+            onDisabledClick = onBlackThemeEffectClick,
+            onCheckedChange = onUseGradientBackground,
+        )
+        AppearanceToggleItem(
+            position = GroupPosition.MIDDLE,
+            title = stringResource(R.string.settings_progressive_blur),
+            subtitle = stringResource(R.string.settings_progressive_blur_desc),
+            checked = progressiveBlurEnabled,
+            leadingIconName = "blur_on",
+            onCheckedChange = onProgressiveBlurEnabled,
+        )
+        CustomFontSettingsRow(
+            position = GroupPosition.LAST,
+            customFontPath = customFontPath,
+            customFontName = customFontName,
+            onCustomFontImported = onCustomFontImported,
+            onCustomFontClear = onCustomFontClear,
+        )
     }
 }
 
 @Composable
 private fun CustomFontSettingsRow(
+    position: GroupPosition,
     customFontPath: String,
     customFontName: String,
     onCustomFontImported: (Uri) -> Unit,
@@ -625,45 +633,49 @@ private fun CustomFontSettingsRow(
             stringResource(R.string.settings_custom_font_default)
         }
 
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .appClickable { showImportDialog = true }
-                .settingsRowPadding(),
-        verticalAlignment = Alignment.CenterVertically,
+    GroupedListItem(
+        position = position,
+        onClick = { showImportDialog = true },
     ) {
-        FilePipeMaterialRoundedSymbol(
-            name = "font_download",
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.width(16.dp))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .settingsRowPadding(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.settings_custom_font_title),
-                style = MaterialTheme.typography.bodyLarge,
+            FilePipeMaterialRoundedSymbol(
+                name = "font_download",
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = subtitleText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (hasCustomFont) {
-            Spacer(Modifier.width(8.dp))
-            FilePipeFilledTonalIconButton(
-                onClick = onCustomFontClear,
+            Spacer(Modifier.width(16.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                FilePipeMaterialRoundedSymbol(
-                    name = "close",
-                    contentDescription = stringResource(R.string.settings_custom_font_reset_success),
+                Text(
+                    text = stringResource(R.string.settings_custom_font_title),
+                    style = MaterialTheme.typography.bodyLarge,
                 )
+                Text(
+                    text = subtitleText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (hasCustomFont) {
+                Spacer(Modifier.width(8.dp))
+                FilePipeFilledTonalIconButton(
+                    onClick = onCustomFontClear,
+                ) {
+                    FilePipeMaterialRoundedSymbol(
+                        name = "close",
+                        contentDescription = stringResource(R.string.settings_custom_font_reset_success),
+                    )
+                }
             }
         }
     }
@@ -1506,6 +1518,7 @@ private fun ThemeModeSegmentedRow(
 
 @Composable
 private fun AppearanceToggleItem(
+    position: GroupPosition,
     title: String,
     subtitle: String,
     checked: Boolean,
@@ -1515,60 +1528,64 @@ private fun AppearanceToggleItem(
     onDisabledClick: (() -> Unit)? = null,
 ) {
     val alpha = if (enabled) 1f else 0.38f
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .appCombinedClickable(onClick = {
-                    if (enabled) {
-                        onCheckedChange(!checked)
-                    } else {
-                        onDisabledClick?.invoke()
-                    }
-                })
-                .settingsRowPadding(),
-        verticalAlignment = Alignment.CenterVertically,
+    GroupedListItem(
+        position = position,
+        onClick = {
+            if (enabled) {
+                onCheckedChange(!checked)
+            } else {
+                onDisabledClick?.invoke()
+            }
+        },
     ) {
-        if (leadingIconName != null) {
-            FilePipeMaterialRoundedSymbol(
-                name = leadingIconName,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-            )
-            Spacer(Modifier.width(16.dp))
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .settingsRowPadding(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
-            )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.width(16.dp))
-        Box {
-            SettingsRowSwitch(
-                checked = checked,
-                enabled = enabled,
-                onCheckedChange = if (enabled) onCheckedChange else null,
-            )
-            if (!enabled && onDisabledClick != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .matchParentSize()
-                            .clip(MaterialTheme.shapes.extraExtraLarge)
-                            .appCombinedClickable(onClick = { onDisabledClick() }),
+            if (leadingIconName != null) {
+                FilePipeMaterialRoundedSymbol(
+                    name = leadingIconName,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
                 )
+                Spacer(Modifier.width(16.dp))
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Box {
+                SettingsRowSwitch(
+                    checked = checked,
+                    enabled = enabled,
+                    onCheckedChange = if (enabled) onCheckedChange else null,
+                )
+                if (!enabled && onDisabledClick != null) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .matchParentSize()
+                                .clip(MaterialTheme.shapes.extraExtraLarge)
+                                .appCombinedClickable(onClick = { onDisabledClick() }),
+                    )
+                }
             }
         }
     }

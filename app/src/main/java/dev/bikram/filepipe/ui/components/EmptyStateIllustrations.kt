@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -36,7 +37,6 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import dev.bikram.filepipe.ui.theme.LocalReducedMotion
 import dev.bikram.filepipe.ui.theme.MorphPolygonShape
-import dev.bikram.filepipe.ui.theme.RoundedPolygonShape
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -367,7 +367,7 @@ private fun ExpressiveEmptyBackdrop(
     val reducedMotion = LocalReducedMotion.current
     val shape =
         if (reducedMotion) {
-            RoundedPolygonShape(polygon)
+            polygon.toShape()
         } else {
             val morph = remember(polygon, morphTo) { Morph(polygon, morphTo) }
             val transition = rememberInfiniteTransition(label = "emptyBackdropMorph")

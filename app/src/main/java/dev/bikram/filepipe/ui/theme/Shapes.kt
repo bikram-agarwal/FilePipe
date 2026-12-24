@@ -6,7 +6,6 @@ import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
 val compactControlShape = RoundedCornerShape(12.dp)
-val pillShape = RoundedCornerShape(percent = 50)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 val AppShapes =

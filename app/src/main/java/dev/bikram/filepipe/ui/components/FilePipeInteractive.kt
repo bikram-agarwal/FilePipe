@@ -14,8 +14,10 @@ import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
@@ -28,6 +30,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.MenuGroupShapes
 import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -310,6 +315,7 @@ fun FilePipeFilledTonalIconButton(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePipeButton(
     onClick: () -> Unit,
@@ -325,9 +331,9 @@ fun FilePipeButton(
 ) {
     androidx.compose.material3.Button(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(shape = shape),
         modifier = modifier,
         enabled = enabled,
-        shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
@@ -337,6 +343,7 @@ fun FilePipeButton(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePipeTextButton(
     onClick: () -> Unit,
@@ -352,9 +359,9 @@ fun FilePipeTextButton(
 ) {
     TextButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(shape = shape),
         modifier = modifier,
         enabled = enabled,
-        shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
@@ -364,6 +371,7 @@ fun FilePipeTextButton(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePipeOutlinedButton(
     onClick: () -> Unit,
@@ -379,9 +387,9 @@ fun FilePipeOutlinedButton(
 ) {
     OutlinedButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(shape = shape),
         modifier = modifier,
         enabled = enabled,
-        shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
@@ -391,6 +399,7 @@ fun FilePipeOutlinedButton(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePipeFilledTonalButton(
     onClick: () -> Unit,
@@ -406,9 +415,9 @@ fun FilePipeFilledTonalButton(
 ) {
     FilledTonalButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(shape = shape),
         modifier = modifier,
         enabled = enabled,
-        shape = shape,
         colors = colors,
         elevation = elevation,
         border = border,
@@ -726,6 +735,32 @@ fun FilePipeInputChip(
         elevation = elevation,
         border = border,
         interactionSource = interactionSource,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun FilePipeDropdownMenuGroup(
+    shapes: MenuGroupShapes,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    tonalElevation: Dp = MenuDefaults.TonalElevation,
+    shadowElevation: Dp = 8.dp,
+    border: BorderStroke? = null,
+    contentPadding: PaddingValues = MenuDefaults.DropdownMenuGroupContentPadding,
+    interactionSource: MutableInteractionSource? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    DropdownMenuGroup(
+        shapes = shapes,
+        modifier = modifier,
+        containerColor = containerColor,
+        tonalElevation = tonalElevation,
+        shadowElevation = shadowElevation,
+        border = border,
+        contentPadding = contentPadding,
+        interactionSource = interactionSource,
+        content = content,
     )
 }
 

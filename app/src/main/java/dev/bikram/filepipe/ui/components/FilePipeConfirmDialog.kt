@@ -1,20 +1,25 @@
 package dev.bikram.filepipe.ui.components
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.bikram.filepipe.R
 
 /**
  * Shared confirmation dialog for the app's two-action confirms.
  *
- * Button emphasis follows one rule: the recommended action is a filled [FilePipeButton] **only when
- * it is safe** ([destructive] = false). Destructive confirms (delete, trash, reset, clear) use a
- * low-emphasis, error-colored text button so the dialog never visually pushes an irreversible
- * action. The dismiss/cancel action is always a plain text button.
+ * Uses `usePlatformDefaultWidth = false` with standard 24 dp horizontal screen margins (capped at
+ * 420 dp) so short dialogs don't collapse to Android's cramped legacy dialog width. The dismiss
+ * action is always a neutral text button; safe confirms use a primary filled [FilePipeButton] and
+ * destructive confirms use a muted `errorContainer` / `onErrorContainer` pill.
  */
 @Composable
 fun FilePipeConfirmDialog(
@@ -29,13 +34,25 @@ fun FilePipeConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = modifier,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 420.dp),
+        properties = rememberDialogProperties(usePlatformDefaultWidth = false),
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
             if (destructive) {
-                FilePipeTextButton(onClick = onConfirm) {
-                    Text(confirmLabel, color = MaterialTheme.colorScheme.error)
+                FilePipeButton(
+                    onClick = onConfirm,
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        ),
+                ) {
+                    Text(confirmLabel)
                 }
             } else {
                 FilePipeButton(onClick = onConfirm) {
@@ -46,7 +63,7 @@ fun FilePipeConfirmDialog(
         dismissButton = {
             FilePipeTextButton(onClick = onDismiss) {
                 // Neutral, not theme-accented: the dismiss action shouldn't compete with the
-                // recommended (filled) or destructive (error) action for the eye.
+                // confirm pill for the eye.
                 Text(dismissLabel, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },

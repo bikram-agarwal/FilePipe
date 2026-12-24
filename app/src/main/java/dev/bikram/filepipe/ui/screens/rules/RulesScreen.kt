@@ -39,17 +39,18 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -116,7 +117,7 @@ import dev.bikram.filepipe.ui.common.isLandscape
 import dev.bikram.filepipe.ui.components.DeliberateSwipeRevealCard
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeFilterChip
@@ -142,7 +143,6 @@ import dev.bikram.filepipe.ui.theme.LocalReducedMotion
 import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
 import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
 import dev.bikram.filepipe.ui.theme.reducedMotionExitTransition
@@ -482,7 +482,7 @@ fun RulesScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Surface(
-                            shape = pillShape,
+                            shape = MaterialTheme.shapes.full,
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             tonalElevation = 3.dp,
                             shadowElevation = 3.dp,
@@ -490,7 +490,7 @@ fun RulesScreen(
                             FilePipeOutlinedButton(
                                 onClick = { viewModel.cancelManualRun() },
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                             ) {
                                 Text(stringResource(R.string.cancel))
@@ -531,7 +531,7 @@ fun RulesScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Surface(
-                                shape = pillShape,
+                                shape = MaterialTheme.shapes.full,
                                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 tonalElevation = 3.dp,
                                 shadowElevation = 3.dp,
@@ -615,7 +615,7 @@ fun RulesScreen(
                                         FilePipeFilledTonalButton(
                                             onClick = { viewModel.runSelectedNow() },
                                             enabled = canRunSelectedNow,
-                                            shape = pillShape,
+                                            shape = MaterialTheme.shapes.full,
                                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                         ) {
                                             Text(
@@ -634,7 +634,7 @@ fun RulesScreen(
                                     } else {
                                         FilePipeFilledTonalButton(
                                             onClick = { viewModel.startPreviewSelected() },
-                                            shape = pillShape,
+                                            shape = MaterialTheme.shapes.full,
                                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                         ) {
                                             Text(
@@ -1196,6 +1196,7 @@ fun RulesScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RulesSortDropdown(
     expanded: Boolean,
@@ -1209,7 +1210,7 @@ private fun RulesSortDropdown(
         val key: HistorySortKey,
         val direction: HistorySortDirection,
     )
-    val options =
+    val sortOptions =
         listOf(
             SortOption(R.string.history_sort_last_ran_newest, HistorySortKey.LAST_RAN, HistorySortDirection.DESCENDING),
             SortOption(R.string.history_sort_last_ran_oldest, HistorySortKey.LAST_RAN, HistorySortDirection.ASCENDING),
@@ -1217,23 +1218,45 @@ private fun RulesSortDropdown(
             SortOption(R.string.history_sort_rule_name_za, HistorySortKey.RULE_NAME, HistorySortDirection.DESCENDING),
             SortOption(R.string.rules_sort_my_order, HistorySortKey.MY_ORDER, HistorySortDirection.ASCENDING),
         )
-    DropdownMenu(
+    DropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
-        options.forEach { option ->
-            val isSelected =
-                if (option.key == HistorySortKey.MY_ORDER) {
-                    sortKey == HistorySortKey.MY_ORDER
-                } else {
-                    sortKey == option.key && sortDirection == option.direction
-                }
-            FilePipeDropdownMenuItem(
-                text = { Text(stringResource(option.labelRes)) },
-                leadingIcon = { RadioButton(selected = isSelected, onClick = null) },
-                onClick = { onSelect(option.key, option.direction) },
+        val itemColors =
+            MenuDefaults.selectableItemColors(
+                containerColor = Color.Transparent,
+                disabledContainerColor = Color.Transparent,
             )
+        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+            sortOptions.forEachIndexed { index, option ->
+                val isSelected =
+                    if (option.key == HistorySortKey.MY_ORDER) {
+                        sortKey == HistorySortKey.MY_ORDER
+                    } else {
+                        sortKey == option.key && sortDirection == option.direction
+                    }
+                SelectableDropdownMenuItem(
+                    selected = isSelected,
+                    onClick = { onSelect(option.key, option.direction) },
+                    text = {
+                        Text(
+                            text = stringResource(option.labelRes),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                    shapes = MenuDefaults.itemShape(index = index, count = sortOptions.size),
+                    colors = itemColors,
+                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
+                    selectedLeadingIcon = {
+                        FilePipeMaterialRoundedSymbol(
+                            name = "check",
+                            size = 20.dp,
+                            weight = FontWeight.Medium,
+                        )
+                    },
+                )
+            }
         }
     }
 }
@@ -1624,7 +1647,7 @@ fun RulesEmptyState(
                     Spacer(Modifier.height(24.dp))
                     FilePipeButton(
                         onClick = onAddRule,
-                        shape = pillShape,
+                        shape = MaterialTheme.shapes.full,
                         modifier = Modifier.fillMaxWidth(0.72f),
                     ) {
                         FilePipeMaterialRoundedSymbol(
@@ -1779,7 +1802,6 @@ private fun RuleGroupPickerSheet(
     val newGroupFieldState = rememberTextFieldState()
     val trimmedNewGroup = newGroupFieldState.text.toString().trim()
     val newGroupLength = newGroupFieldState.text.length
-    val pillShape = MaterialTheme.shapes.extraLarge
     val newGroupFocusRequester = remember { FocusRequester() }
 
     val view = LocalView.current
@@ -1922,7 +1944,7 @@ private fun RuleGroupPickerSheet(
                     }
                 },
                 enabled = trimmedNewGroup.isNotEmpty(),
-                shape = pillShape,
+                shape = MaterialTheme.shapes.full,
                 modifier = Modifier.padding(bottom = (OutlinedTextFieldDefaults.MinHeight - createButtonLayoutHeight) / 2),
             ) {
                 Text(stringResource(R.string.rule_group_create_and_assign))

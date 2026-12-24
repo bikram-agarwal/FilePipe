@@ -293,6 +293,7 @@ fun FilesystemFolderPickerSheetContent(
                 newFolderNameState.edit { replace(0, length, "") }
                 newFolderDialogErrorResId = null
             },
+            properties = rememberDialogProperties(),
             title = { Text(stringResource(R.string.filesystem_folder_picker_new_folder_title)) },
             text = {
                 OutlinedTextField(

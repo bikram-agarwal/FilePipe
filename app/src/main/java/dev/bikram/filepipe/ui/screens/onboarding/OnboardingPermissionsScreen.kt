@@ -108,7 +108,6 @@ import dev.bikram.filepipe.ui.common.isLandscape
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
 import dev.bikram.filepipe.ui.components.FilePipeToggleButton
-import dev.bikram.filepipe.ui.theme.pillShape
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
 import dev.bikram.filepipe.ui.theme.reducedMotionExitTransition
@@ -646,7 +645,7 @@ private fun AccessModeSwitcher(
                 shapes =
                     ToggleButtonDefaults
                         .shapesFor(ButtonDefaults.MinHeight)
-                        .copy(shape = pillShape),
+                        .copy(shape = MaterialTheme.shapes.full),
                 colors =
                     if (allFilesSelected) {
                         ToggleButtonDefaults.colors()
@@ -686,7 +685,7 @@ private fun AccessModeSwitcher(
                 shapes =
                     ToggleButtonDefaults
                         .shapesFor(ButtonDefaults.MinHeight)
-                        .copy(shape = pillShape),
+                        .copy(shape = MaterialTheme.shapes.full),
                 colors =
                     if (allFilesSelected) {
                         transparentInactiveColors
@@ -837,7 +836,7 @@ private fun PrimaryPermissionActionButton(
     FilePipeButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = height),
-        shape = pillShape,
+        shape = MaterialTheme.shapes.full,
         colors = colors,
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = verticalPadding),
     ) {
@@ -1133,7 +1132,7 @@ private fun AllFilesInstructionPanel(
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 16.dp),
-                    shape = pillShape,
+                    shape = MaterialTheme.shapes.full,
                     border = BorderStroke(1.dp, scheme.primary),
                 ) {
                     Text(stringResource(R.string.onboarding_permissions_open_settings))

@@ -21,13 +21,19 @@ enum class BlurDirection {
     BOTTOM,
 }
 
-private val dualEdgeBlurAgsl =
+// 1D separable Gaussian pass run horizontally then vertically via RenderEffect.createChainEffect.
+// Scales sample offsets continuously down to 0 px so there is no hard 1 px step/cliff (unlike
+// Compose 1.14.0-alpha03's built-in BlurShaders which floors radius and cuts off at r < 1.0).
+// PARITY: Mirrors Remember's dualEdgeSeparableBlurAgsl; bottom exponent stays 1.5 (Remember uses
+// 2.5) to match FilePipe's gradient overlay height and alpha tuning.
+private val dualEdgeSeparableBlurAgsl =
     """
     uniform shader content;
+    uniform float2 direction;
+    uniform float2 contentSize;
     uniform float blurRadius;
     uniform float topHeight;
     uniform float bottomHeight;
-    uniform float contentHeight;
     uniform float topBlurProgressPower;
 
     half4 main(float2 fragCoord) {
@@ -35,40 +41,42 @@ private val dualEdgeBlurAgsl =
             ? 1.0 - clamp(fragCoord.y / topHeight, 0.0, 1.0)
             : 0.0;
         float bottomProgress = bottomHeight > 0.0
-            ? 1.0 - clamp((contentHeight - fragCoord.y) / bottomHeight, 0.0, 1.0)
+            ? 1.0 - clamp((contentSize.y - fragCoord.y) / bottomHeight, 0.0, 1.0)
             : 0.0;
 
-        float progress = max(
-            topHeight > 0.0 ? pow(topProgress, topBlurProgressPower) : 0.0,
-            bottomHeight > 0.0 ? pow(bottomProgress, 1.5) : 0.0
-        );
-        float radius = progress * blurRadius;
+        float topBlur = topProgress > 0.0 ? pow(topProgress, topBlurProgressPower) : 0.0;
+        float bottomBlur = bottomProgress > 0.0 ? pow(bottomProgress, 1.5) : 0.0;
+        float radius = max(topBlur, bottomBlur) * blurRadius;
 
-        if (radius <= 0.0) {
+        if (radius <= 0.001) {
             return content.eval(fragCoord);
         }
 
-        half4 accum = half4(0.0);
-        float weightSum = 0.0;
+        const int SAMPLES = 12;
 
-        float dither = fract(sin(dot(fragCoord, float2(12.9898, 78.233))) * 43758.5453);
-        float2 jitter = float2(dither - 0.5, fract(dither * 1.618) - 0.5);
+        // Only apply subtle sub-step jitter once tap spacing grows wide enough to risk faint
+        // banding on thin strokes; keep the fade-out zone (< 16 px) noise-free.
+        float jitterAmount = smoothstep(16.0, 48.0, radius) * 0.4;
+        float dither = fract(sin(dot(fragCoord, float2(12.9898, 78.233))) * 43758.5453) - 0.5;
+        float jitter = dither * jitterAmount;
 
-        const int SAMPLES = 4;
-        float offsetScale = radius / float(SAMPLES);
+        float2 maxCoord = max(contentSize - float2(0.5), float2(0.5));
+        half4 accum = content.eval(fragCoord);
+        float weightSum = 1.0;
 
-        for (int x = -SAMPLES; x <= SAMPLES; x++) {
-            for (int y = -SAMPLES; y <= SAMPLES; y++) {
-                float2 offset = (float2(float(x), float(y)) + jitter) * offsetScale;
-                float distSq = dot(offset, offset);
-                float radiusSq = radius * radius;
+        for (int i = 1; i <= SAMPLES; i++) {
+            float tPos = (float(i) + jitter) / float(SAMPLES);
+            float tNeg = (float(i) - jitter) / float(SAMPLES);
 
-                if (distSq <= radiusSq) {
-                    float weight = exp(-3.0 * distSq / radiusSq);
-                    accum += content.eval(fragCoord + offset) * weight;
-                    weightSum += weight;
-                }
-            }
+            float weightPos = exp(-3.0 * tPos * tPos);
+            float weightNeg = exp(-3.0 * tNeg * tNeg);
+
+            float2 posCoord = clamp(fragCoord + direction * (tPos * radius), float2(0.5), maxCoord);
+            float2 negCoord = clamp(fragCoord - direction * (tNeg * radius), float2(0.5), maxCoord);
+
+            accum += content.eval(posCoord) * weightPos;
+            accum += content.eval(negCoord) * weightNeg;
+            weightSum += weightPos + weightNeg;
         }
 
         return accum / weightSum;
@@ -124,18 +132,43 @@ fun Modifier.progressiveBlur(
         val overlayColorBottom = baseColorBottom.copy(alpha = finalAlphaBottom)
 
         val blurModifier =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && blurRadius > 0f) {
-                val shader = remember { RuntimeShader(dualEdgeBlurAgsl) }
+            if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                blurRadius > 0f &&
+                (topHeight > 0f || bottomHeight > 0f)
+            ) {
+                val horizontalShader = remember { RuntimeShader(dualEdgeSeparableBlurAgsl) }
+                val verticalShader = remember { RuntimeShader(dualEdgeSeparableBlurAgsl) }
                 Modifier.graphicsLayer {
-                    shader.setFloatUniform("blurRadius", blurRadius)
-                    shader.setFloatUniform("topHeight", topHeight * topAlphaMultiplier)
-                    shader.setFloatUniform("bottomHeight", bottomHeight * bottomAlphaMultiplier)
-                    shader.setFloatUniform("contentHeight", size.height)
-                    shader.setFloatUniform("topBlurProgressPower", topBlurProgressPower)
+                    val activeTopHeight = (topHeight * topAlphaMultiplier).coerceAtLeast(0f)
+                    val activeBottomHeight = (bottomHeight * bottomAlphaMultiplier).coerceAtLeast(0f)
+                    if (
+                        (activeTopHeight <= 0f && activeBottomHeight <= 0f) ||
+                        size.width <= 0f ||
+                        size.height <= 0f
+                    ) {
+                        renderEffect = null
+                        return@graphicsLayer
+                    }
+                    horizontalShader.setFloatUniform("direction", 1f, 0f)
+                    horizontalShader.setFloatUniform("contentSize", size.width, size.height)
+                    horizontalShader.setFloatUniform("blurRadius", blurRadius)
+                    horizontalShader.setFloatUniform("topHeight", activeTopHeight)
+                    horizontalShader.setFloatUniform("bottomHeight", activeBottomHeight)
+                    horizontalShader.setFloatUniform("topBlurProgressPower", topBlurProgressPower)
 
+                    verticalShader.setFloatUniform("direction", 0f, 1f)
+                    verticalShader.setFloatUniform("contentSize", size.width, size.height)
+                    verticalShader.setFloatUniform("blurRadius", blurRadius)
+                    verticalShader.setFloatUniform("topHeight", activeTopHeight)
+                    verticalShader.setFloatUniform("bottomHeight", activeBottomHeight)
+                    verticalShader.setFloatUniform("topBlurProgressPower", topBlurProgressPower)
+
+                    val horizontalEffect = RenderEffect.createRuntimeShaderEffect(horizontalShader, "content")
+                    val verticalEffect = RenderEffect.createRuntimeShaderEffect(verticalShader, "content")
                     renderEffect =
                         RenderEffect
-                            .createRuntimeShaderEffect(shader, "content")
+                            .createChainEffect(verticalEffect, horizontalEffect)
                             .asComposeRenderEffect()
                 }
             } else {

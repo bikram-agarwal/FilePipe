@@ -147,6 +147,7 @@ private fun AddExtensionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = rememberDialogProperties(),
         title = {
             Column {
                 Text(stringResource(R.string.file_type_dialog_title))
