@@ -3,6 +3,7 @@
 activityCompose = "1.13.1"
 agp = "9.7.0-alpha01"
 appcompat = "1.8.0"
+backdrop = "2.0.2"
 composeBom = "2026.12.01"
 composeMaterial3Adaptive = "1.3.0"
 composeMaterial3Expressive = "1.6.0-alpha03"
@@ -39,6 +40,7 @@ work = "2.12.0"
 [libraries]
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 compose-bom = { module = "androidx.compose:compose-bom-alpha", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-material3-adaptive = { module = "androidx.compose.material3.adaptive:adaptive", version.ref = "composeMaterial3Adaptive" }

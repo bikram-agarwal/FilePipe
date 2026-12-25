@@ -147,6 +147,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.bikram.filepipe.BuildConfig
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppPreferences
@@ -193,6 +195,11 @@ import dev.bikram.filepipe.ui.screens.settings.SettingsSectionKey
 import dev.bikram.filepipe.ui.screens.settings.SettingsViewModel
 import dev.bikram.filepipe.ui.screens.settings.launchAppShareChooser
 import dev.bikram.filepipe.ui.screens.settings.settingsSectionKeyForHighlight
+import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
+import dev.bikram.filepipe.ui.theme.LocalGradientBackgroundColors
+import dev.bikram.filepipe.ui.theme.LocalIsDark
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurEnabled
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.LocalReducedMotion
@@ -205,7 +212,7 @@ import dev.bikram.filepipe.update.PlayInAppUpdateBannerUiState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private data class BottomNavItem(
+internal data class BottomNavItem(
     val screen: Screen,
     val label: Int,
     val symbolName: String,
@@ -437,7 +444,10 @@ fun AppNavigation(
                 },
         )
     val density = LocalDensity.current
-    val bottomBlurHeightPx = with(density) { bottomBlurHeightDp.toPx() }
+    // When Liquid Glass is active, drop the bottom pre-blur/scrim band behind the floating pill
+    // so scrolling cards stay crisp right into the glass lens's live optical refraction.
+    val bottomBlurHeightPx =
+        if (preferences.liquidGlassEnabled) 0f else with(density) { bottomBlurHeightDp.toPx() }
 
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showEmptyTrashDialog by remember { mutableStateOf(false) }
@@ -685,8 +695,30 @@ fun AppNavigation(
             val installReadyUpdate = {
                 updateVm.completePlayFlexibleUpdateIfReady(hostContext as? Activity)
             }
+            val gradientBgColors = LocalGradientBackgroundColors.current
+            val tabBackdropBaseColor =
+                if (effectiveUseGradientBackground) {
+                    gradientBgColors.gradientBase
+                } else {
+                    gradientBgColors.pageBackground
+                }
+            val tabBackdrop =
+                rememberLayerBackdrop {
+                    drawRect(tabBackdropBaseColor)
+                    drawContent()
+                }
             Box(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (preferences.liquidGlassEnabled && showFloatingBottomBar) {
+                                Modifier.layerBackdrop(tabBackdrop)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
                     SharedTransitionLayout(
                         modifier =
                             Modifier
@@ -1293,69 +1325,74 @@ fun AppNavigation(
                     // shared-transition overlay so the alert menu's unfurled bar can draw
                     // past the menu wrapper's bounds (the window-centered bar extends left
                     // of the leading FAB) without being clipped.
-                    SharedTransitionLayout(modifier = Modifier.matchParentSize()) {
-                        Box(Modifier.fillMaxSize()) {
-                            FloatingNavBar(
-                                items = bottomNavItems,
-                                currentDestination = currentDestination,
-                                // Pops to Screen.Rules rather than to graph.findStartDestination().
-                                // Rules is always the root of the back stack once tabs are
-                                // reachable - every onboarding exit re-roots onto it - but the
-                                // graph's *nominal* start destination stays OnboardingTitle for the
-                                // rest of a first-run session, and by then it is no longer on the
-                                // back stack at all. A popUpTo that matches nothing silently pops
-                                // nothing, so tab taps would stack up instead of returning to the
-                                // root. PARITY: same anchor as Remember's openMainTab.
-                                onItemClick = { item ->
-                                    navController.navigate(item.screen.route) {
-                                        popUpTo(Screen.Rules.route) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                leadingFab =
-                                    if (alertSummary.count == 0) {
-                                        null
-                                    } else {
-                                        {
-                                            // Phone: the same expandable alert FAB menu as
-                                            // Remember, riding the nav pill's leading slot with
-                                            // the bars centered over the whole chrome strip.
-                                            AlertFloatingActionButtonMenu(
-                                                expanded = alertBarsExpanded,
-                                                onExpandedChange = { expanded -> alertBarsExpanded = expanded },
-                                                summary = alertSummary,
-                                                updateState = updateBarState,
-                                                onUpdateClick = checkUpdateFromAlertBar,
-                                                onDismissUpdateAvailable = updateVm::dismissUpdatePromoBanner,
-                                                onInstallUpdate = installReadyUpdate,
-                                                centerBarsInWindow = true,
-                                            )
+                    CompositionLocalProvider(
+                        LocalLiquidGlassBackdrop provides
+                            if (preferences.liquidGlassEnabled) tabBackdrop else null,
+                    ) {
+                        SharedTransitionLayout(modifier = Modifier.matchParentSize()) {
+                            Box(Modifier.fillMaxSize()) {
+                                FloatingNavBar(
+                                    items = bottomNavItems,
+                                    currentDestination = currentDestination,
+                                    // Pops to Screen.Rules rather than to graph.findStartDestination().
+                                    // Rules is always the root of the back stack once tabs are
+                                    // reachable - every onboarding exit re-roots onto it - but the
+                                    // graph's *nominal* start destination stays OnboardingTitle for the
+                                    // rest of a first-run session, and by then it is no longer on the
+                                    // back stack at all. A popUpTo that matches nothing silently pops
+                                    // nothing, so tab taps would stack up instead of returning to the
+                                    // root. PARITY: same anchor as Remember's openMainTab.
+                                    onItemClick = { item ->
+                                        navController.navigate(item.screen.route) {
+                                            popUpTo(Screen.Rules.route) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
                                         }
                                     },
-                                fabContent = {
-                                    MainNavFabSlot(
-                                        currentTab = currentTab,
-                                        hasAnyHistory = hasAnyHistory,
-                                        isHistoryFilterActive = isHistoryFilterActive,
-                                        hasAnyVisibleHistory = hasAnyVisibleHistory,
-                                        historySection = historySection,
-                                        hasAnyTrashedRules = hasAnyTrashedRules,
-                                        onAddRule = {
-                                            openNewRuleInPane?.invoke() ?: navController.navigate(Screen.RuleDetail.createRoute())
+                                    leadingFab =
+                                        if (alertSummary.count == 0) {
+                                            null
+                                        } else {
+                                            {
+                                                // Phone: the same expandable alert FAB menu as
+                                                // Remember, riding the nav pill's leading slot with
+                                                // the bars centered over the whole chrome strip.
+                                                AlertFloatingActionButtonMenu(
+                                                    expanded = alertBarsExpanded,
+                                                    onExpandedChange = { expanded -> alertBarsExpanded = expanded },
+                                                    summary = alertSummary,
+                                                    updateState = updateBarState,
+                                                    onUpdateClick = checkUpdateFromAlertBar,
+                                                    onDismissUpdateAvailable = updateVm::dismissUpdatePromoBanner,
+                                                    onInstallUpdate = installReadyUpdate,
+                                                    centerBarsInWindow = true,
+                                                )
+                                            }
                                         },
-                                        onClearHistory = { showClearHistoryDialog = true },
-                                        onEmptyTrash = { showEmptyTrashDialog = true },
-                                        onShareApp = { launchAppShareChooser(hostContext) },
-                                    )
-                                },
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .renderInSharedTransitionScopeOverlay(zIndexInOverlay = 10f),
-                            )
+                                    fabContent = {
+                                        MainNavFabSlot(
+                                            currentTab = currentTab,
+                                            hasAnyHistory = hasAnyHistory,
+                                            isHistoryFilterActive = isHistoryFilterActive,
+                                            hasAnyVisibleHistory = hasAnyVisibleHistory,
+                                            historySection = historySection,
+                                            hasAnyTrashedRules = hasAnyTrashedRules,
+                                            onAddRule = {
+                                                openNewRuleInPane?.invoke() ?: navController.navigate(Screen.RuleDetail.createRoute())
+                                            },
+                                            onClearHistory = { showClearHistoryDialog = true },
+                                            onEmptyTrash = { showEmptyTrashDialog = true },
+                                            onShareApp = { launchAppShareChooser(hostContext) },
+                                        )
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .renderInSharedTransitionScopeOverlay(zIndexInOverlay = 10f),
+                                )
+                            }
                         }
                     }
                 }
@@ -2450,6 +2487,15 @@ private fun FilePipeFloatingNavPill(
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLiquidGlass.current) {
+        FilePipeLiquidGlassNavPill(
+            items = items,
+            currentDestination = currentDestination,
+            onItemClick = onItemClick,
+            modifier = modifier,
+        )
+        return
+    }
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier,
@@ -2763,35 +2809,54 @@ private fun SimpleNavFab(
     // A future FilePipe<->Remember parity sweep must treat this as an INTENTIONAL
     // divergence: leave Remember's FAB untouched, and do NOT "restore parity" by re-adding
     // the animated elevation here.
+    val liquidGlass = LocalLiquidGlass.current
+    val isDark = LocalIsDark.current
     val fabElevation =
-        FloatingActionButtonDefaults.elevation(
-            defaultElevation = 2.dp,
-            pressedElevation = 2.dp,
-            focusedElevation = 2.dp,
-            hoveredElevation = 2.dp,
-        )
+        if (liquidGlass) {
+            FloatingActionButtonDefaults.elevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                focusedElevation = 0.dp,
+                hoveredElevation = 0.dp,
+            )
+        } else {
+            FloatingActionButtonDefaults.elevation(
+                defaultElevation = 2.dp,
+                pressedElevation = 2.dp,
+                focusedElevation = 2.dp,
+                hoveredElevation = 2.dp,
+            )
+        }
 
-    FilePipeFloatingActionButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier =
-            Modifier
-                .then(
-                    if (enabled) {
-                        Modifier
-                    } else {
-                        Modifier
-                            .semantics { disabled() }
-                    },
-                ),
+    LiquidGlassBackdropHost(
         shape = fabShape,
-        containerColor = containerColor,
-        contentColor = contentColor,
-        elevation = fabElevation,
-        tooltipLabel = description,
+        tintColor = containerColor.copy(alpha = if (isDark) 0.48f else 0.56f),
+        blurRadius = 6.dp,
+        refractionHeight = 12.dp,
+        refractionAmount = 24.dp,
     ) {
-        Box(modifier = Modifier.semantics { contentDescription = description }) {
-            icon(contentColor)
+        FilePipeFloatingActionButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier =
+                Modifier
+                    .then(
+                        if (enabled) {
+                            Modifier
+                        } else {
+                            Modifier
+                                .semantics { disabled() }
+                        },
+                    ),
+            shape = fabShape,
+            containerColor = if (liquidGlass) Color.Transparent else containerColor,
+            contentColor = contentColor,
+            elevation = fabElevation,
+            tooltipLabel = description,
+        ) {
+            Box(modifier = Modifier.semantics { contentDescription = description }) {
+                icon(contentColor)
+            }
         }
     }
 }

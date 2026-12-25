@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.DisplayMetrics
+import android.view.ViewTreeObserver
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +44,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -48,6 +53,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.ktx.toColor
@@ -295,6 +302,7 @@ fun FilePipeTheme(
     activeCustomSeedHex: String = "",
     useGradientBackground: Boolean = true,
     progressiveBlurEnabled: Boolean = true,
+    liquidGlassEnabled: Boolean = false,
     customFontPath: String = "",
     paintBackground: Boolean = true,
     content: @Composable () -> Unit,
@@ -473,7 +481,56 @@ fun FilePipeTheme(
             shadingIntensity = effectiveShadingIntensity,
             uiScale = uiScale,
             progressiveBlurEnabled = progressiveBlurEnabled,
+            liquidGlassEnabled = liquidGlassEnabled,
         )
+
+    val windowBackdropBaseColor =
+        if (effectiveUseGradientBackground) gradientBackgroundColors.gradientBase else gradientBackgroundColors.pageBackground
+    val windowLayerBackdrop =
+        rememberLayerBackdrop {
+            drawRect(windowBackdropBaseColor)
+            drawContent()
+        }
+    val windowBackdropCoordinates =
+        remember {
+            mutableStateOf<LayoutCoordinates?>(null, policy = neverEqualPolicy())
+        }
+    val windowBackdropActivePopupCount = remember { mutableIntStateOf(0) }
+    val windowBackdropRedrawVersion = remember { mutableIntStateOf(0) }
+    val windowLiquidGlassBackdrop =
+        remember(windowLayerBackdrop) {
+            WindowLiquidGlassBackdrop(
+                layerBackdrop = windowLayerBackdrop,
+                coordinates = windowBackdropCoordinates,
+                activePopupCount = windowBackdropActivePopupCount,
+                redrawVersion = windowBackdropRedrawVersion,
+            )
+        }
+    val captureWindowBackdrop =
+        liquidGlassEnabled && paintBackground && windowBackdropActivePopupCount.intValue > 0
+
+    // While a cross-window glass overlay (menu, sheet, dialog) is open, notify it whenever the
+    // Activity redraws underneath so no surface retains a stale ghost frame. The Activity itself
+    // never reads windowBackdropRedrawVersion, preventing any redraw loop.
+    DisposableEffect(view, captureWindowBackdrop) {
+        if (!captureWindowBackdrop) {
+            return@DisposableEffect onDispose { }
+        }
+        val observer = view.viewTreeObserver
+        val drawListener =
+            ViewTreeObserver.OnDrawListener {
+                windowBackdropRedrawVersion.intValue += 1
+            }
+        if (observer.isAlive) {
+            observer.addOnDrawListener(drawListener)
+        }
+        view.postInvalidateOnAnimation()
+        onDispose {
+            if (view.viewTreeObserver.isAlive) {
+                view.viewTreeObserver.removeOnDrawListener(drawListener)
+            }
+        }
+    }
 
     CompositionLocalProvider(
         LocalIsDark provides darkTheme,
@@ -482,6 +539,8 @@ fun FilePipeTheme(
         LocalShadingIntensity provides effectiveShadingIntensity,
         LocalHeroOnCards provides false,
         LocalBlurBars provides progressiveBlurEnabled,
+        LocalLiquidGlass provides liquidGlassEnabled,
+        LocalLiquidGlassWindowBackdrop provides windowLiquidGlassBackdrop,
         LocalFilePipeThemeState provides themeState,
         LocalGradientBackgroundColors provides gradientBackgroundColors,
         LocalProgressiveBlurEnabled provides progressiveBlurEnabled,
@@ -498,7 +557,23 @@ fun FilePipeTheme(
             CompositionLocalProvider(
                 LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
             ) {
-                Box(Modifier.fillMaxSize()) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (captureWindowBackdrop) {
+                                    Modifier
+                                        .onGloballyPositioned { coordinates ->
+                                            if (coordinates.isAttached) {
+                                                windowBackdropCoordinates.value = coordinates
+                                            }
+                                        }.layerBackdrop(windowLayerBackdrop)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                ) {
                     if (paintBackground) {
                         GradientBackground(
                             colors = gradientBackgroundColors,

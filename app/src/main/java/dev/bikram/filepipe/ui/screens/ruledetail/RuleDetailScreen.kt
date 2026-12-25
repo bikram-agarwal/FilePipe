@@ -171,6 +171,7 @@ import dev.bikram.filepipe.ui.common.isSmallLandscape
 import dev.bikram.filepipe.ui.common.rememberHoistedStringTextFieldState
 import dev.bikram.filepipe.ui.components.CenteredTooltipText
 import dev.bikram.filepipe.ui.components.FileExtensionChips
+import dev.bikram.filepipe.ui.components.FilePipeAlertDialog
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
@@ -192,6 +193,7 @@ import dev.bikram.filepipe.ui.components.ScheduleDialog
 import dev.bikram.filepipe.ui.components.ToggleLabelHelpDropdown
 import dev.bikram.filepipe.ui.components.absoluteStoragePathToOpenTreeInitialUri
 import dev.bikram.filepipe.ui.components.displayPath
+import dev.bikram.filepipe.ui.components.filePipeDropdownMenuItemShapes
 import dev.bikram.filepipe.ui.components.formatPreviewFileSize
 import dev.bikram.filepipe.ui.components.previewSkipLabel
 import dev.bikram.filepipe.ui.components.previewSourceFolderDisplayPath
@@ -2114,7 +2116,7 @@ fun RuleDetailScreen(
                                                                     softWrap = false,
                                                                 )
                                                             },
-                                                            shapes = MenuDefaults.itemShape(index = index, count = orientationOptions.size),
+                                                            shapes = filePipeDropdownMenuItemShapes(index = index, count = orientationOptions.size),
                                                             colors = itemColors,
                                                             leadingIcon = { Spacer(Modifier.size(20.dp)) },
                                                             selectedLeadingIcon = {
@@ -2474,13 +2476,14 @@ fun RuleDetailScreen(
     }
 
     if (showDiscardDialog) {
-        AlertDialog(
+        FilePipeAlertDialog(
             onDismissRequest = { showDiscardDialog = false },
             properties = rememberDialogProperties(usePlatformDefaultWidth = false),
             modifier =
                 Modifier
+                    .padding(horizontal = 24.dp)
                     .widthIn(min = 320.dp, max = 560.dp)
-                    .fillMaxWidth(0.9f),
+                    .fillMaxWidth(),
             title = { Text(stringResource(R.string.unsaved_changes_title)) },
             text = { Text(stringResource(R.string.unsaved_changes_message)) },
             confirmButton = {

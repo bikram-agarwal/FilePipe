@@ -102,6 +102,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
@@ -122,6 +124,7 @@ import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeFilterChip
 import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
+import dev.bikram.filepipe.ui.components.FilePipeSlidingSelectableDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeTextButton
 import dev.bikram.filepipe.ui.components.RuleCard
 import dev.bikram.filepipe.ui.components.RuleCardAction
@@ -138,10 +141,14 @@ import dev.bikram.filepipe.ui.feedback.performRejectHaptic
 import dev.bikram.filepipe.ui.modifiers.progressiveBlurScrollableList
 import dev.bikram.filepipe.ui.modifiers.rememberContentOverflowScrollEnabled
 import dev.bikram.filepipe.ui.navigation.Screen
+import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
+import dev.bikram.filepipe.ui.theme.LocalGradientBackgroundColors
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.LocalReducedMotion
 import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
 import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
+import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
@@ -369,8 +376,23 @@ fun RulesScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val liquidGlass = LocalLiquidGlass.current
+    val useGradientBg = LocalUseGradientBackground.current
+    val gradientBgColors = LocalGradientBackgroundColors.current
+    val selectionBarBackdropBaseColor =
+        if (useGradientBg) gradientBgColors.gradientBase else MaterialTheme.colorScheme.background
+    val selectionBarBackdrop =
+        rememberLayerBackdrop {
+            drawRect(selectionBarBackdropBaseColor)
+            drawContent()
+        }
+    val captureSelectionBarBackdrop =
+        liquidGlass &&
+            showSelectionActionBar &&
+            (hasSelection || (isRunning && manualRunCancelAnchor == ManualRunCancelAnchor.RunSelectedBar))
+
     Scaffold(
-        containerColor = if (LocalUseGradientBackground.current) Color.Transparent else MaterialTheme.colorScheme.background,
+        containerColor = if (useGradientBg) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             Column(Modifier.fillMaxWidth()) {
                 TopAppBar(
@@ -481,19 +503,29 @@ fun RulesScreen(
                                 ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Surface(
+                        val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        LiquidGlassBackdropHost(
                             shape = MaterialTheme.shapes.full,
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tonalElevation = 3.dp,
-                            shadowElevation = 3.dp,
+                            tintColor = defaultLiquidGlassTint(surfaceColor),
+                            blurRadius = 8.dp,
+                            refractionHeight = 12.dp,
+                            refractionAmount = 24.dp,
+                            backdrop = selectionBarBackdrop,
                         ) {
-                            FilePipeOutlinedButton(
-                                onClick = { viewModel.cancelManualRun() },
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            Surface(
                                 shape = MaterialTheme.shapes.full,
-                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                                color = if (liquidGlass) Color.Transparent else surfaceColor,
+                                tonalElevation = if (liquidGlass) 0.dp else 3.dp,
+                                shadowElevation = if (liquidGlass) 0.dp else 3.dp,
                             ) {
-                                Text(stringResource(R.string.cancel))
+                                FilePipeOutlinedButton(
+                                    onClick = { viewModel.cancelManualRun() },
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    shape = MaterialTheme.shapes.full,
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                                ) {
+                                    Text(stringResource(R.string.cancel))
+                                }
                             }
                         }
                     }
@@ -530,125 +562,135 @@ fun RulesScreen(
                                     .padding(bottom = contentPadding.calculateBottomPadding() + 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Surface(
+                            val selectionBarSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                            LiquidGlassBackdropHost(
                                 shape = MaterialTheme.shapes.full,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                tonalElevation = 3.dp,
-                                shadowElevation = 3.dp,
+                                tintColor = defaultLiquidGlassTint(selectionBarSurfaceColor),
+                                blurRadius = 8.dp,
+                                refractionHeight = 12.dp,
+                                refractionAmount = 24.dp,
+                                backdrop = selectionBarBackdrop,
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                Surface(
+                                    shape = MaterialTheme.shapes.full,
+                                    color = if (liquidGlass) Color.Transparent else selectionBarSurfaceColor,
+                                    tonalElevation = if (liquidGlass) 0.dp else 3.dp,
+                                    shadowElevation = if (liquidGlass) 0.dp else 3.dp,
                                 ) {
-                                    val cancelSelectionLabel = stringResource(R.string.run_cancel_selection)
-                                    FilePipeFilledTonalIconButton(
-                                        onClick = { viewModel.clearSelection() },
-                                        tooltipLabel = cancelSelectionLabel,
-                                        colors =
-                                            IconButtonDefaults.filledTonalIconButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            ),
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
-                                        FilePipeMaterialRoundedSymbol(name = "close", contentDescription = cancelSelectionLabel)
-                                    }
-                                    val deleteLabel = stringResource(R.string.delete)
-                                    FilePipeFilledTonalIconButton(
-                                        onClick = { pendingDeleteSelected = true },
-                                        tooltipLabel = deleteLabel,
-                                        colors =
-                                            IconButtonDefaults.filledTonalIconButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                            ),
-                                    ) {
-                                        FilePipeMaterialRoundedSymbol(name = "delete", contentDescription = deleteLabel)
-                                    }
-                                    val groupActionLabel = stringResource(R.string.rule_card_group)
-                                    FilePipeFilledTonalIconButton(
-                                        onClick = { groupPickerTarget = uiState.selectionGroupPickerTarget() },
-                                        tooltipLabel = groupActionLabel,
-                                        colors =
-                                            IconButtonDefaults.filledTonalIconButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            ),
-                                    ) {
-                                        FilePipeMaterialRoundedSymbol(name = "stacks", contentDescription = groupActionLabel)
-                                    }
-                                    val selectedSupportsDirectRun = !uiState.selectedRulesHasDelete
-                                    val selectedRunNowIsPrimary =
-                                        selectedSupportsDirectRun && primaryRuleAction == PrimaryRuleAction.RUN_NOW
-                                    val canRunSelectedNow = uiState.selectedRulesHasEnabled && !isRunning
-                                    if (selectedSupportsDirectRun) {
-                                        if (selectedRunNowIsPrimary) {
-                                            val previewLabel = stringResource(R.string.preview_rule)
-                                            FilePipeFilledTonalIconButton(
-                                                onClick = { viewModel.startPreviewSelected() },
-                                                tooltipLabel = previewLabel,
-                                                colors =
-                                                    IconButtonDefaults.filledTonalIconButtonColors(
-                                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    ),
-                                            ) {
-                                                FilePipeMaterialRoundedSymbol(name = "visibility", contentDescription = previewLabel)
+                                        val cancelSelectionLabel = stringResource(R.string.run_cancel_selection)
+                                        FilePipeFilledTonalIconButton(
+                                            onClick = { viewModel.clearSelection() },
+                                            tooltipLabel = cancelSelectionLabel,
+                                            colors =
+                                                IconButtonDefaults.filledTonalIconButtonColors(
+                                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                ),
+                                        ) {
+                                            FilePipeMaterialRoundedSymbol(name = "close", contentDescription = cancelSelectionLabel)
+                                        }
+                                        val deleteLabel = stringResource(R.string.delete)
+                                        FilePipeFilledTonalIconButton(
+                                            onClick = { pendingDeleteSelected = true },
+                                            tooltipLabel = deleteLabel,
+                                            colors =
+                                                IconButtonDefaults.filledTonalIconButtonColors(
+                                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                                ),
+                                        ) {
+                                            FilePipeMaterialRoundedSymbol(name = "delete", contentDescription = deleteLabel)
+                                        }
+                                        val groupActionLabel = stringResource(R.string.rule_card_group)
+                                        FilePipeFilledTonalIconButton(
+                                            onClick = { groupPickerTarget = uiState.selectionGroupPickerTarget() },
+                                            tooltipLabel = groupActionLabel,
+                                            colors =
+                                                IconButtonDefaults.filledTonalIconButtonColors(
+                                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                ),
+                                        ) {
+                                            FilePipeMaterialRoundedSymbol(name = "stacks", contentDescription = groupActionLabel)
+                                        }
+                                        val selectedSupportsDirectRun = !uiState.selectedRulesHasDelete
+                                        val selectedRunNowIsPrimary =
+                                            selectedSupportsDirectRun && primaryRuleAction == PrimaryRuleAction.RUN_NOW
+                                        val canRunSelectedNow = uiState.selectedRulesHasEnabled && !isRunning
+                                        if (selectedSupportsDirectRun) {
+                                            if (selectedRunNowIsPrimary) {
+                                                val previewLabel = stringResource(R.string.preview_rule)
+                                                FilePipeFilledTonalIconButton(
+                                                    onClick = { viewModel.startPreviewSelected() },
+                                                    tooltipLabel = previewLabel,
+                                                    colors =
+                                                        IconButtonDefaults.filledTonalIconButtonColors(
+                                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        ),
+                                                ) {
+                                                    FilePipeMaterialRoundedSymbol(name = "visibility", contentDescription = previewLabel)
+                                                }
+                                            } else {
+                                                val runNowLabel = stringResource(R.string.run_now_rule)
+                                                FilePipeFilledTonalIconButton(
+                                                    onClick = { viewModel.runSelectedNow() },
+                                                    enabled = canRunSelectedNow,
+                                                    tooltipLabel = runNowLabel,
+                                                    colors =
+                                                        IconButtonDefaults.filledTonalIconButtonColors(
+                                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        ),
+                                                ) {
+                                                    FilePipeMaterialRoundedSymbol(name = "play_arrow", contentDescription = runNowLabel)
+                                                }
                                             }
-                                        } else {
-                                            val runNowLabel = stringResource(R.string.run_now_rule)
-                                            FilePipeFilledTonalIconButton(
+                                        }
+                                        if (selectedRunNowIsPrimary) {
+                                            FilePipeFilledTonalButton(
                                                 onClick = { viewModel.runSelectedNow() },
                                                 enabled = canRunSelectedNow,
-                                                tooltipLabel = runNowLabel,
-                                                colors =
-                                                    IconButtonDefaults.filledTonalIconButtonColors(
-                                                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    ),
+                                                shape = MaterialTheme.shapes.full,
+                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                             ) {
-                                                FilePipeMaterialRoundedSymbol(name = "play_arrow", contentDescription = runNowLabel)
+                                                Text(
+                                                    text = stringResource(R.string.run_now),
+                                                    style = MaterialTheme.typography.labelLarge.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                    modifier = Modifier.align(Alignment.CenterVertically),
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                FilePipeMaterialRoundedSymbol(
+                                                    name = "play_arrow",
+                                                    contentDescription = null,
+                                                    size = 18.dp,
+                                                    modifier = Modifier.offset(x = 1.dp).align(Alignment.CenterVertically),
+                                                )
                                             }
-                                        }
-                                    }
-                                    if (selectedRunNowIsPrimary) {
-                                        FilePipeFilledTonalButton(
-                                            onClick = { viewModel.runSelectedNow() },
-                                            enabled = canRunSelectedNow,
-                                            shape = MaterialTheme.shapes.full,
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.run_now),
-                                                style = MaterialTheme.typography.labelLarge.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
-                                                modifier = Modifier.align(Alignment.CenterVertically),
-                                            )
-                                            Spacer(Modifier.width(6.dp))
-                                            FilePipeMaterialRoundedSymbol(
-                                                name = "play_arrow",
-                                                contentDescription = null,
-                                                size = 18.dp,
-                                                modifier = Modifier.offset(x = 1.dp).align(Alignment.CenterVertically),
-                                            )
-                                        }
-                                    } else {
-                                        FilePipeFilledTonalButton(
-                                            onClick = { viewModel.startPreviewSelected() },
-                                            shape = MaterialTheme.shapes.full,
-                                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                        ) {
-                                            Text(
-                                                text = stringResource(R.string.preview_title),
-                                                style = MaterialTheme.typography.labelLarge.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
-                                                modifier = Modifier.align(Alignment.CenterVertically),
-                                            )
-                                            Spacer(Modifier.width(6.dp))
-                                            FilePipeMaterialRoundedSymbol(
-                                                name = "visibility",
-                                                contentDescription = null,
-                                                size = 18.dp,
-                                                modifier = Modifier.offset(x = 1.dp).align(Alignment.CenterVertically),
-                                            )
+                                        } else {
+                                            FilePipeFilledTonalButton(
+                                                onClick = { viewModel.startPreviewSelected() },
+                                                shape = MaterialTheme.shapes.full,
+                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.preview_title),
+                                                    style = MaterialTheme.typography.labelLarge.copy(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+                                                    modifier = Modifier.align(Alignment.CenterVertically),
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                FilePipeMaterialRoundedSymbol(
+                                                    name = "visibility",
+                                                    contentDescription = null,
+                                                    size = 18.dp,
+                                                    modifier = Modifier.offset(x = 1.dp).align(Alignment.CenterVertically),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -697,7 +739,13 @@ fun RulesScreen(
                     .fillMaxSize()
                     .wrapContentWidth(Alignment.CenterHorizontally)
                     .widthIn(max = 720.dp)
-                    .then(scrollBlurModifier)
+                    .then(
+                        if (captureSelectionBarBackdrop) {
+                            Modifier.layerBackdrop(selectionBarBackdrop)
+                        } else {
+                            Modifier
+                        },
+                    ).then(scrollBlurModifier)
 
             LazyColumn(
                 state = lazyListState,
@@ -1222,42 +1270,21 @@ private fun RulesSortDropdown(
         expanded = expanded,
         onDismissRequest = onDismiss,
     ) {
-        val itemColors =
-            MenuDefaults.selectableItemColors(
-                containerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-            )
-        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-            sortOptions.forEachIndexed { index, option ->
-                val isSelected =
-                    if (option.key == HistorySortKey.MY_ORDER) {
-                        sortKey == HistorySortKey.MY_ORDER
-                    } else {
-                        sortKey == option.key && sortDirection == option.direction
-                    }
-                SelectableDropdownMenuItem(
-                    selected = isSelected,
-                    onClick = { onSelect(option.key, option.direction) },
-                    text = {
-                        Text(
-                            text = stringResource(option.labelRes),
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    shapes = MenuDefaults.itemShape(index = index, count = sortOptions.size),
-                    colors = itemColors,
-                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
-                    selectedLeadingIcon = {
-                        FilePipeMaterialRoundedSymbol(
-                            name = "check",
-                            size = 20.dp,
-                            weight = FontWeight.Medium,
-                        )
-                    },
-                )
-            }
-        }
+        val labeledOptions = sortOptions.map { option -> option to stringResource(option.labelRes) }
+        val selectedOption =
+            sortOptions.firstOrNull { option ->
+                if (option.key == HistorySortKey.MY_ORDER) {
+                    sortKey == HistorySortKey.MY_ORDER
+                } else {
+                    sortKey == option.key && sortDirection == option.direction
+                }
+            } ?: sortOptions.first()
+        FilePipeSlidingSelectableDropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(index = 0, count = 1),
+            options = labeledOptions,
+            selectedValue = selectedOption,
+            onSelect = { option -> onSelect(option.key, option.direction) },
+        )
     }
 }
 

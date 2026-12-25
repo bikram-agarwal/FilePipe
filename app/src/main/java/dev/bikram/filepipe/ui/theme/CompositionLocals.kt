@@ -1,9 +1,13 @@
 package dev.bikram.filepipe.ui.theme
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppThemeMode
 import dev.bikram.filepipe.data.preferences.DEFAULT_UI_SCALE
@@ -45,6 +49,32 @@ val LocalProgressiveBlurEnabled = compositionLocalOf { true }
 
 val LocalBlurBars = compositionLocalOf { true }
 
+val LocalLiquidGlass = compositionLocalOf { false }
+
+/**
+ * Shared [LayerBackdrop] capturing the scrolling/background content behind floating chrome
+ * (bottom nav pill, FABs, alert bars, selection bars). Null when Liquid Glass is disabled or
+ * outside a backdrop host.
+ */
+val LocalLiquidGlassBackdrop = compositionLocalOf<LayerBackdrop?> { null }
+
+/**
+ * Root Activity-window backdrop captured at the top of [FilePipeTheme] for separate-window
+ * overlays (`DropdownMenuPopup`, bottom sheets, dialogs) that render outside the Activity's draw
+ * pass. Never attach to in-window Activity children (that would recurse); in-window chrome uses
+ * [LocalLiquidGlassBackdrop].
+ */
+data class WindowLiquidGlassBackdrop(
+    val layerBackdrop: LayerBackdrop,
+    val coordinates: State<LayoutCoordinates?>,
+    /** Ref-count of mounted cross-window glass overlays so the root layer only records when needed. */
+    val activePopupCount: MutableIntState,
+    /** Incremented when the Activity window redraws while an overlay is open so glass stays live. */
+    val redrawVersion: MutableIntState,
+)
+
+val LocalLiquidGlassWindowBackdrop = compositionLocalOf<WindowLiquidGlassBackdrop?> { null }
+
 /**
  * Edge blur parameters for the current route, or null when progressive blur is off.
  * Apply via [dev.bikram.filepipe.ui.modifiers.progressiveBlurScrollableList] or [dev.bikram.filepipe.ui.modifiers.progressiveBlurFullBleedLayer] so app bars stay sharp.
@@ -74,6 +104,7 @@ data class FilePipeThemeState(
     val shadingIntensity: Float = 0.0f,
     val uiScale: Float = DEFAULT_UI_SCALE,
     val progressiveBlurEnabled: Boolean = true,
+    val liquidGlassEnabled: Boolean = false,
 ) {
     val useEnhancedShading: Boolean
         get() = shadingIntensity > 0.0f

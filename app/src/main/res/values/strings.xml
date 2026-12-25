@@ -807,7 +807,9 @@
     <string name="settings_haptic_feedback">Haptic feedback</string>
     <string name="settings_haptic_feedback_desc">Vibration on long-press and swipe actions</string>
     <string name="settings_progressive_blur">Progressive blur</string>
-    <string name="settings_progressive_blur_desc">Frosted glass blur effect at places</string>
+    <string name="settings_progressive_blur_desc">Gradual blur at top and bottom edges</string>
+    <string name="settings_liquid_glass">Liquid Glass</string>
+    <string name="settings_liquid_glass_desc">For floating bars, sheets, and menus</string>
     <string name="settings_custom_font_title">Font in use</string>
     <string name="settings_custom_font_default">Default system font</string>
     <string name="settings_custom_font_choose">Import font</string>

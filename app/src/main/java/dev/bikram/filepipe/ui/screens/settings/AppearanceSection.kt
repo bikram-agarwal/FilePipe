@@ -418,6 +418,7 @@ fun AppearanceSection(
     shadingIntensity: Float,
     uiScale: Float,
     progressiveBlurEnabled: Boolean,
+    liquidGlassEnabled: Boolean,
     customFontPath: String,
     customFontName: String,
     onThemeMode: (AppThemeMode) -> Unit,
@@ -432,6 +433,7 @@ fun AppearanceSection(
     onShadingIntensity: (Float) -> Unit,
     onUiScale: (Float) -> Unit,
     onProgressiveBlurEnabled: (Boolean) -> Unit,
+    onLiquidGlassEnabled: (Boolean) -> Unit,
     onCustomFontImported: (Uri) -> Unit,
     onCustomFontClear: () -> Unit,
     onBlackThemeEffectClick: () -> Unit,
@@ -583,6 +585,14 @@ fun AppearanceSection(
             checked = progressiveBlurEnabled,
             leadingIconName = "blur_on",
             onCheckedChange = onProgressiveBlurEnabled,
+        )
+        AppearanceToggleItem(
+            position = GroupPosition.MIDDLE,
+            title = stringResource(R.string.settings_liquid_glass),
+            subtitle = stringResource(R.string.settings_liquid_glass_desc),
+            checked = liquidGlassEnabled,
+            leadingIconName = "water_drop",
+            onCheckedChange = onLiquidGlassEnabled,
         )
         CustomFontSettingsRow(
             position = GroupPosition.LAST,

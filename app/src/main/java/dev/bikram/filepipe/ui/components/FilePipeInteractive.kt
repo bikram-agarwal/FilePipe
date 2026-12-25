@@ -1,13 +1,26 @@
 package dev.bikram.filepipe.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
@@ -34,9 +47,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuGroupShapes
 import androidx.compose.material3.MenuItemColors
+import androidx.compose.material3.MenuItemShapes
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -51,14 +66,29 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.TextStyle
@@ -66,11 +96,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.LocalAllowCompactControls
 import dev.bikram.filepipe.ui.common.isSmallLandscape
 import dev.bikram.filepipe.ui.feedback.LocalHapticEnabled
 import dev.bikram.filepipe.ui.feedback.performLongPressHaptic
+import dev.bikram.filepipe.ui.theme.LocalIsDark
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassWindowBackdrop
+import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
+import dev.bikram.filepipe.ui.theme.filePipeCrossWindowLiquidGlass
+import dev.bikram.filepipe.ui.theme.liquidGlassRimBorder
+import dev.bikram.filepipe.ui.theme.liquidGlassWindowContainerColor
+import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun rememberResponsiveActionButtonSize(
@@ -739,6 +783,58 @@ fun FilePipeInputChip(
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val LocalDropdownMenuGroupShapes = compositionLocalOf<MenuGroupShapes?> { null }
+
+/**
+ * Computes concentric [MenuItemShapes] for a [SelectableDropdownMenuItem] inside
+ * [FilePipeDropdownMenuGroup] so the selected highlight's outer corners match the group's corner
+ * radius (`outerRadius - groupInset`) instead of Material 3's full-pill `CircleShape`, which
+ * creates jagged gaps against `8.dp` inner group edges and `16.dp` outer group corners.
+ * Kept in parity with Remember's `rememberDropdownMenuItemShapes`.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun filePipeDropdownMenuItemShapes(
+    index: Int,
+    count: Int,
+    groupShapes: MenuGroupShapes? = LocalDropdownMenuGroupShapes.current,
+): MenuItemShapes {
+    val base = MenuDefaults.itemShape(index = index, count = count)
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val groupPadding = MenuDefaults.DropdownMenuGroupContentPadding
+    val insetDp =
+        maxOf(
+            groupPadding.calculateStartPadding(layoutDirection),
+            groupPadding.calculateTopPadding(),
+        )
+    val outerCornerShape = groupShapes?.shape as? CornerBasedShape
+    val referenceSize = Size(1000f, 1000f)
+    val groupTopRadiusDp =
+        with(density) {
+            outerCornerShape?.topStart?.toPx(referenceSize, this)?.toDp() ?: 16.dp
+        }
+    val groupBottomRadiusDp =
+        with(density) {
+            outerCornerShape?.bottomStart?.toPx(referenceSize, this)?.toDp() ?: 16.dp
+        }
+    val topEdgeRadius = (groupTopRadiusDp - insetDp).coerceAtLeast(4.dp)
+    val bottomEdgeRadius = (groupBottomRadiusDp - insetDp).coerceAtLeast(4.dp)
+    val innerCornerRadius = 10.dp
+    val topCorner = if (index == 0) topEdgeRadius else innerCornerRadius
+    val bottomCorner = if (index == count - 1) bottomEdgeRadius else innerCornerRadius
+    return base.copy(
+        selectedShape =
+            RoundedCornerShape(
+                topStart = topCorner,
+                topEnd = topCorner,
+                bottomEnd = bottomCorner,
+                bottomStart = bottomCorner,
+            ),
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePipeDropdownMenuGroup(
     shapes: MenuGroupShapes,
@@ -751,17 +847,262 @@ fun FilePipeDropdownMenuGroup(
     interactionSource: MutableInteractionSource? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val liquidGlass = LocalLiquidGlass.current
+    val hasWindowBackdrop = LocalLiquidGlassWindowBackdrop.current != null
+    val menuModifier =
+        if (liquidGlass && hasWindowBackdrop) {
+            modifier
+                .fillMaxWidth()
+                .filePipeCrossWindowLiquidGlass(
+                    shape = shapes.shape,
+                    tintColor = defaultLiquidGlassTint(containerColor),
+                    blurRadius = 10.dp,
+                    refractionHeight = 14.dp,
+                    refractionAmount = 26.dp,
+                )
+        } else {
+            modifier.fillMaxWidth()
+        }
+    val resolvedContainerColor =
+        when {
+            liquidGlass && hasWindowBackdrop -> Color.Transparent
+            liquidGlass -> liquidGlassWindowContainerColor(containerColor)
+            else -> containerColor
+        }
+    val resolvedBorder =
+        border ?: if (liquidGlass && !hasWindowBackdrop) liquidGlassRimBorder() else null
     DropdownMenuGroup(
         shapes = shapes,
-        modifier = modifier,
-        containerColor = containerColor,
-        tonalElevation = tonalElevation,
-        shadowElevation = shadowElevation,
-        border = border,
+        modifier = menuModifier,
+        containerColor = resolvedContainerColor,
+        tonalElevation = if (liquidGlass) 0.dp else tonalElevation,
+        shadowElevation = if (liquidGlass && hasWindowBackdrop) 0.dp else shadowElevation,
+        border = resolvedBorder,
         contentPadding = contentPadding,
         interactionSource = interactionSource,
-        content = content,
+    ) {
+        CompositionLocalProvider(LocalDropdownMenuGroupShapes provides shapes) {
+            content()
+        }
+    }
+}
+
+/**
+ * Single-select dropdown menu group whose active highlight pill glides smoothly to the newly
+ * tapped option using M3 Expressive spatial spring motion when Liquid Glass is active (falling
+ * back to standard static M3E item highlights when Liquid Glass is off).
+ * Kept in parity with Remember's `SlidingSelectableDropdownMenuGroup`.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
+    shapes: MenuGroupShapes,
+    options: List<Pair<OptionValue, String>>,
+    selectedValue: OptionValue,
+    onSelect: (OptionValue) -> Unit,
+) {
+    val liquidGlass = LocalLiquidGlass.current
+    val baseColors =
+        MenuDefaults.selectableItemColors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+        )
+    if (!liquidGlass) {
+        FilePipeDropdownMenuGroup(shapes = shapes) {
+            options.forEachIndexed { index, (optionValue, label) ->
+                SelectableDropdownMenuItem(
+                    selected = selectedValue == optionValue,
+                    onClick = { onSelect(optionValue) },
+                    text = {
+                        Text(
+                            text = label,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    },
+                    shapes = filePipeDropdownMenuItemShapes(index = index, count = options.size),
+                    colors = baseColors,
+                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
+                    selectedLeadingIcon = {
+                        FilePipeMaterialRoundedSymbol(
+                            name = "check",
+                            size = 20.dp,
+                            weight = FontWeight.Medium,
+                        )
+                    },
+                )
+            }
+        }
+        return
+    }
+
+    val selectedIndex = options.indexOfFirst { (optionValue, _) -> optionValue == selectedValue }.coerceAtLeast(0)
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val isDark = LocalIsDark.current
+    val spatialSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultSpatialSpec<Float>())
+    val cornerSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultSpatialSpec<Dp>())
+    val rowBounds = remember(options.size) { mutableStateMapOf<Int, Pair<Float, Float>>() }
+    var groupContentSize by remember { mutableStateOf(Size.Zero) }
+    val indicatorTop = remember { Animatable(0f) }
+    val indicatorHeight = remember { Animatable(0f) }
+    var hasInitialized by remember { mutableStateOf(false) }
+
+    LaunchedEffect(selectedIndex, rowBounds[selectedIndex]) {
+        val targetBounds = rowBounds[selectedIndex] ?: return@LaunchedEffect
+        if (!hasInitialized) {
+            indicatorTop.snapTo(targetBounds.first)
+            indicatorHeight.snapTo(targetBounds.second)
+            hasInitialized = true
+        } else {
+            launch { indicatorTop.animateTo(targetBounds.first, spatialSpec) }
+            launch { indicatorHeight.animateTo(targetBounds.second, spatialSpec) }
+        }
+    }
+
+    val pillHorizontalInset = 4.dp
+    val pillVerticalInset = 3.dp
+    val groupPadding = MenuDefaults.DropdownMenuGroupContentPadding
+    val totalInsetDp =
+        maxOf(
+            groupPadding.calculateStartPadding(layoutDirection) + pillHorizontalInset,
+            groupPadding.calculateTopPadding() + pillVerticalInset,
+        )
+    val outerCornerShape = shapes.shape as? CornerBasedShape
+    val groupTopRadiusDp =
+        with(density) {
+            outerCornerShape?.topStart?.toPx(groupContentSize, this)?.toDp() ?: 16.dp
+        }
+    val groupBottomRadiusDp =
+        with(density) {
+            outerCornerShape?.bottomStart?.toPx(groupContentSize, this)?.toDp() ?: 16.dp
+        }
+    val topEdgeRadius = (groupTopRadiusDp - totalInsetDp).coerceAtLeast(4.dp)
+    val bottomEdgeRadius = (groupBottomRadiusDp - totalInsetDp).coerceAtLeast(4.dp)
+    val innerCornerRadius = 10.dp
+    val pillTopCorner by animateDpAsState(
+        targetValue = if (selectedIndex == 0) topEdgeRadius else innerCornerRadius,
+        animationSpec = cornerSpec,
+        label = "sliding_menu_pill_top_corner",
     )
+    val pillBottomCorner by animateDpAsState(
+        targetValue = if (selectedIndex == options.lastIndex) bottomEdgeRadius else innerCornerRadius,
+        animationSpec = cornerSpec,
+        label = "sliding_menu_pill_bottom_corner",
+    )
+    val selectedPillShape =
+        RoundedCornerShape(
+            topStart = pillTopCorner,
+            topEnd = pillTopCorner,
+            bottomEnd = pillBottomCorner,
+            bottomStart = pillBottomCorner,
+        )
+
+    val accentColor = MaterialTheme.colorScheme.primary
+    val selectedPillBrush =
+        remember(accentColor, isDark) {
+            val topAlpha = if (isDark) 0.28f else 0.22f
+            val bottomAlpha = if (isDark) 0.16f else 0.13f
+            Brush.verticalGradient(
+                listOf(
+                    accentColor.copy(alpha = topAlpha),
+                    accentColor.copy(alpha = bottomAlpha),
+                ),
+            )
+        }
+    val pillBorder = liquidGlassRimBorder(width = 0.75.dp)
+    val unselectedContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.80f else 0.76f)
+    val selectedTextColor = MaterialTheme.colorScheme.onSurface
+    val selectedIconColor = MaterialTheme.colorScheme.primary
+
+    FilePipeDropdownMenuGroup(shapes = shapes) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { measuredSize ->
+                        groupContentSize = measuredSize.toSize()
+                    },
+        ) {
+            if (hasInitialized && indicatorHeight.value > 0f) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .offset { IntOffset(x = 0, y = indicatorTop.value.roundToInt()) }
+                            .height(with(density) { indicatorHeight.value.toDp() })
+                            .padding(horizontal = pillHorizontalInset, vertical = pillVerticalInset)
+                            .clip(selectedPillShape)
+                            .background(selectedPillBrush)
+                            .border(pillBorder, selectedPillShape),
+                )
+            }
+            Column(modifier = Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, (optionValue, label) ->
+                    val bounds = rowBounds[index]
+                    val selectionProgress =
+                        if (hasInitialized && bounds != null && bounds.second > 0f) {
+                            val pillCenter = indicatorTop.value + indicatorHeight.value * 0.5f
+                            val rowCenter = bounds.first + bounds.second * 0.5f
+                            (1f - abs(pillCenter - rowCenter) / bounds.second).coerceIn(0f, 1f)
+                        } else if (selectedValue == optionValue) {
+                            1f
+                        } else {
+                            0f
+                        }
+                    val rowTextColor = lerp(unselectedContentColor, selectedTextColor, selectionProgress)
+                    val rowIconColor = lerp(unselectedContentColor, selectedIconColor, selectionProgress)
+                    val rowColors =
+                        MenuDefaults.selectableItemColors(
+                            containerColor = Color.Transparent,
+                            selectedContainerColor = Color.Transparent,
+                            disabledContainerColor = Color.Transparent,
+                            textColor = rowTextColor,
+                            selectedTextColor = rowTextColor,
+                            leadingIconColor = rowIconColor,
+                            selectedLeadingIconColor = rowIconColor,
+                        )
+                    val checkmarkSlot: @Composable () -> Unit = {
+                        FilePipeMaterialRoundedSymbol(
+                            name = "check",
+                            size = 20.dp,
+                            tint = rowIconColor,
+                            weight = FontWeight.Medium,
+                            modifier =
+                                Modifier.graphicsLayer {
+                                    alpha = selectionProgress
+                                    val iconScale = 0.65f + 0.35f * selectionProgress
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                },
+                        )
+                    }
+                    SelectableDropdownMenuItem(
+                        selected = selectedValue == optionValue,
+                        onClick = { onSelect(optionValue) },
+                        modifier =
+                            Modifier.onPlaced { coordinates ->
+                                rowBounds[index] =
+                                    coordinates.positionInParent().y to coordinates.size.height.toFloat()
+                            },
+                        text = {
+                            Text(
+                                text = label,
+                                color = rowTextColor,
+                                fontWeight = if (selectionProgress > 0.5f) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        },
+                        shapes = filePipeDropdownMenuItemShapes(index = index, count = options.size),
+                        colors = rowColors,
+                        leadingIcon = checkmarkSlot,
+                        selectedLeadingIcon = checkmarkSlot,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -69,6 +69,7 @@ import dev.bikram.filepipe.ui.components.ToggleLabelHelpDropdown
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListColumn
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
+import dev.bikram.filepipe.ui.components.filePipeDropdownMenuItemShapes
 import dev.bikram.filepipe.ui.components.text.SimpleMarkdown
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.theme.compactControlShape
@@ -131,7 +132,7 @@ internal fun UpdateCheckScheduleDropdown(
                                     softWrap = false,
                                 )
                             },
-                            shapes = MenuDefaults.itemShape(index = index, count = options.size),
+                            shapes = filePipeDropdownMenuItemShapes(index = index, count = options.size),
                             colors = itemColors,
                             leadingIcon = { Spacer(Modifier.size(20.dp)) },
                             selectedLeadingIcon = {

@@ -287,7 +287,7 @@ fun FilesystemFolderPickerSheetContent(
     val breadcrumbScroll = rememberScrollState()
 
     if (showNewFolderDialog) {
-        AlertDialog(
+        FilePipeAlertDialog(
             onDismissRequest = {
                 showNewFolderDialog = false
                 newFolderNameState.edit { replace(0, length, "") }

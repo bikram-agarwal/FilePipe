@@ -888,6 +888,7 @@ fun SettingsScreen(
                             shadingIntensity = preferences.shadingIntensity,
                             uiScale = preferences.uiScale,
                             progressiveBlurEnabled = preferences.progressiveBlurEnabled,
+                            liquidGlassEnabled = preferences.liquidGlassEnabled,
                             customFontPath = preferences.customFontPath,
                             customFontName = preferences.customFontName,
                             onThemeMode = viewModel::setThemeMode,
@@ -902,6 +903,7 @@ fun SettingsScreen(
                             onShadingIntensity = viewModel::setShadingIntensity,
                             onUiScale = viewModel::setUiScale,
                             onProgressiveBlurEnabled = viewModel::setProgressiveBlurEnabled,
+                            onLiquidGlassEnabled = viewModel::setLiquidGlassEnabled,
                             onCustomFontImported = viewModel::importCustomFont,
                             onCustomFontClear = viewModel::clearCustomFont,
                             onBlackThemeEffectClick = {

@@ -78,6 +78,7 @@ data class AppPreferences(
     val hasSeenIntro: Boolean = false,
     val hapticFeedbackEnabled: Boolean = true,
     val progressiveBlurEnabled: Boolean = true,
+    val liquidGlassEnabled: Boolean = false,
     val updateCheckSchedule: UpdateCheckSchedule = defaultUpdateCheckSchedule(),
     val notifyOnNewUpdates: Boolean = false,
     /** Last [UpdateInfo.notificationDedupeKey] we posted an update notification for. */

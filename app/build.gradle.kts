@@ -325,6 +325,7 @@ dependencies {
     implementation(libs.datastore.preferences)
 
     implementation(libs.material.kolor)
+    implementation(libs.backdrop)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

@@ -1,6 +1,5 @@
 package dev.bikram.filepipe.ui.components
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -8,6 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 
 @Composable
 internal fun AlertBarSurface(
@@ -17,18 +19,27 @@ internal fun AlertBarSurface(
     content: @Composable () -> Unit,
 ) {
     val barShape = MaterialTheme.shapes.full
+    val liquidGlass = LocalLiquidGlass.current
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
     Surface(
         modifier = modifier.graphicsLayer { alpha = shadowAlpha },
         shape = barShape,
         color = Color.Transparent,
         tonalElevation = 0.dp,
-        shadowElevation = 3.dp,
+        shadowElevation = if (liquidGlass) 0.dp else 3.dp,
     ) {
-        Box(modifier = Modifier.graphicsLayer { alpha = contentAlpha }) {
+        LiquidGlassBackdropHost(
+            shape = barShape,
+            modifier = Modifier.graphicsLayer { alpha = contentAlpha },
+            tintColor = defaultLiquidGlassTint(surfaceColor),
+            blurRadius = 10.dp,
+            refractionHeight = 12.dp,
+            refractionAmount = 24.dp,
+        ) {
             Surface(
                 shape = barShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 3.dp,
+                color = if (liquidGlass) Color.Transparent else surfaceColor,
+                tonalElevation = if (liquidGlass) 0.dp else 3.dp,
                 shadowElevation = 0.dp,
                 content = content,
             )
