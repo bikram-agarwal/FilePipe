@@ -1,6 +1,9 @@
 package dev.bikram.filepipe.data.preferences
 
 import androidx.compose.ui.graphics.Color
+import com.materialkolor.hct.Hct
+import com.materialkolor.ktx.toColor
+import com.materialkolor.ktx.toHct
 
 data class CuratedColorTriplet(
     val primary: Color,
@@ -79,7 +82,7 @@ enum class AppColorSource {
             }
 
     val supportsPaletteStyle: Boolean
-        get() = this != MATERIAL_YOU
+        get() = true
 
     fun curatedTriplet(): CuratedColorTriplet? =
         when (this.migrated()) {
@@ -136,100 +139,33 @@ enum class AppColorSource {
     }
 }
 
-fun colorToHsl(
-    color: Color,
-    hslArray: FloatArray,
-) {
-    val redVal = color.red
-    val greenVal = color.green
-    val blueVal = color.blue
-
-    val maxVal = maxOf(redVal, maxOf(greenVal, blueVal))
-    val minVal = minOf(redVal, minOf(greenVal, blueVal))
-    val delta = maxVal - minVal
-
-    var hueVal = 0f
-    var saturationVal = 0f
-    val lightnessVal = (maxVal + minVal) / 2f
-
-    if (delta != 0f) {
-        saturationVal =
-            if (lightnessVal < 0.5f) {
-                delta / (maxVal + minVal)
-            } else {
-                delta / (2f - maxVal - minVal)
-            }
-        hueVal =
-            when (maxVal) {
-                redVal -> (greenVal - blueVal) / delta + (if (greenVal < blueVal) 6f else 0f)
-                greenVal -> (blueVal - redVal) / delta + 2f
-                else -> (redVal - greenVal) / delta + 4f
-            }
-        hueVal *= 60f
-    }
-
-    hslArray[0] = hueVal
-    hslArray[1] = saturationVal
-    hslArray[2] = lightnessVal
-}
-
-fun hslToColor(
-    hueVal: Float,
-    saturationVal: Float,
-    lightnessVal: Float,
-): Color {
-    val chroma = (1f - kotlin.math.abs(2f * lightnessVal - 1f)) * saturationVal
-    val xValue = chroma * (1f - kotlin.math.abs((hueVal / 60f) % 2f - 1f))
-    val matchValue = lightnessVal - chroma / 2f
-
-    val (redValue, greenValue, blueValue) =
-        when {
-            hueVal < 60f -> Triple(chroma, xValue, 0f)
-            hueVal < 120f -> Triple(xValue, chroma, 0f)
-            hueVal < 180f -> Triple(0f, chroma, xValue)
-            hueVal < 240f -> Triple(0f, xValue, chroma)
-            hueVal < 300f -> Triple(xValue, 0f, chroma)
-            else -> Triple(chroma, 0f, xValue)
-        }
-
-    return Color(
-        red = redValue + matchValue,
-        green = greenValue + matchValue,
-        blue = blueValue + matchValue,
-        alpha = 1f,
-    )
-}
-
 fun generateTripletForSeed(primaryColor: Color): CuratedColorTriplet {
-    val hslArray = FloatArray(3)
-    colorToHsl(primaryColor, hslArray)
-    val hueVal = hslArray[0]
-    val saturationVal = hslArray[1]
-    val lightnessVal = hslArray[2]
+    val hct = primaryColor.toHct()
+    val hue = hct.hue
+    val chroma = hct.chroma
+    val tone = hct.tone
 
-    // Secondary: shift hue +20, soft but clear saturation (e.g. 70% of primary, min 35%), slightly adjusted lightness
-    val secHue = (hueVal + 20f) % 360f
-    val secSaturation = (saturationVal * 0.70f).coerceIn(0.35f, 0.85f)
-    val finalSecSaturation = if (saturationVal < 0.30f) saturationVal else secSaturation
-    val secLightness =
-        if (lightnessVal < 0.5f) {
-            (lightnessVal + 0.04f).coerceIn(0f, 1f)
+    // Secondary: shift hue +20° in HCT, softer chroma (70%, floored when chromatic), gentle tone nudge.
+    val secHue = (hue + 20.0) % 360.0
+    val secChroma = if (chroma < 16.0) chroma else (chroma * 0.70).coerceIn(24.0, 72.0)
+    val secTone =
+        if (tone < 50.0) {
+            (tone + 4.0).coerceIn(0.0, 100.0)
         } else {
-            (lightnessVal - 0.04f).coerceIn(0f, 1f)
+            (tone - 4.0).coerceIn(0.0, 100.0)
         }
-    val secondaryColor = hslToColor(secHue, finalSecSaturation, secLightness)
+    val secondaryColor = Hct.from(secHue, secChroma, secTone).toColor()
 
-    // Tertiary: shift hue -40, vibrant saturation (e.g. 85% of primary, min 40%), slightly adjusted lightness
-    val terHue = (hueVal - 40f + 360f) % 360f
-    val terSaturation = (saturationVal * 0.85f).coerceIn(0.40f, 0.90f)
-    val finalTerSaturation = if (saturationVal < 0.35f) saturationVal else terSaturation
-    val terLightness =
-        if (lightnessVal < 0.5f) {
-            (lightnessVal + 0.08f).coerceIn(0f, 1f)
+    // Tertiary: shift hue -40° in HCT, lively chroma (85%, floored when chromatic), gentle tone nudge.
+    val terHue = (hue - 40.0 + 360.0) % 360.0
+    val terChroma = if (chroma < 20.0) chroma else (chroma * 0.85).coerceIn(30.0, 84.0)
+    val terTone =
+        if (tone < 50.0) {
+            (tone + 8.0).coerceIn(0.0, 100.0)
         } else {
-            (lightnessVal - 0.08f).coerceIn(0f, 1f)
+            (tone - 8.0).coerceIn(0.0, 100.0)
         }
-    val tertiaryColor = hslToColor(terHue, finalTerSaturation, terLightness)
+    val tertiaryColor = Hct.from(terHue, terChroma, terTone).toColor()
 
     return CuratedColorTriplet(primaryColor, secondaryColor, tertiaryColor)
 }

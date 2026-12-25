@@ -73,7 +73,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -100,7 +99,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.ColorUtils
+import com.materialkolor.ktx.isLight
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppPreferences
@@ -1788,7 +1787,7 @@ private fun AccentChip(
 }
 
 private fun contrastingTextColor(background: Color): Color =
-    if (ColorUtils.calculateLuminance(background.toArgb()) > 0.5) {
+    if (background.isLight()) {
         Color.Black.copy(alpha = 0.82f)
     } else {
         Color.White.copy(alpha = 0.9f)

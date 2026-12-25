@@ -136,6 +136,18 @@ fun DeliberateSwipeRevealCard(
                                             }
                                         }
                                     },
+                                    onDragCancel = {
+                                        scope.launch {
+                                            val start = offsetX
+                                            val anim = Animatable(start)
+                                            anim.animateTo(
+                                                targetValue = 0f,
+                                                animationSpec = settleAnimationSpec,
+                                            ) {
+                                                offsetX = value
+                                            }
+                                        }
+                                    },
                                 )
                             },
                     ) {
