@@ -21,10 +21,12 @@ internal fun AlertBarSurface(
     val barShape = MaterialTheme.shapes.full
     val liquidGlass = LocalLiquidGlass.current
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val contentColor = MaterialTheme.colorScheme.onSurface
     Surface(
         modifier = modifier.graphicsLayer { alpha = shadowAlpha },
         shape = barShape,
         color = Color.Transparent,
+        contentColor = contentColor,
         tonalElevation = 0.dp,
         shadowElevation = if (liquidGlass) 0.dp else 3.dp,
     ) {
@@ -39,6 +41,7 @@ internal fun AlertBarSurface(
             Surface(
                 shape = barShape,
                 color = if (liquidGlass) Color.Transparent else surfaceColor,
+                contentColor = contentColor,
                 tonalElevation = if (liquidGlass) 0.dp else 3.dp,
                 shadowElevation = 0.dp,
                 content = content,

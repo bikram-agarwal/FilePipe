@@ -284,7 +284,10 @@ fun SettingsTwoPaneRoute(
     }
 
     if (!showPaneSelectionState) {
-        Box(Modifier.fillMaxSize()) {
+        TwoPaneListPaneWithFab(
+            fabContent = paneFabContent,
+            constrainWidth = false,
+        ) {
             SettingsScreen(
                 contentPadding = contentPadding,
                 onOpenIntro = onOpenIntro,
@@ -297,17 +300,6 @@ fun SettingsTwoPaneRoute(
                 highlightSectionKey = highlightSectionKey,
                 onHighlightHandled = onHighlightHandled,
             )
-            if (paneFabContent != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
-                ) {
-                    paneFabContent()
-                }
-            }
         }
         return
     }
@@ -387,6 +379,7 @@ fun SettingsTwoPaneRoute(
 @Composable
 internal fun TwoPaneListPaneWithFab(
     fabContent: (@Composable () -> Unit)?,
+    constrainWidth: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     BoxWithConstraints(
@@ -394,7 +387,7 @@ internal fun TwoPaneListPaneWithFab(
         contentAlignment = Alignment.TopCenter,
     ) {
         val centeredContentModifier =
-            if (maxWidth > 720.dp) {
+            if (constrainWidth && maxWidth > 720.dp) {
                 Modifier
                     .width(720.dp)
                     .fillMaxHeight()

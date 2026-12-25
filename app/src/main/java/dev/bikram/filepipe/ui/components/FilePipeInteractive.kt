@@ -881,7 +881,11 @@ fun FilePipeDropdownMenuGroup(
         contentPadding = contentPadding,
         interactionSource = interactionSource,
     ) {
-        CompositionLocalProvider(LocalDropdownMenuGroupShapes provides shapes) {
+        CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides
+                androidx.compose.material3.contentColorFor(containerColor),
+            LocalDropdownMenuGroupShapes provides shapes,
+        ) {
             content()
         }
     }

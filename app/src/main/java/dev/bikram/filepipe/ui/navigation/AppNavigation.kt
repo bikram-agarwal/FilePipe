@@ -3,6 +3,7 @@ package dev.bikram.filepipe.ui.navigation
 import android.app.Activity
 import android.os.Build
 import android.text.format.Formatter
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
@@ -19,10 +20,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,8 +76,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
@@ -125,6 +127,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -168,6 +171,8 @@ import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFloatingActionButton
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
 import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
+import dev.bikram.filepipe.ui.components.SelectionActionItem
+import dev.bikram.filepipe.ui.components.SelectionChromeState
 import dev.bikram.filepipe.ui.components.ThemeColoredEmptyHistoryIllustration
 import dev.bikram.filepipe.ui.components.ThemeColoredEmptyTrashIllustration
 import dev.bikram.filepipe.ui.components.UpdateChromeState
@@ -207,6 +212,7 @@ import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
 import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.MorphPolygonShape
 import dev.bikram.filepipe.ui.theme.ProgressiveBlurStyle
+import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.update.PlayInAppUpdateBannerUiState
 import kotlinx.coroutines.launch
@@ -344,6 +350,7 @@ fun AppNavigation(
     val updatePromoDismissed by updateVm.updatePromoBannerDismissedThisSession.collectAsStateWithLifecycle()
     var settingsHighlightSection by remember { mutableStateOf<String?>(null) }
     var openNewRuleInPane by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var rulesSelectionChrome by remember { mutableStateOf<SelectionChromeState?>(null) }
     var alertBarsExpanded by rememberSaveable { mutableStateOf(false) }
     var lastPresentedAlertKey by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -941,6 +948,9 @@ fun AppNavigation(
                                         onNavigateToRuleHistory = { ruleId ->
                                             navController.navigate(Screen.HistoryForRule.createRoute(ruleId))
                                         },
+                                        onSelectionChromeStateChange = { selectionState ->
+                                            rulesSelectionChrome = selectionState
+                                        },
                                     )
                                 }
                             }
@@ -1321,6 +1331,12 @@ fun AppNavigation(
                 }
 
                 if (showFloatingBottomBar) {
+                    val activeSelectionChrome =
+                        if (currentTab == Screen.Rules) {
+                            rulesSelectionChrome?.takeIf { it.barActions.isNotEmpty() }
+                        } else {
+                            null
+                        }
                     // Same render path as Remember's chrome strip: the strip renders in a
                     // shared-transition overlay so the alert menu's unfurled bar can draw
                     // past the menu wrapper's bounds (the window-centered bar extends left
@@ -1334,6 +1350,7 @@ fun AppNavigation(
                                 FloatingNavBar(
                                     items = bottomNavItems,
                                     currentDestination = currentDestination,
+                                    selectionChromeState = activeSelectionChrome,
                                     // Pops to Screen.Rules rather than to graph.findStartDestination().
                                     // Rules is always the root of the back stack once tabs are
                                     // reachable - every onboarding exit re-roots onto it - but the
@@ -1352,7 +1369,7 @@ fun AppNavigation(
                                         }
                                     },
                                     leadingFab =
-                                        if (alertSummary.count == 0) {
+                                        if (activeSelectionChrome != null || alertSummary.count == 0) {
                                             null
                                         } else {
                                             {
@@ -1533,22 +1550,8 @@ private fun RulesTwoPaneRoute(
                 onRegisterOpenNewRuleInPane(null)
             }
         }
-        Box(Modifier.fillMaxSize()) {
-            RulesScreen(
-                contentPadding = contentPadding,
-                onEditRule = onOpenRuleDetail,
-                onNavigateToHistoryDetail = onNavigateToHistoryDetail,
-                onNavigateToHistoryList = onNavigateToHistoryList,
-                onNavigateToRuleHistory = onNavigateToRuleHistory,
-                viewModel = viewModel,
-            )
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
-            ) {
+        TwoPaneListPaneWithFab(
+            fabContent = {
                 SimpleNavFab(
                     icon = { tint ->
                         FilePipeMaterialRoundedSymbol(
@@ -1561,7 +1564,17 @@ private fun RulesTwoPaneRoute(
                     enabled = true,
                     onClick = onOpenNewRule,
                 )
-            }
+            },
+            constrainWidth = false,
+        ) {
+            RulesScreen(
+                contentPadding = contentPadding,
+                onEditRule = onOpenRuleDetail,
+                onNavigateToHistoryDetail = onNavigateToHistoryDetail,
+                onNavigateToHistoryList = onNavigateToHistoryList,
+                onNavigateToRuleHistory = onNavigateToRuleHistory,
+                viewModel = viewModel,
+            )
         }
         return
     }
@@ -1707,18 +1720,32 @@ private fun RulesTwoPaneRoute(
                 AnimatedPane {
                     TwoPaneListPaneWithFab(
                         fabContent = {
-                            SimpleNavFab(
-                                icon = { tint ->
-                                    FilePipeMaterialRoundedSymbol(
-                                        name = "add",
-                                        contentDescription = null,
-                                        tint = tint,
-                                    )
-                                },
-                                description = stringResource(R.string.rules_add_rule),
-                                enabled = true,
-                                onClick = openNewRuleInPane,
-                            )
+                            AnimatedVisibility(
+                                visible = uiState.selectedRuleIds.isEmpty(),
+                                enter =
+                                    scaleIn(
+                                        initialScale = 0.8f,
+                                        animationSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                    ) + fadeIn(reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultEffectsSpec())),
+                                exit =
+                                    scaleOut(
+                                        targetScale = 0.8f,
+                                        animationSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.fastSpatialSpec()),
+                                    ) + fadeOut(reducedMotionAwareSpec(MaterialTheme.motionScheme.fastEffectsSpec())),
+                            ) {
+                                SimpleNavFab(
+                                    icon = { tint ->
+                                        FilePipeMaterialRoundedSymbol(
+                                            name = "add",
+                                            contentDescription = null,
+                                            tint = tint,
+                                        )
+                                    },
+                                    description = stringResource(R.string.rules_add_rule),
+                                    enabled = true,
+                                    onClick = openNewRuleInPane,
+                                )
+                            }
                         },
                     ) {
                         RulesScreen(
@@ -2090,24 +2117,16 @@ private fun HistoryTwoPaneRoute(
     val isMultiPane = navigator.scaffoldDirective.maxHorizontalPartitions > 1
 
     if (!isMultiPane) {
-        Box(Modifier.fillMaxSize()) {
+        TwoPaneListPaneWithFab(
+            fabContent = paneFabContent,
+            constrainWidth = false,
+        ) {
             HistoryScreen(
                 contentPadding = contentPadding,
                 onHistoryClick = onOpenHistoryDetail,
                 onNavigateBack = onNavigateBack,
                 viewModel = viewModel,
             )
-            if (paneFabContent != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
-                ) {
-                    paneFabContent()
-                }
-            }
         }
         return
     }
@@ -2444,34 +2463,187 @@ private fun FloatingNavBar(
     fabContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     leadingFab: (@Composable () -> Unit)? = null,
+    selectionChromeState: SelectionChromeState? = null,
 ) {
     val isSmallLandscape = isSmallLandscape()
+    val activeSelectionChrome = selectionChromeState?.takeIf { it.barActions.isNotEmpty() }
+    val inSelectionChromeMode = activeSelectionChrome != null
+    val chromeHorizontalPadding = if (inSelectionChromeMode) 16.dp else 24.dp
+    val motionScheme = MaterialTheme.motionScheme
+    val barFadeInSpec = reducedMotionAwareSpec(motionScheme.defaultEffectsSpec<Float>())
+    val barScaleInSpec = reducedMotionAwareSpec(motionScheme.defaultSpatialSpec<Float>())
+    val barFadeOutSpec = reducedMotionAwareSpec(motionScheme.fastEffectsSpec<Float>())
+    val barScaleOutSpec = reducedMotionAwareSpec(motionScheme.fastSpatialSpec<Float>())
+    var lastSelectionBarActions by remember { mutableStateOf(emptyList<SelectionActionItem>()) }
+    if (activeSelectionChrome != null) {
+        lastSelectionBarActions = activeSelectionChrome.barActions
+    }
     // Single-pane chrome keeps full-size controls even on a short landscape window: it is
     // one row of buttons over the content, so it can afford the height, and shrinking them
     // made the same FABs a different size per orientation.
     CompositionLocalProvider(LocalAllowCompactControls provides false) {
         CenteredPillWithSideFab(
             pill = {
-                FilePipeFloatingNavPill(
-                    items = items,
-                    currentDestination = currentDestination,
-                    onItemClick = onItemClick,
-                )
+                AnimatedContent(
+                    targetState = inSelectionChromeMode,
+                    transitionSpec = {
+                        (
+                            fadeIn(barFadeInSpec) +
+                                scaleIn(
+                                    initialScale = 0.94f,
+                                    animationSpec = barScaleInSpec,
+                                )
+                        ) togetherWith (
+                            fadeOut(barFadeOutSpec) +
+                                scaleOut(
+                                    targetScale = 0.94f,
+                                    animationSpec = barScaleOutSpec,
+                                )
+                        )
+                    },
+                    label = "filepipe_bottom_bar_selection_swap",
+                ) { showingSelectionBar ->
+                    if (showingSelectionBar) {
+                        FilePipeBulkActionBar(
+                            actions = activeSelectionChrome?.barActions ?: lastSelectionBarActions,
+                            onActionClick = { action ->
+                                if (activeSelectionChrome != null) {
+                                    action.onClick()
+                                }
+                            },
+                        )
+                    } else {
+                        FilePipeFloatingNavPill(
+                            items = items,
+                            currentDestination = currentDestination,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
             },
             leadingFab = leadingFab,
-            fab = fabContent,
+            fab = if (inSelectionChromeMode) null else fabContent,
             fabGap = 12.dp,
             fabCoreSize = 56.dp,
+            centerCombinedRow = inSelectionChromeMode,
             modifier =
                 modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(
                         bottom = if (isSmallLandscape) 6.dp else 12.dp,
-                        start = 24.dp,
-                        end = 24.dp,
+                        start = chromeHorizontalPadding,
+                        end = chromeHorizontalPadding,
                     ),
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FilePipeBulkActionBar(
+    actions: List<SelectionActionItem>,
+    onActionClick: (SelectionActionItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val liquidGlass = LocalLiquidGlass.current
+    val barShape = FloatingToolbarDefaults.ContainerShape
+    val maxWidth = if (actions.size >= 4) 292.dp else 248.dp
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val barModifier =
+        modifier
+            .fillMaxWidth()
+            .widthIn(max = maxWidth)
+            .height(64.dp)
+
+    val iconSlotHeight = actions.maxOfOrNull { it.iconSize } ?: 22.dp
+    val rowContent: @Composable () -> Unit = {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.forEach { action ->
+                val label = stringResource(action.labelRes)
+                val description = stringResource(action.contentDescriptionRes)
+                val baseContentColor =
+                    if (action.destructive) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                val itemContentColor =
+                    if (action.enabled) {
+                        baseContentColor
+                    } else {
+                        baseContentColor.copy(alpha = 0.38f)
+                    }
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .clickable(
+                                enabled = action.enabled,
+                                onClickLabel = description,
+                                role = Role.Button,
+                                onClick = { onActionClick(action) },
+                            ).semantics { contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        modifier = Modifier.height(iconSlotHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FilePipeMaterialRoundedSymbol(
+                            name = action.symbolName,
+                            size = action.iconSize,
+                            tint = itemContentColor,
+                            weight = FontWeight.Medium,
+                        )
+                    }
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = itemContentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+            }
+        }
+    }
+
+    if (liquidGlass) {
+        LiquidGlassBackdropHost(
+            shape = barShape,
+            modifier = barModifier,
+            tintColor = defaultLiquidGlassTint(surfaceColor),
+            blurRadius = 6.dp,
+            refractionHeight = 14.dp,
+            refractionAmount = 28.dp,
+        ) {
+            rowContent()
+        }
+    } else {
+        Surface(
+            modifier = barModifier,
+            shape = barShape,
+            color = surfaceColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 3.dp,
+            shadowElevation = 4.dp,
+        ) {
+            rowContent()
+        }
     }
 }
 
@@ -2575,17 +2747,20 @@ private fun FilePipeFloatingNavPill(
 @Composable
 private fun CenteredPillWithSideFab(
     pill: @Composable () -> Unit,
-    fab: @Composable () -> Unit,
-    fabGap: androidx.compose.ui.unit.Dp,
+    fab: (@Composable () -> Unit)?,
+    fabGap: Dp,
     // Must be the real rendered FAB diameter: a core that disagrees with the buttons is what used to
     // push each tab's FABs to a slightly different spot. Callers that let their FABs shrink on short
     // landscape windows have to pass the shrunken size here too.
-    fabCoreSize: androidx.compose.ui.unit.Dp,
+    fabCoreSize: Dp,
     modifier: Modifier = Modifier,
     leadingFab: (@Composable () -> Unit)? = null,
     // Padding the trailing FAB's own wrapper leaves between its visible button and its placeable's
     // right/bottom edges. Cancelling it is what lets a wrapped FAB and a bare one land identically.
-    fabWrapperInset: androidx.compose.ui.unit.Dp = 0.dp,
+    fabWrapperInset: Dp = 0.dp,
+    // When true (multi-select mode), centers the combined [pill (+ gap + fab)] row without
+    // reserving an empty leading slot, letting a 4-item bar claim full width on narrow phones.
+    centerCombinedRow: Boolean = false,
 ) {
     // Side FABs are measured at their natural width and with infinite height so hosted
     // menus can unfurl above the strip. The strip reports only the scaled FAB core
@@ -2594,7 +2769,9 @@ private fun CenteredPillWithSideFab(
         modifier = modifier,
         content = {
             Box { pill() }
-            Box { fab() }
+            if (fab != null) {
+                Box { fab() }
+            }
             if (leadingFab != null) {
                 Box { leadingFab() }
             }
@@ -2606,30 +2783,50 @@ private fun CenteredPillWithSideFab(
                 minHeight = 0,
                 maxWidth = androidx.compose.ui.unit.Constraints.Infinity,
             )
-        val pillPlaceable = measurables[0].measure(loose)
-        val fabPlaceable =
-            measurables[1].measure(
-                loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity),
-            )
-        val leadingFabPlaceable =
-            measurables
-                .getOrNull(2)
-                ?.measure(loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
         val gapPx = fabGap.roundToPx()
         val fabCorePx = fabCoreSize.roundToPx()
         val fabWrapperInsetPx = fabWrapperInset.roundToPx()
+        val hasFab = fab != null
+        val fabMeasurable = if (hasFab) measurables[1] else null
+        val leadingFabMeasurable =
+            when {
+                leadingFab == null -> null
+                hasFab -> measurables.getOrNull(2)
+                else -> measurables.getOrNull(1)
+            }
+        val pillConstraints =
+            if (centerCombinedRow && constraints.hasBoundedWidth) {
+                val reservedForFabPx = if (hasFab) gapPx + fabCorePx else 0
+                loose.copy(maxWidth = (constraints.maxWidth - reservedForFabPx).coerceAtLeast(0))
+            } else {
+                loose
+            }
+        val pillPlaceable = measurables[0].measure(pillConstraints)
+        val fabPlaceable =
+            fabMeasurable?.measure(
+                loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity),
+            )
+        val leadingFabPlaceable =
+            leadingFabMeasurable?.measure(
+                loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity),
+            )
 
         val width =
             if (constraints.hasBoundedWidth) {
                 constraints.maxWidth
             } else {
-                pillPlaceable.width + gapPx + fabPlaceable.width
+                pillPlaceable.width + (if (hasFab) gapPx + (fabPlaceable?.width ?: 0) else 0)
             }
-        // Identical slot on both sides keeps the pill centred and the two FABs equidistant from it.
-        // Deliberately ignores the measured FAB widths: an expanded FAB menu is far wider than its
-        // button and must not feed back into the scale or shift the pill.
+        // In nav mode, an identical slot on both sides keeps the pill centred and the two FABs
+        // equidistant from it. In selection mode (centerCombinedRow = true), the pill and optional
+        // trailing FAB are centred together so a 4-item bar fits cleanly at full scale on 360dp phones.
         val sideRoomPx = gapPx + fabCorePx
-        val rowNaturalWidth = pillPlaceable.width + sideRoomPx * 2
+        val rowNaturalWidth =
+            if (centerCombinedRow) {
+                pillPlaceable.width + (if (hasFab) sideRoomPx else 0)
+            } else {
+                pillPlaceable.width + sideRoomPx * 2
+            }
         val chromeScale =
             if (rowNaturalWidth > width && rowNaturalWidth > 0) {
                 width.toFloat() / rowNaturalWidth.toFloat()
@@ -2638,15 +2835,19 @@ private fun CenteredPillWithSideFab(
             }
         val scaledPillWidth = (pillPlaceable.width * chromeScale).roundToInt()
         val scaledPillHeight = (pillPlaceable.height * chromeScale).roundToInt()
-        val scaledFabWidth = (fabPlaceable.width * chromeScale).roundToInt()
-        val scaledFabHeight = (fabPlaceable.height * chromeScale).roundToInt()
         val scaledFabCore = (fabCorePx * chromeScale).roundToInt()
         val scaledGap = (gapPx * chromeScale).roundToInt()
         val scaledFabWrapperInset = (fabWrapperInsetPx * chromeScale).roundToInt()
-        val stripHeight = maxOf(scaledPillHeight, scaledFabCore)
+        val stripHeight = maxOf(scaledPillHeight, if (hasFab) scaledFabCore else 0)
 
         layout(width, stripHeight) {
-            val pillX = (width - scaledPillWidth) / 2
+            val pillX =
+                if (centerCombinedRow) {
+                    val combinedWidth = scaledPillWidth + (if (hasFab) scaledGap + scaledFabCore else 0)
+                    ((width - combinedWidth) / 2).coerceAtLeast(0)
+                } else {
+                    (width - scaledPillWidth) / 2
+                }
             val pillY = (stripHeight - scaledPillHeight) / 2
             pillPlaceable.placeWithLayer(pillX, pillY) {
                 scaleX = chromeScale
@@ -2654,17 +2855,21 @@ private fun CenteredPillWithSideFab(
                 transformOrigin = TransformOrigin(0f, 0f)
             }
 
-            // Anchored by the visible button's bottom-right corner, so the button lands on the pill's
-            // centre line scaledGap away, and an expanded menu grows up and to the left from there.
-            // fabWrapperInset backs the placeable off by whatever padding sits outside the button.
-            val fabCoreRight = (pillX + scaledPillWidth + scaledGap + scaledFabCore).coerceAtMost(width)
-            val fabCoreBottom = (stripHeight + scaledFabCore) / 2
-            val fabX = (fabCoreRight - scaledFabWidth + scaledFabWrapperInset).coerceAtLeast(0)
-            val fabY = fabCoreBottom + scaledFabWrapperInset - scaledFabHeight
-            fabPlaceable.placeWithLayer(fabX, fabY) {
-                scaleX = chromeScale
-                scaleY = chromeScale
-                transformOrigin = TransformOrigin(0f, 0f)
+            fabPlaceable?.let { trailingPlaceable ->
+                val scaledFabWidth = (trailingPlaceable.width * chromeScale).roundToInt()
+                val scaledFabHeight = (trailingPlaceable.height * chromeScale).roundToInt()
+                // Anchored by the visible button's bottom-right corner, so the button lands on the pill's
+                // centre line scaledGap away, and an expanded menu grows up and to the left from there.
+                // fabWrapperInset backs the placeable off by whatever padding sits outside the button.
+                val fabCoreRight = (pillX + scaledPillWidth + scaledGap + scaledFabCore).coerceAtMost(width)
+                val fabCoreBottom = (stripHeight + scaledFabCore) / 2
+                val fabX = (fabCoreRight - scaledFabWidth + scaledFabWrapperInset).coerceAtLeast(0)
+                val fabY = fabCoreBottom + scaledFabWrapperInset - scaledFabHeight
+                trailingPlaceable.placeWithLayer(fabX, fabY) {
+                    scaleX = chromeScale
+                    scaleY = chromeScale
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
             }
 
             leadingFabPlaceable?.let { leadingPlaceable ->

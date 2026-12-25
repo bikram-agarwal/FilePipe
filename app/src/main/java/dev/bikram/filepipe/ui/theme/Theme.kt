@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -555,6 +556,7 @@ fun FilePipeTheme(
             typography = typography,
         ) {
             CompositionLocalProvider(
+                LocalContentColor provides colorScheme.onBackground,
                 LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
             ) {
                 Box(
@@ -588,7 +590,7 @@ fun FilePipeTheme(
 }
 
 @Composable
-private fun GradientBackground(
+internal fun GradientBackground(
     colors: GradientBackgroundColors,
     useGradient: Boolean,
 ) {
