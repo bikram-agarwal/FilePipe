@@ -73,6 +73,7 @@ import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.isSmallLandscape
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.screens.devoptions.DevOptionsScreen
+import dev.bikram.filepipe.ui.screens.help.FaqScreen
 import dev.bikram.filepipe.ui.screens.settings.FilePipeUpdateViewModel
 import dev.bikram.filepipe.ui.screens.settings.SettingsScreen
 import dev.bikram.filepipe.ui.screens.settings.SettingsSectionKey
@@ -328,31 +329,54 @@ fun SettingsTwoPaneRoute(
             },
             detailPane = {
                 AnimatedPane {
-                    if (selectedSectionKey == SettingsSectionKey.DeveloperOptions) {
-                        DevOptionsScreen(
-                            contentPadding = detailPaneContentPadding,
-                            onNavigateBack = { showSettingsSection(SettingsSectionKey.About) },
-                            updateVm = updateVm,
-                            showNavigateBack = showDetailNavigateBack,
-                            suppressBlur = true,
-                        )
-                    } else {
-                        SettingsScreen(
-                            contentPadding = detailPaneContentPadding,
-                            onOpenIntro = onOpenIntro,
-                            onOpenFaqStorageSection = onOpenFaqStorageSection,
-                            onOpenHelp = onOpenHelp,
-                            onOpenDevOptions = { showSettingsSection(SettingsSectionKey.DeveloperOptions) },
-                            viewModel = viewModel,
-                            updateVm = updateVm,
-                            onUpdateCheckStarted = onUpdateCheckStarted,
-                            highlightSectionKey = highlightSectionKey,
-                            onHighlightHandled = onHighlightHandled,
-                            selectedSectionKey = selectedSectionKey,
-                            showTopBar = false,
-                            showSectionHeaders = false,
-                            suppressBlur = true,
-                        )
+                    when (selectedSectionKey) {
+                        SettingsSectionKey.Help -> {
+                            FaqScreen(
+                                initialFocusSectionId = "",
+                                onNavigateBack = { showSettingsSection(SettingsSectionKey.About) },
+                                onOpenFolderAccessInSettings = {
+                                    showSettingsSection(SettingsSectionKey.FolderAccess)
+                                },
+                                onOpenSettingsNotifications = {
+                                    showSettingsSection(SettingsSectionKey.Schedule)
+                                },
+                                onOpenAppNotificationSettings = {
+                                    viewModel.openAppNotificationSettings()
+                                },
+                                showNavigateBack = showDetailNavigateBack,
+                                suppressBlur = true,
+                                drawOwnBackground = false,
+                            )
+                        }
+
+                        SettingsSectionKey.DeveloperOptions -> {
+                            DevOptionsScreen(
+                                contentPadding = detailPaneContentPadding,
+                                onNavigateBack = { showSettingsSection(SettingsSectionKey.About) },
+                                updateVm = updateVm,
+                                showNavigateBack = showDetailNavigateBack,
+                                suppressBlur = true,
+                            )
+                        }
+
+                        else -> {
+                            SettingsScreen(
+                                contentPadding = detailPaneContentPadding,
+                                onOpenIntro = onOpenIntro,
+                                onOpenFaqStorageSection = onOpenFaqStorageSection,
+                                onOpenHelp = { showSettingsSection(SettingsSectionKey.Help) },
+                                onOpenDevOptions = { showSettingsSection(SettingsSectionKey.DeveloperOptions) },
+                                viewModel = viewModel,
+                                updateVm = updateVm,
+                                onUpdateCheckStarted = onUpdateCheckStarted,
+                                highlightSectionKey = highlightSectionKey,
+                                onHighlightHandled = onHighlightHandled,
+                                selectedSectionKey = selectedSectionKey,
+                                showTopBar = false,
+                                showSectionHeaders = false,
+                                suppressBlur = true,
+                            )
+                        }
                     }
                 }
             },

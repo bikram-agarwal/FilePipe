@@ -1,65 +1,60 @@
 package dev.bikram.filepipe.ui.navigation
 
-sealed class Screen(
-    val route: String,
-) {
-    data object Rules : Screen("rules")
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
 
-    data object History : Screen("history")
+@Serializable
+sealed interface Screen : NavKey {
+    @Serializable
+    data object Rules : Screen
 
-    data object Settings : Screen("settings")
+    @Serializable
+    data object History : Screen
 
-    data object DevOptions : Screen("dev_options")
+    @Serializable
+    data object Settings : Screen
 
-    data object Faq : Screen("faq?focusSection={focusSection}") {
-        const val ARG_FOCUS_SECTION = "focusSection"
-        const val FOCUS_STORAGE_ACCESS = "storage"
-        const val FOCUS_REGEX = "regex"
-        const val FOCUS_PATTERNS = "patterns"
+    @Serializable
+    data object DevOptions : Screen
 
-        /** Use for [composable] route registration and [NavController.navigate]. */
-        fun createRoute(focusSection: String = ""): String = "faq?focusSection=$focusSection"
-    }
-
-    data object RuleDetail : Screen(
-        "rule_detail/{ruleId}?templateIndex={templateIndex}&skipTemplatePicker={skipTemplatePicker}",
-    ) {
-        fun createRoute(
-            ruleId: Long = NEW_RULE_ID,
-            templateIndex: Int = -1,
-            skipTemplatePicker: Boolean = false,
-        ): String {
-            val queryParts = mutableListOf<String>()
-            if (templateIndex >= 0) queryParts += "templateIndex=$templateIndex"
-            if (skipTemplatePicker) queryParts += "skipTemplatePicker=true"
-            return if (queryParts.isEmpty()) {
-                "rule_detail/$ruleId"
-            } else {
-                "rule_detail/$ruleId?${queryParts.joinToString("&")}"
-            }
+    @Serializable
+    data class Faq(
+        val focusSection: String = "",
+    ) : Screen {
+        companion object {
+            const val FOCUS_STORAGE_ACCESS = "storage"
+            const val FOCUS_REGEX = "regex"
+            const val FOCUS_PATTERNS = "patterns"
         }
-
-        const val ARG_RULE_ID = "ruleId"
-        const val ARG_TEMPLATE_INDEX = "templateIndex"
-        const val ARG_SKIP_TEMPLATE_PICKER = "skipTemplatePicker"
-        const val NEW_RULE_ID = -1L
     }
 
-    data object HistoryDetail : Screen("history_detail/{historyId}") {
-        fun createRoute(historyId: Long) = "history_detail/$historyId"
-
-        const val ARG_HISTORY_ID = "historyId"
+    @Serializable
+    data class RuleDetail(
+        val ruleId: Long = NEW_RULE_ID,
+        val templateIndex: Int = -1,
+        val skipTemplatePicker: Boolean = false,
+    ) : Screen {
+        companion object {
+            const val NEW_RULE_ID = -1L
+        }
     }
 
-    data object HistoryForRule : Screen("history_for_rule/{ruleId}") {
-        fun createRoute(ruleId: Long) = "history_for_rule/$ruleId"
+    @Serializable
+    data class HistoryDetail(
+        val historyId: Long,
+    ) : Screen
 
-        const val ARG_RULE_ID = "ruleId"
-    }
+    @Serializable
+    data class HistoryForRule(
+        val ruleId: Long,
+    ) : Screen
 
-    data object OnboardingTitle : Screen("onboarding_title")
+    @Serializable
+    data object OnboardingTitle : Screen
 
-    data object OnboardingPermissions : Screen("onboarding_permissions")
+    @Serializable
+    data object OnboardingPermissions : Screen
 
-    data object OnboardingRuleWizard : Screen("onboarding_rule_wizard")
+    @Serializable
+    data object OnboardingRuleWizard : Screen
 }

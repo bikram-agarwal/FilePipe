@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -103,11 +104,10 @@ fun AppBottomSheet(
                 windowBackdrop = windowBackdrop,
                 repositionTrigger = {
                     try {
-                        sheetState.requireOffset()
+                        val _ = sheetState.requireOffset()
                     } catch (_: IllegalStateException) {
                         // Sheet offset is not initialized until first layout pass.
                     }
-                    Unit
                 },
             )
         } else {
@@ -128,12 +128,18 @@ fun AppBottomSheet(
             } else {
                 { BottomSheetDefaults.modalWindowInsets }
             },
+        properties =
+            ModalBottomSheetProperties(
+                shouldDismissOnBackPress = sheetGesturesEnabled,
+                shouldDismissOnClickOutside = sheetGesturesEnabled,
+            ),
     ) {
         if (liquidGlass && !useRealLiquidGlass) {
             ApplyDialogWindowLiquidGlassBlur()
         }
+        // Let ModalBottomSheet own Back handling so M3E predictive back, confirmValueChange
+        // (unsaved-changes guards), and the animated slide-down hide() all run before onDismiss.
         CompositionLocalProvider(LocalDensity provides cappedDensity) {
-            FilePipePredictiveBackHandler(onBack = dismissSheet)
             // When the keyboard is up in landscape there is almost no room above it; hide the
             // title bar entirely so the field being edited gets that space (the title is least
             // useful precisely when the user is typing into a field).

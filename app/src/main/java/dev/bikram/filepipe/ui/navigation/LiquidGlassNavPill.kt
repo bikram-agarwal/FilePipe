@@ -57,8 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hierarchy
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.feedback.LocalHapticEnabled
 import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
@@ -89,7 +87,7 @@ private const val LIQUID_NAV_OVERSCROLL_FRACTION = 0.12f
 @Composable
 internal fun FilePipeLiquidGlassNavPill(
     items: List<BottomNavItem>,
-    currentDestination: NavDestination?,
+    currentScreen: Screen?,
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -97,9 +95,8 @@ internal fun FilePipeLiquidGlassNavPill(
     if (tabCount == 0) return
     val currentTabIndex =
         items
-            .indexOfFirst { item ->
-                currentDestination?.hierarchy?.any { destination -> destination.route == item.screen.route } == true
-            }.coerceAtLeast(0)
+            .indexOfFirst { item -> currentScreen == item.screen }
+            .coerceAtLeast(0)
     val maxIndex = (tabCount - 1).coerceAtLeast(0).toFloat()
     val coroutineScope = rememberCoroutineScope()
     val view = LocalView.current

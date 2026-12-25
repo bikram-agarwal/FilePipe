@@ -626,13 +626,20 @@ private fun isScheduleInvalid(schedule: RuleSchedule?): Boolean {
 )
 @Composable
 fun RuleDetailScreen(
+    ruleId: Long = Screen.RuleDetail.NEW_RULE_ID,
+    templateIndex: Int = -1,
     onNavigateBack: () -> Unit,
     onOpenFaq: (String) -> Unit = {},
     onSavedRule: ((Long) -> Unit)? = null,
     showNavigateBack: Boolean = true,
     allowInitialRuleNameFocus: Boolean = true,
     isReadOnly: Boolean = false,
-    viewModel: RuleDetailViewModel = hiltViewModel(),
+    viewModel: RuleDetailViewModel =
+        hiltViewModel(
+            creationCallback = { factory: RuleDetailViewModel.Factory ->
+                factory.create(ruleId = ruleId, templateIndex = templateIndex)
+            },
+        ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val isReadOnly = isReadOnly || state.isTrashed

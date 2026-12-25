@@ -23,6 +23,33 @@ plugins {
     alias(libs.plugins.version.catalog.update)
 }
 
+val toolVersionTracking =
+    configurations.create("toolVersionTracking") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+        attributes {
+            attribute(
+                org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE,
+                objects.named(org.gradle.api.attributes.Usage.JAVA_API),
+            )
+            attribute(
+                org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE,
+                objects.named(org.gradle.api.attributes.Category.LIBRARY),
+            )
+            attribute(
+                org.gradle.api.attributes.Bundling.BUNDLING_ATTRIBUTE,
+                objects.named(org.gradle.api.attributes.Bundling.EXTERNAL),
+            )
+        }
+    }
+
+dependencies {
+    // Track string-configured tool versions (like ktlint { version.set(...) }) in dependencyUpdates
+    // without adding them to any app compile/runtime classpath.
+    toolVersionTracking(libs.ktlint.cli)
+}
+
 tasks.named<com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask>("dependencyUpdates") {
     outputFormatter = "plain"
     checkForGradleUpdate = true
@@ -37,12 +64,14 @@ tasks.named<com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask>("
                 }
         !isToolRuntimeConfiguration
     }
+    val unstableVersionRegex =
+        Regex(
+            """(?:^|[.\-_])(?:alpha|beta|rc|cr|m[.\-_]?\d+|milestone|preview|dev|snapshot|eap)(?:[.\-_]|\d|$)""",
+            RegexOption.IGNORE_CASE,
+        )
     rejectVersionIf {
-        val candidateVersionText = candidate.version.lowercase()
-        val currentVersionText = currentVersion.lowercase()
-        val unstableQualifiers = listOf("alpha", "beta", "rc", "cr", "m", "preview", "dev")
-        val candidateIsUnstable = unstableQualifiers.any { qualifier -> candidateVersionText.contains(qualifier) }
-        val currentIsStable = unstableQualifiers.none { qualifier -> currentVersionText.contains(qualifier) }
+        val candidateIsUnstable = unstableVersionRegex.containsMatchIn(candidate.version)
+        val currentIsStable = !unstableVersionRegex.containsMatchIn(currentVersion)
 
         candidateIsUnstable && currentIsStable
     }
@@ -64,6 +93,5 @@ versionCatalogUpdate {
     keep {
         // Keep versions that are read directly from Gradle scripts instead of libraries/plugins.
         versions.add("java")
-        versions.add("ktlint")
     }
 }

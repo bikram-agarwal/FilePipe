@@ -120,13 +120,19 @@ private const val TRASH_RETENTION_MILLIS = 30L * 24L * 60L * 60L * 1000L
 @Composable
 fun HistoryScreen(
     contentPadding: PaddingValues = PaddingValues(),
+    filterRuleId: Long? = null,
     onHistoryClick: (Long) -> Unit,
     onNavigateBack: (() -> Unit)? = null,
     activeHistoryId: Long? = null,
     onActivateTrashedRuleInDetailPane: ((Long) -> Unit)? = null,
     listStartPadding: Dp = 16.dp,
     listEndPadding: Dp = 16.dp,
-    viewModel: HistoryViewModel = hiltViewModel(),
+    viewModel: HistoryViewModel =
+        hiltViewModel(
+            creationCallback = { factory: HistoryViewModel.Factory ->
+                factory.create(filterRuleId)
+            },
+        ),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val section by viewModel.section.collectAsStateWithLifecycle()

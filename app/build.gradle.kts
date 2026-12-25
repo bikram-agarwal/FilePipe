@@ -268,7 +268,7 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
-    implementation(libs.compose.material3.expressive)
+    implementation(libs.compose.material3)
     implementation(libs.compose.material3.adaptive)
     implementation(libs.compose.material3.adaptive.layout)
     implementation(libs.compose.material3.adaptive.navigation)
@@ -278,8 +278,10 @@ dependencies {
 
     // Activity + Navigation
     implementation(libs.activity.compose)
-    implementation(libs.nav.compose)
-    implementation(libs.hilt.nav.compose)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+    implementation(libs.lifecycle.viewmodel.navigation3)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
 
     // Lifecycle / ViewModel
     implementation(libs.lifecycle.viewmodel.compose)

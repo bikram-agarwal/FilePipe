@@ -2,9 +2,11 @@ package dev.bikram.filepipe.ui.screens.ruledetail
 
 import android.content.Context
 import android.os.Environment
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.bikram.filepipe.R
@@ -69,7 +71,6 @@ import kotlinx.coroutines.sync.Mutex
 import java.io.File
 import java.math.BigDecimal
 import java.math.RoundingMode
-import javax.inject.Inject
 
 /** The two Advanced filters pattern boxes. */
 enum class PatternBox {
@@ -308,11 +309,12 @@ internal fun validateAgeFilterValues(
     return null
 }
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = RuleDetailViewModel.Factory::class)
 class RuleDetailViewModel
-    @Inject
+    @AssistedInject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        @Assisted("ruleId") private val ruleId: Long,
+        @Assisted("templateIndex") private val templateIndex: Int,
         private val ruleRepository: RuleRepository,
         private val scheduleRulesUseCase: ScheduleRulesUseCase,
         private val validateRuleUseCase: ValidateRuleUseCase,
@@ -324,8 +326,14 @@ class RuleDetailViewModel
         @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
         @param:ApplicationContext private val appContext: Context,
     ) : ViewModel() {
-        private val ruleId: Long = savedStateHandle[Screen.RuleDetail.ARG_RULE_ID] ?: Screen.RuleDetail.NEW_RULE_ID
-        private val templateIndex: Int = savedStateHandle[Screen.RuleDetail.ARG_TEMPLATE_INDEX] ?: -1
+        @AssistedFactory
+        interface Factory {
+            fun create(
+                @Assisted("ruleId") ruleId: Long = Screen.RuleDetail.NEW_RULE_ID,
+                @Assisted("templateIndex") templateIndex: Int = -1,
+            ): RuleDetailViewModel
+        }
+
         val isNewRule = ruleId == Screen.RuleDetail.NEW_RULE_ID
 
         // The Rules list's group filter when this new rule was started; the rule joins that group on

@@ -136,9 +136,15 @@ private enum class ThumbnailMediaType {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistoryDetailScreen(
+    historyId: Long = 0L,
     onNavigateBack: () -> Unit,
     showNavigateBack: Boolean = true,
-    viewModel: HistoryDetailViewModel = hiltViewModel(),
+    viewModel: HistoryDetailViewModel =
+        hiltViewModel(
+            creationCallback = { factory: HistoryDetailViewModel.Factory ->
+                factory.create(historyId)
+            },
+        ),
 ) {
     val history by viewModel.history.collectAsStateWithLifecycle()
     val files = viewModel.filesPagingFlow.collectAsLazyPagingItems()

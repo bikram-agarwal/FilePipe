@@ -215,6 +215,7 @@ enum class SettingsSectionKey(
     ),
     Backup("backup", "save", R.string.settings_backup_section),
     Updates("updates", "system_update", R.string.settings_updates_section),
+    Help("help", "help", R.string.faq_title),
     About("about", "info", R.string.settings_about_section),
     DeveloperOptions("developer_options", "developer_board", R.string.settings_developer_options_section),
 }
@@ -247,7 +248,12 @@ private fun settingsSectionScrollIndex(
     val target =
         SettingsSectionKey.entries.firstOrNull { section -> section.routeKey == canonicalRouteKey }
             ?: return null
-    if (target == SettingsSectionKey.About || target == SettingsSectionKey.DeveloperOptions) return null
+    if (target == SettingsSectionKey.Help ||
+        target == SettingsSectionKey.About ||
+        target == SettingsSectionKey.DeveloperOptions
+    ) {
+        return null
+    }
     if (!isRendered(target)) return null
     return SettingsSectionKey.entries
         .takeWhile { section -> section != target }
@@ -270,7 +276,8 @@ val settingsPaneSections: List<SettingsSectionKey>
 private fun expandableSettingsSectionKeys(singleList: Boolean): Set<String> =
     settingsPaneSections
         .filter { sectionKey ->
-            sectionKey != SettingsSectionKey.About &&
+            sectionKey != SettingsSectionKey.Help &&
+                sectionKey != SettingsSectionKey.About &&
                 (sectionKey != SettingsSectionKey.Updates || showsUpdatesSection(singleList))
         }.map { sectionKey -> sectionKey.routeKey }
         .toSet()
