@@ -5,6 +5,7 @@ enum class ThemePaletteStyle {
     NEUTRAL,
     VIBRANT,
     EXPRESSIVE,
+    CMF,
     RAINBOW,
     FRUIT_SALAD,
     MONOCHROME,

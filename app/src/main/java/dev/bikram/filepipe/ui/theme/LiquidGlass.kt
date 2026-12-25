@@ -206,17 +206,18 @@ private class LiquidGlassDrawCache {
         lensShader: RuntimeShader?,
     ): androidx.compose.ui.graphics.RenderEffect {
         val existing = cachedRenderEffect
-        if (
-            existing != null &&
+        val sameBounds =
             cachedEffectWidth == width &&
-            cachedEffectHeight == height &&
-            cachedEffectCornerRadii == cornerRadii &&
+                cachedEffectHeight == height &&
+                cachedEffectCornerRadii == cornerRadii
+        val sameBlurAndRefraction =
             cachedBlurPx == blurPx &&
-            cachedRefractionHeightPx == refractionHeightPx &&
-            cachedRefractionAmountPx == refractionAmountPx &&
+                cachedRefractionHeightPx == refractionHeightPx &&
+                cachedRefractionAmountPx == refractionAmountPx
+        val sameToneOptions =
             cachedChromaticAberration == chromaticAberration &&
-            cachedIsDark == isDark
-        ) {
+                cachedIsDark == isDark
+        if (existing != null && sameBounds && sameBlurAndRefraction && sameToneOptions) {
             return existing
         }
         val blurEffect =

@@ -5,23 +5,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
+import com.materialkolor.material3.ktx.harmonizeWithPrimary
 import dev.bikram.filepipe.data.preferences.SwipeAction
 
 /**
- * Fixed M3-style semantic hues for swipe affordances (not derived from the dynamic color scheme).
+ * Fixed M3-style semantic hues for swipe affordances, subtly harmonized toward the active
+ * primary via MaterialKolor so they remain immediately recognizable while matching the theme.
  * Light values align with Material baseline error / standard container tones; dark values are
  * tuned for contrast on dark UI backgrounds.
  */
 @Composable
 fun SwipeAction.semanticSwipeBackground(): Color {
-    val darkUi = ColorUtils.calculateLuminance(MaterialTheme.colorScheme.background.toArgb()) < 0.35
-    return semanticSwipeBackgroundForUi(this, darkUi)
+    val scheme = MaterialTheme.colorScheme
+    val darkUi = ColorUtils.calculateLuminance(scheme.background.toArgb()) < 0.35
+    return scheme.harmonizeWithPrimary(semanticSwipeBackgroundForUi(this, darkUi))
 }
 
 @Composable
 fun SwipeAction.semanticSwipeIconTint(): Color {
-    val darkUi = ColorUtils.calculateLuminance(MaterialTheme.colorScheme.background.toArgb()) < 0.35
-    return semanticSwipeIconTintForUi(this, darkUi)
+    val scheme = MaterialTheme.colorScheme
+    val darkUi = ColorUtils.calculateLuminance(scheme.background.toArgb()) < 0.35
+    return scheme.harmonizeWithPrimary(semanticSwipeIconTintForUi(this, darkUi))
 }
 
 fun SwipeAction.swipeActionAccent(): Color =

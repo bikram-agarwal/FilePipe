@@ -485,6 +485,7 @@
     <string name="theme_palette_neutral">Neutral</string>
     <string name="theme_palette_vibrant">Vibrant</string>
     <string name="theme_palette_expressive">Expressive</string>
+    <string name="theme_palette_cmf">CMF</string>
     <string name="theme_palette_rainbow">Rainbow</string>
     <string name="theme_palette_fruit_salad">Fruit salad</string>
     <string name="theme_palette_monochrome">Monochrome</string>
