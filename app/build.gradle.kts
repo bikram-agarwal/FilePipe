@@ -214,7 +214,8 @@ extensions.configure<ApplicationExtension>("android") {
     }
 
     androidResources {
-        localeFilters += setOf("en")
+        // 保留简体中文资源（新增 values-zh-rCN/strings.xml）
+        localeFilters += setOf("en", "zh-rCN")
     }
 
     lint {
@@ -229,6 +230,7 @@ room {
 val copyHelpDoc =
     tasks.register<Copy>("copyHelpDoc") {
         from(rootProject.file("docs/HELP.md"))
+        from(rootProject.file("docs/HELP.zh-CN.md"))
         into("src/main/assets")
     }
 

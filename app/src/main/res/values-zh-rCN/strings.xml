@@ -1,0 +1,1061 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">FilePipe</string>
+
+    <!-- Bottom nav labels -->
+    <string name="nav_rules">规则</string>
+    <string name="nav_history">历史</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- Rules screen -->
+    <string name="rules_empty_title">暂无规则</string>
+    <string name="rules_empty_subtitle">点按“添加规则”来创建你的第一条整理规则</string>
+    <string name="rules_add_rule">添加规则</string>
+    <string name="rule_card_types_none">无</string>
+    <string name="rule_card_from">来源</string>
+    <string name="rule_card_from_none">无来源</string>
+    <string name="rule_card_more_count">+%1$d</string>
+    <string name="rule_card_destination_not_set">未设置</string>
+    <string name="rule_card_to">目标</string>
+    <string name="rule_card_expand_cd">展开 %1$s</string>
+    <string name="rule_card_collapse_cd">折叠 %1$s</string>
+    <string name="rule_card_select_cd">选择 %1$s</string>
+    <string name="rule_card_deselect_cd">取消选择 %1$s</string>
+    <string name="rule_card_stale_folder_warning">有一个或多个条件需要注意</string>
+    <string name="rule_card_progress_moving_file">正在移动 %1$s（%2$d / %3$d）</string>
+    <string name="rule_card_progress_copying_file">正在复制 %1$s（%2$d / %3$d）</string>
+    <string name="rule_card_progress_deleting_file">正在删除 %1$s（%2$d / %3$d）</string>
+    <plurals name="rule_card_progress_files_moved_summary">
+        <item quantity="one">已移动 %1$d/%2$d 个文件</item>
+        <item quantity="other">已移动 %1$d/%2$d 个文件</item>
+    </plurals>
+    <plurals name="rule_card_progress_files_copied_summary">
+        <item quantity="one">已复制 %1$d/%2$d 个文件</item>
+        <item quantity="other">已复制 %1$d/%2$d 个文件</item>
+    </plurals>
+    <plurals name="rule_card_progress_files_deleted_summary">
+        <item quantity="one">已删除 %1$d/%2$d 个文件</item>
+        <item quantity="other">已删除 %1$d/%2$d 个文件</item>
+    </plurals>
+    <string name="rule_card_progress_error">错误：%1$s</string>
+    <string name="rule_card_progress_no_matching_files">未找到匹配的文件</string>
+    <string name="rule_card_progress_scanning">正在扫描…</string>
+    <string name="rule_card_progress_unknown_file">未知文件</string>
+    <string name="shortcut_preview_rule_label">预览：%1$s</string>
+
+    <!-- Rule detail screen -->
+    <string name="rule_detail_redundant_subfolder_removed">已移除多余的子文件夹：%1$s</string>
+    <string name="new_rule">新建规则</string>
+    <string name="edit_rule">编辑规则</string>
+    <string name="rule_details">规则详情</string>
+    <string name="rule_name_label">规则名称</string>
+    <string name="rule_name_placeholder">例如：照片备份</string>
+    <string name="rule_detail_folder_access_summary_unavailable">有一个或多个文件夹缺失或不再可用。点按上方高亮的路径来修复。</string>
+    <string name="rule_detail_folder_access_summary_permission">有一个或多个文件夹需要重新授权。点按上方高亮的路径并重新授予访问权限。</string>
+    <string name="rule_detail_folder_access_summary_filesystem">有一个或多个文件夹需要重新授权，或需要“所有文件访问权限”。点按上方高亮的路径，或在设置中更改访问模式。</string>
+    <string name="rule_detail_open_faq">常见问题</string>
+    <string name="rule_open_all_files_settings">打开“所有文件访问”设置</string>
+    <string name="filesystem_folder_picker_title">选择文件夹</string>
+    <string name="filesystem_folder_picker_devices">设备</string>
+    <string name="filesystem_folder_picker_internal_storage">内部存储</string>
+    <string name="filesystem_folder_picker_sd_card">SD 卡</string>
+    <string name="filesystem_folder_picker_cancel">取消</string>
+    <string name="filesystem_folder_picker_use_folder">使用此文件夹</string>
+    <string name="filesystem_folder_picker_empty">此处没有子文件夹。你仍然可以使用此文件夹。</string>
+    <string name="filesystem_folder_picker_new_folder">新建文件夹</string>
+    <string name="filesystem_folder_picker_new_folder_title">创建文件夹</string>
+    <string name="filesystem_folder_picker_new_folder_name_label">文件夹名称</string>
+    <string name="filesystem_folder_picker_new_folder_create">创建</string>
+    <string name="filesystem_folder_picker_new_folder_error_empty">请输入文件夹名称</string>
+    <string name="filesystem_folder_picker_new_folder_error_invalid">该名称不允许使用</string>
+    <string name="filesystem_folder_picker_new_folder_error_exists">已存在同名文件夹</string>
+    <string name="filesystem_folder_picker_new_folder_error_cannot_write">无法在此处创建文件夹</string>
+    <string name="filesystem_folder_picker_new_folder_error_failed">无法创建文件夹</string>
+    <string name="source_folders_label">来源文件夹</string>
+    <string name="add_source_folder">选择文件夹</string>
+    <string name="destination_label">目标文件夹</string>
+    <string name="pick_folder">选择文件夹</string>
+    <string name="change_destination">更改文件夹</string>
+    <string name="rule_icon_picker_cd">选择规则图标</string>
+    <string name="rule_icon_label_default">默认</string>
+    <string name="rule_icon_label_image">图片</string>
+    <string name="rule_icon_label_screenshot">截图</string>
+    <string name="rule_icon_label_video">视频</string>
+    <string name="rule_icon_label_music">音乐</string>
+    <string name="rule_icon_label_download">下载</string>
+    <string name="rule_icon_label_document">文档</string>
+    <string name="rule_icon_label_installable">安装包</string>
+    <string name="rule_section_extensions_title">文件扩展名</string>
+    <string name="rule_section_extensions_subtitle">此规则适用于哪些文件类型</string>
+    <string name="rule_section_source_subtitle">从这些文件夹扫描文件</string>
+    <string name="rule_section_destination_subtitle">匹配的文件将放到这里</string>
+    <string name="rule_section_schedule_subtitle">可选的自动运行</string>
+    <string name="remove_schedule">移除计划</string>
+    <string name="add_schedule_chip">添加计划</string>
+    <string name="unsaved_changes_title">未保存的更改</string>
+    <string name="unsaved_changes_message">你想要怎么做？</string>
+    <string name="discard_changes">放弃</string>
+    <string name="keep_editing">继续编辑</string>
+    <string name="save_and_exit">保存并退出</string>
+    <string name="schedule_label">计划（可选）</string>
+    <string name="schedule_card_label">运行</string>
+    <string name="schedule_frequency">频率</string>
+    <string name="schedule_day">星期</string>
+    <string name="schedule_dialog_title">设置计划</string>
+    <string name="schedule_interval_hours_helper">1–24 小时。更长时间请使用“天”。</string>
+    <string name="schedule_interval_days_helper">1–365 天。</string>
+    <string name="schedule_interval_weeks_helper">1–52 周。</string>
+    <string name="schedule_remove_short">移除</string>
+    <string name="schedule_every">每</string>
+    <string name="schedule_unit_hours">小时</string>
+    <string name="schedule_unit_days">天</string>
+    <string name="schedule_unit_weeks">周</string>
+    <string name="schedule_start_time">开始时间</string>
+    <string name="schedule_every_hour">每小时</string>
+    <string name="schedule_every_hours" tools:ignore="PluralsCandidate">每 %1$d 小时</string>
+    <string name="schedule_every_hour_starting">每小时，从 %1$s 开始</string>
+    <string name="schedule_every_hours_starting" tools:ignore="PluralsCandidate">每 %1$d 小时，从 %2$s 开始</string>
+    <string name="schedule_daily_at">每天 %1$s</string>
+    <string name="schedule_every_days_at" tools:ignore="PluralsCandidate">每 %1$d 天，%2$s</string>
+    <string name="schedule_weekly_on">每周 %1$s %2$s</string>
+    <string name="schedule_every_weeks_on" tools:ignore="PluralsCandidate">每 %1$d 周，%2$s %3$s</string>
+    <string name="day_sun">周日</string>
+    <string name="day_mon">周一</string>
+    <string name="day_tue">周二</string>
+    <string name="day_wed">周三</string>
+    <string name="day_thu">周四</string>
+    <string name="day_fri">周五</string>
+    <string name="day_sat">周六</string>
+    <string name="schedule_time_picker_title">选择时间</string>
+    <string name="schedule_time_input_mode_cd">用键盘输入时间</string>
+    <string name="schedule_time_dial_mode_cd">用时钟表盘选择时间</string>
+    <string name="rule_icon_sheet_title">规则图标</string>
+    <string name="rule_icon_emoji_section">表情符号</string>
+    <string name="rule_icon_preset_section">预设图标</string>
+    <string name="rule_icon_custom_slot_cd">自定义表情符号</string>
+    <string name="rule_icon_apply_emoji_cd">应用自定义表情符号</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+    <string name="delete_forever">永久删除</string>
+    <string name="restore">恢复</string>
+    <string name="move_to_trash">移到回收站</string>
+    <string name="undo">撤销</string>
+    <string name="action_expand">展开</string>
+    <string name="action_collapse">折叠</string>
+    <string name="action_expand_collapse">展开 / 折叠</string>
+    <string name="action_duplicate">复制</string>
+    <string name="nav_back">返回</string>
+    <string name="delete_rule">删除规则</string>
+    <string name="duplicate_rule">复制规则</string>
+    <string name="view_history">查看历史</string>
+    <string name="rules_expand_all">全部展开</string>
+    <string name="rules_collapse_all">全部折叠</string>
+
+    <!-- Run screen -->
+    <string name="run_select_all">全选</string>
+    <string name="run_deselect_all">取消全选</string>
+    <string name="run_cancel_selection">取消选择</string>
+
+    <!-- History screen -->
+    <string name="history_no_files_affected">没有文件受到影响</string>
+    <string name="history_detail_title">运行详情</string>
+    <string name="history_detail_files_header">文件（%1$d）</string>
+    <string name="history_detail_no_file_records">本次运行没有文件记录。</string>
+    <string name="history_run_interrupted">应用进程结束时，本次运行被中断。</string>
+    <string name="history_detail_run_summary">运行摘要</string>
+    <string name="history_detail_trigger_label">触发方式</string>
+    <string name="history_detail_started_label">开始时间</string>
+    <string name="history_detail_completed_label">完成时间</string>
+    <string name="history_detail_duration_label">耗时</string>
+    <string name="history_detail_duration_seconds">%1$d 秒</string>
+    <string name="history_detail_error_label">错误</string>
+    <string name="history_detail_summary_label">%1$s：</string>
+    <string name="history_detail_source_path">来自：%1$s</string>
+    <string name="history_detail_file_skipped">已跳过</string>
+    <string name="history_detail_files_moved_label">已移动文件</string>
+    <string name="history_detail_files_copied_label">已复制文件</string>
+    <string name="history_detail_files_deleted_label">已删除文件</string>
+    <string name="history_detail_undo_prompt">撤销？</string>
+    <string name="history_detail_run_undo">撤销运行（%1$d）</string>
+    <string name="history_detail_file_undone">已撤销</string>
+    <string name="history_detail_not_processed_cancelled_label">未处理（已取消）</string>
+    <string name="history_empty_title">暂无历史记录</string>
+    <string name="history_empty_subtitle">运行一些规则后，文件移动记录会显示在这里</string>
+    <string name="history_filter_rule_header">仅显示此规则的运行记录</string>
+    <string name="history_date_today">今天</string>
+    <string name="history_date_yesterday">昨天</string>
+    <string name="history_section_runs">运行记录</string>
+    <string name="history_section_trash">回收站</string>
+    <string name="history_trash_empty_title">回收站为空</string>
+    <string name="history_trash_empty_subtitle">删除的规则会先到这里，并保留 30 天</string>
+    <string name="history_trash_retention_notice">回收站中的项目将在 30 天后被永久删除</string>
+    <string name="history_trash_restore_rule">恢复规则</string>
+    <string name="history_expires_today">今天到期</string>
+    <plurals name="history_days_left">
+        <item quantity="one">剩余 %1$d 天</item>
+        <item quantity="other">剩余 %1$d 天</item>
+    </plurals>
+    <string name="history_trash_delete_forever_confirm_title">永久删除规则？</string>
+    <string name="history_trash_delete_forever_confirm_message">“%1$s”将被永久删除且无法恢复。</string>
+    <string name="history_trash_empty_action">清空回收站</string>
+    <string name="history_trash_empty_confirm_title">永久删除所有规则？</string>
+    <string name="history_trash_empty_confirm_message">回收站中的所有规则将被永久删除且无法恢复。</string>
+    <string name="rule_moved_to_trash">“%1$s”已移到回收站</string>
+    <string name="rule_duplicated">已创建“%1$s”</string>
+    <plurals name="rules_moved_to_trash">
+        <item quantity="one">已移动 %1$d 条规则到回收站</item>
+        <item quantity="other">已移动 %1$d 条规则到回收站</item>
+    </plurals>
+    <plurals name="rules_move_to_trash_confirm_title">
+        <item quantity="one">移动 %1$d 条规则到回收站？</item>
+        <item quantity="other">移动 %1$d 条规则到回收站？</item>
+    </plurals>
+    <plurals name="rules_selection_count">
+        <item quantity="one">已选 %1$d 条规则</item>
+        <item quantity="other">已选 %1$d 条规则</item>
+    </plurals>
+    <string name="rules_move_to_trash_confirm_message">所选规则的计划运行将被暂停。你可以在 30 天内从“历史 → 回收站”中恢复它们。</string>
+    <string name="history_triggered_manual">手动</string>
+    <string name="history_triggered_scheduled">定时</string>
+    <plurals name="history_files_moved">
+        <item quantity="one">已移动 %d 个文件</item>
+        <item quantity="other">已移动 %d 个文件</item>
+    </plurals>
+    <plurals name="history_files_copied">
+        <item quantity="one">已复制 %d 个文件</item>
+        <item quantity="other">已复制 %d 个文件</item>
+    </plurals>
+    <plurals name="history_files_deleted">
+        <item quantity="one">已删除 %d 个文件</item>
+        <item quantity="other">已删除 %d 个文件</item>
+    </plurals>
+    <plurals name="history_files_failed">
+        <item quantity="one">%d 个失败</item>
+        <item quantity="other">%d 个失败</item>
+    </plurals>
+    <plurals name="history_files_cancelled_remaining">
+        <item quantity="one">%d 个未处理（已取消）</item>
+        <item quantity="other">%d 个未处理（已取消）</item>
+    </plurals>
+    <string name="history_clear">清空历史</string>
+    <string name="history_clear_confirm_title">清空所有历史？</string>
+    <string name="history_clear_confirm_message">这将删除所有运行记录和文件移动详情。规则不受影响。</string>
+    <string name="history_clear_filtered_confirm_title">清空筛选出的历史？</string>
+    <string name="history_clear_filtered_confirm_message">这将删除匹配的运行记录和文件移动详情。其他历史记录和规则不受影响。</string>
+    <string name="history_file_location_unavailable">文件位置不可用</string>
+    <string name="history_file_open_no_app">找不到可打开此文件类型的应用</string>
+    <string name="history_file_open_failed">无法打开此文件</string>
+
+    <!-- Status labels -->
+    <string name="status_success">成功</string>
+    <string name="status_partial">部分成功</string>
+    <string name="status_failed">失败</string>
+    <string name="status_in_progress">运行中</string>
+    <string name="status_cancelled">已取消</string>
+    <string name="status_undone">已撤销</string>
+    <string name="status_partially_undone">部分已撤销</string>
+    <string name="status_no_changes">无更改</string>
+
+    <plurals name="undo_success_restored">
+        <item quantity="one">已恢复 %d 个文件到原文件夹</item>
+        <item quantity="other">已恢复 %d 个文件到原文件夹</item>
+    </plurals>
+    <plurals name="undo_success_deleted_destination">
+        <item quantity="one">已在目标位置删除 %d 个文件</item>
+        <item quantity="other">已在目标位置删除 %d 个文件</item>
+    </plurals>
+    <plurals name="undo_partial_restored">
+        <item quantity="one">部分撤销：%1$d 个已恢复，%2$d 个失败</item>
+        <item quantity="other">部分撤销：%1$d 个已恢复，%2$d 个失败</item>
+    </plurals>
+    <plurals name="undo_partial_deleted_destination">
+        <item quantity="one">部分撤销：%1$d 个已在目标位置删除，%2$d 个失败</item>
+        <item quantity="other">部分撤销：%1$d 个已在目标位置删除，%2$d 个失败</item>
+    </plurals>
+    <string name="undo_failed_prefix">撤销失败：%s</string>
+    <string name="undo_unknown_error">未知错误</string>
+    <string name="undo_original_source_conflict">原位置已存在同名文件</string>
+    <string name="history_detail_run_undone">本次运行已撤销</string>
+
+    <!-- Permission screen -->
+
+    <!-- Notification -->
+    <string name="notification_group_runs">规则运行</string>
+    <string name="notification_group_app">应用</string>
+    <string name="notification_channel_name">FilePipe</string>
+    <string name="notification_channel_desc">整理文件时显示进度</string>
+    <string name="notification_running">正在运行：%s</string>
+    <plurals name="notification_running_batch">
+        <item quantity="one">正在运行 %d 条规则…</item>
+        <item quantity="other">正在运行 %d 条规则…</item>
+    </plurals>
+    <string name="notification_preparing">正在准备…</string>
+    <string name="notification_working">正在处理…</string>
+    <string name="notification_finishing">即将完成…</string>
+    <string name="notification_run_stopped_early">提前停止 — 有些文件未处理</string>
+    <string name="notification_run_failed_abbr">已停止：%1$s</string>
+    <string name="notification_moving_n_of_m">正在移动 %1$d / %2$d</string>
+    <string name="notification_copying_n_of_m">正在复制 %1$d / %2$d</string>
+    <string name="notification_deleting_n_of_m">正在删除 %1$d / %2$d</string>
+    <string name="notification_batch_rule_file">%1$s · %2$s</string>
+
+    <!-- Rule search -->
+    <!-- History search / filter -->
+    <string name="history_sort_menu">排序</string>
+    <string name="history_sort_last_ran_newest">最近运行（最新优先）</string>
+    <string name="history_sort_last_ran_oldest">最近运行（最旧优先）</string>
+    <string name="history_sort_rule_name_az">规则名称（A 到 Z）</string>
+    <string name="history_sort_rule_name_za">规则名称（Z 到 A）</string>
+    <string name="rules_sort_my_order">我的顺序</string>
+    <string name="history_filter_all">全部</string>
+    <string name="history_group_menu">分组运行记录</string>
+    <string name="history_group_by_date">按日期分组</string>
+    <string name="history_group_by_rule">按规则分组</string>
+    <string name="history_group_by_status">按状态分组</string>
+    <string name="history_status_header_in_progress">进行中</string>
+    <!-- Onboarding folder access -->
+    <string name="onboarding_permissions_learn_more">了解更多</string>
+    <string name="onboarding_permissions_change_anytime_footer">你可以随时在设置中更改</string>
+    <string name="onboarding_permissions_instruction_heading">在下一个屏幕上：</string>
+    <string name="onboarding_permissions_instruction_step1">开启“允许管理所有文件”</string>
+    <string name="onboarding_permissions_instruction_step2">返回此应用</string>
+    <string name="onboarding_permissions_open_settings">打开系统设置</string>
+    <string name="onboarding_permissions_access_not_granted">尚未授予访问权限</string>
+    <string name="onboarding_permissions_mode_all_files">所有文件（推荐）</string>
+    <string name="onboarding_permissions_mode_selective">选择性访问</string>
+    <string name="onboarding_permissions_allow_all_files">使用所有文件访问权限</string>
+    <string name="onboarding_permissions_grant_all_files">授予所有文件访问权限</string>
+    <string name="onboarding_permissions_use_selective_access">使用选择性访问</string>
+    <string name="onboarding_permissions_all_files_pitch_title">一次授权，覆盖所有文件夹</string>
+    <string name="onboarding_permissions_all_files_pitch_subtitle">FilePipe 需要所有文件访问权限，才能整理下载目录、存储根目录等位置。</string>
+    <string name="onboarding_permissions_all_files_hook_once">一次设置</string>
+    <string name="onboarding_permissions_all_files_rest_once">- 之后不再弹出权限提示</string>
+    <string name="onboarding_permissions_all_files_hook_everywhere">处处可用</string>
+    <string name="onboarding_permissions_all_files_rest_everywhere">- 下载目录、SD 卡和存储根目录、应用文件夹</string>
+    <string name="onboarding_permissions_all_files_hook_device">保留文件时间戳</string>
+    <string name="onboarding_permissions_all_files_rest_device">- 文件移动或复制时保留原始日期和时间</string>
+    <string name="onboarding_permissions_all_files_hook_fast">更快</string>
+    <string name="onboarding_permissions_all_files_rest_fast">- 扫描和移动更快，即使文件库很大</string>
+    <string name="onboarding_permissions_selective_pitch_title">逐个文件夹，由你决定</string>
+    <string name="onboarding_permissions_selective_pitch_subtitle">FilePipe 将使用 Android 的基础访问权限，整理你逐个授权的文件夹。</string>
+    <string name="onboarding_permissions_selective_hook_privacy">更注重隐私</string>
+    <string name="onboarding_permissions_selective_rest_privacy">- 应用只能看到你选择的文件夹</string>
+    <string name="onboarding_permissions_selective_hook_control">由你掌控访问</string>
+    <string name="onboarding_permissions_selective_rest_control">- 每个文件夹都需要单独批准</string>
+    <string name="onboarding_permissions_selective_hook_limits">系统限制</string>
+    <string name="onboarding_permissions_selective_rest_limits">- Android 不允许选择下载文件夹和存储根目录</string>
+    <string name="onboarding_permissions_selective_hook_speed">较慢</string>
+    <string name="onboarding_permissions_selective_rest_speed">- 对于大型文件库和大文件</string>
+    <string name="onboarding_permissions_sheet_footer_tip">💡 不确定选哪个？选择“所有文件访问权限”——它最适合大多数情况。你可以随时在设置中更改。</string>
+
+    <!-- Onboarding wizard -->
+    <string name="onboarding_wizard_title">创建你的第一条规则</string>
+    <string name="onboarding_wizard_subtitle">选择一个模板、从空白开始，或跳过并自行设置</string>
+    <string name="onboarding_wizard_back_to_permissions">返回</string>
+    <string name="onboarding_wizard_skip">跳过</string>
+    <string name="onboarding_wizard_start_blank">从空白开始</string>
+    <string name="onboarding_wizard_start_blank_desc">选择你自己的文件类型</string>
+
+    <!-- Settings -->
+    <string name="settings_export_folder_permission_failed">无法获取所选文件夹的持久访问权限</string>
+    <string name="settings_folder_access_section">文件夹访问</string>
+    <string name="settings_folder_access_saf_only">选择性访问</string>
+    <string name="settings_folder_access_all_files">所有文件访问权限</string>
+    <string name="settings_folder_access_all_files_status_granted_unused">所有文件访问权限：已开启（未使用）</string>
+    <string name="settings_folder_access_all_files_status_granted_used">所有文件访问权限：已开启</string>
+    <string name="settings_folder_access_all_files_status_not_granted_required">所有文件访问权限：未授予（必需）</string>
+    <string name="settings_folder_access_all_files_status_not_granted_idle">所有文件访问权限：已关闭</string>
+    <string name="settings_folder_access_switched_selective_zero_rules">已切换到“选择性访问”模式</string>
+    <plurals name="settings_folder_access_switched_selective_snackbar">
+        <item quantity="one">已切换到“选择性访问”模式。
+%1$d 条规则需要更新文件夹访问权限</item>
+        <item quantity="other">已切换到“选择性访问”模式。
+%1$d 条规则需要更新文件夹访问权限</item>
+    </plurals>
+    <string name="settings_folder_access_open_manage">管理“所有文件访问权限”</string>
+    <string name="settings_folder_access_grant_all_files">授予“所有文件访问权限”</string>
+    <string name="settings_folder_access_switch_to_saf_title">切换到“选择性访问”？</string>
+    <string name="settings_folder_access_switch_to_saf_body">现有规则将停止工作。你需要重新选择它们使用的每个文件夹。你可以随时切换回“所有文件访问权限”。</string>
+    <string name="settings_folder_access_switch_confirm">切换</string>
+    <string name="settings_appearance_section">外观</string>
+    <string name="settings_section_expand_cd">展开 %1$s 部分</string>
+    <string name="settings_section_collapse_cd">折叠 %1$s 部分</string>
+    <string name="settings_expand_all_sections_cd">展开所有设置部分</string>
+    <string name="settings_collapse_all_sections_cd">折叠所有设置部分</string>
+    <string name="settings_gradient_background">渐变背景</string>
+    <string name="settings_gradient_background_desc">使用主题色的着色背景</string>
+    <string name="settings_surface_shading">表面着色</string>
+    <string name="settings_surface_shading_desc">调整主题色对表面的着色强度</string>
+    <string name="settings_surface_shading_info_cd">说明表面着色</string>
+    <string name="settings_ui_scale">界面缩放</string>
+    <string name="settings_ui_scale_desc">放大或缩小整个界面</string>
+    <string name="settings_ui_scale_info_cd">说明界面缩放</string>
+    <string name="settings_use_black_theme">使用纯黑深色主题</string>
+    <string name="settings_black_theme_effect_disabled">在黑色主题中无法启用</string>
+    <string name="settings_backup_section">备份与恢复</string>
+    <string name="settings_choose_local_backup_folder">选择本地备份文件夹</string>
+    <string name="settings_choose_cloud_backup_file">选择云端备份文件夹</string>
+    <string name="settings_local_backup_folder_hint">用于导出备份的本地文件夹（规则、列表、设置）</string>
+    <string name="settings_cloud_backup_folder_hint">用于导出备份的云端文件夹（规则、列表、设置）</string>
+    <string name="settings_local_backup_folder_cleared">本地备份文件夹已重置</string>
+    <string name="settings_cloud_backup_file_cleared">云端备份文件夹已重置</string>
+    <string name="settings_export_select_folder_first">请先选择本地或云端备份文件夹</string>
+    <string name="settings_export_success">已导出 %1$s</string>
+    <string name="settings_backup_export_failed">导出失败：%1$s</string>
+    <string name="settings_export_now">导出备份</string>
+    <string name="cloud_provider_google_drive">Google Drive</string>
+    <string name="cloud_provider_onedrive">OneDrive</string>
+    <string name="cloud_provider_dropbox">Dropbox</string>
+    <string name="cloud_provider_box">Box</string>
+    <string name="cloud_provider_folder_path">%1$s / %2$s</string>
+    <string name="settings_fab_open_help">帮助与常见问题</string>
+    <string name="settings_import_rules">导入备份</string>
+    <string name="settings_restore_backup">恢复备份</string>
+    <string name="settings_backup_import_failed">导入失败：%1$s</string>
+    <string name="settings_backup_restore_failed">恢复失败：%1$s</string>
+    <string name="settings_backup_invalid_rule_regex">备份在以下内容中包含无效的文件名或排除模式：%1$s</string>
+    <string name="settings_backup_import_restore_help_title">导入与恢复的区别</string>
+    <string name="settings_backup_import_restore_help_body">导入会从文件添加新规则，并更新同名的规则。你的运行历史和应用设置保持不变。
+
+恢复会用文件内容替换应用中的所有内容：所有规则、运行历史和设置。适合在换新设备时使用。</string>
+    <string name="settings_backup_help_icon_cd">说明导入与恢复</string>
+    <plurals name="settings_import_merge_success">
+        <item quantity="one">规则已导入：新增 %1$d 条，更新 %2$d 条</item>
+        <item quantity="other">规则已导入：新增 %1$d 条，更新 %2$d 条</item>
+    </plurals>
+    <string name="settings_restore_success">备份已恢复（%1$s）</string>
+    <plurals name="settings_restore_part_rules">
+        <item quantity="one">%1$d 条规则</item>
+        <item quantity="other">%1$d 条规则</item>
+    </plurals>
+    <plurals name="settings_restore_part_history_runs">
+        <item quantity="one">%1$d 条历史记录</item>
+        <item quantity="other">%1$d 条历史记录</item>
+    </plurals>
+    <string name="settings_restore_part_settings">设置</string>
+    <plurals name="settings_restore_folders_need_reselection">
+        <item quantity="one">有 %1$d 个恢复的文件夹无法访问。请在设置中重新选择。</item>
+        <item quantity="other">有 %1$d 个恢复的文件夹无法访问。请在设置中重新选择。</item>
+    </plurals>
+    <string name="settings_restore_automation_disabled_no_folder">自动备份已关闭，因为未恢复任何可访问的备份文件夹。</string>
+    <string name="settings_auto_export_on_change">退出应用时自动导出</string>
+    <string name="settings_auto_export_on_change_hint">当你在做出更改后退出时，将完整备份保存到已配置的备份文件夹</string>
+    <string name="settings_scheduled_export">每日定时备份</string>
+    <string name="settings_scheduled_export_hint">每天自动备份一次到已配置的备份文件夹</string>
+    <plurals name="settings_backup_exported_to_destinations">
+        <item quantity="one">备份已导出到 %1$d 个文件夹</item>
+        <item quantity="other">备份已导出到 %1$d 个文件夹</item>
+    </plurals>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_material_you">Material You</string>
+    <string name="theme_color_forest">森林</string>
+    <string name="theme_color_ember">余烬</string>
+    <string name="theme_color_grove">树丛</string>
+    <string name="theme_color_honey">蜂蜜</string>
+    <string name="theme_color_ocean">海洋</string>
+    <string name="theme_color_iris">鸢尾</string>
+    <string name="theme_color_dusk">黄昏</string>
+    <string name="theme_color_berry">浆果</string>
+    <string name="theme_color_custom">自定义</string>
+    <string name="settings_palette">配色方案</string>
+    <string name="settings_theme_preview_named">预览 · %1$s</string>
+    <string name="settings_theme_preview_customize">自定义</string>
+    <string name="settings_theme_preview_label_lowest">最低</string>
+    <string name="settings_theme_preview_label_surface">表面</string>
+    <string name="settings_theme_preview_label_low">低</string>
+    <string name="settings_theme_preview_label_base">基准</string>
+    <string name="settings_theme_preview_label_high">高</string>
+    <string name="settings_theme_preview_label_highest">最高</string>
+    <string name="settings_theme_preview_label_primary">主色</string>
+    <string name="settings_theme_preview_label_secondary">次要色</string>
+    <string name="settings_theme_preview_label_tertiary">强调色</string>
+    <string name="settings_theme_preview_sample">Aa</string>
+    <string name="settings_custom_seed_slider_title">选择主色</string>
+    <string name="settings_custom_seed_slider_title_secondary">选择次要色</string>
+    <string name="settings_custom_seed_slider_title_tertiary">选择强调色</string>
+    <string name="settings_custom_seed_dialog_title">添加自定义强调色</string>
+    <string name="settings_custom_seed_remove_title">移除此颜色？</string>
+    <string name="settings_custom_seed_remove_message">它将从你保存的自定义颜色中移除</string>
+    <string name="theme_palette_tonal_spot">色调点</string>
+    <string name="theme_palette_neutral">中性</string>
+    <string name="theme_palette_vibrant">鲜艳</string>
+    <string name="theme_palette_expressive">表现力</string>
+    <string name="theme_palette_rainbow">彩虹</string>
+    <string name="theme_palette_fruit_salad">水果沙拉</string>
+    <string name="theme_palette_monochrome">单色</string>
+    <string name="theme_palette_fidelity">保真</string>
+    <string name="theme_palette_content">内容</string>
+    <string name="settings_byline">由 Bikram Agarwal 用 ❤️ 制作</string>
+    <string name="settings_about_section">关于</string>
+    <string name="app_version_format">%1$s v%2$s</string>
+    <string name="about_build_variant_format">%1$s，%2$s</string>
+    <string name="build_flavor_fdroid">F-Droid</string>
+    <string name="build_flavor_github">GitHub</string>
+    <string name="build_flavor_offline">离线版</string>
+    <string name="build_flavor_playstore">Play 商店</string>
+    <string name="build_type_debug">调试版</string>
+    <string name="build_type_dev_release">开发发布版</string>
+    <string name="build_type_release">正式版</string>
+    <string name="settings_rate_on_play_store">在 Play 商店评分</string>
+    <string name="settings_star_on_github">在 GitHub 加星</string>
+    <string name="settings_share_app">分享</string>
+    <string name="settings_about_other_apps">Bikram 的其他应用</string>
+    <string name="settings_about_remember_name">Remember</string>
+    <string name="settings_about_remember_tagline">笔记、任务、提醒——做得更好</string>
+    <string name="settings_about_obtainx_name">ObtainX</string>
+    <string name="settings_about_obtainx_tagline">直接从源头获取应用更新</string>
+    <string name="settings_about_tagshelf_name">TagShelf</string>
+    <string name="settings_about_tagshelf_tagline">Windows 上以标签为先的媒体整理工具</string>
+    <string name="settings_about_website">网站</string>
+    <string name="settings_about_privacy_policy">隐私政策</string>
+    <string name="settings_about_terms">条款</string>
+    <string name="settings_about_filepipe_website_url" translatable="false">https://bikram-agarwal.github.io/filepipe/</string>
+    <string name="settings_about_filepipe_privacy_url" translatable="false">https://bikram-agarwal.github.io/filepipe/privacy/</string>
+    <string name="settings_about_filepipe_terms_url" translatable="false">https://bikram-agarwal.github.io/filepipe/terms/</string>
+    <string name="settings_about_remember_play_store_url" translatable="false">https://play.google.com/store/apps/details?id=dev.bikram.remember</string>
+    <string name="settings_about_remember_website_url" translatable="false">https://bikram-agarwal.github.io/remember/</string>
+    <string name="settings_about_obtainx_website_url" translatable="false">https://bikram-agarwal.github.io/obtainx/</string>
+    <string name="settings_about_tagshelf_website_url" translatable="false">https://bikram-agarwal.github.io/tagshelf/</string>
+    <string name="settings_share_diagnostics">分享诊断日志</string>
+    <string name="settings_share_diagnostics_chooser">分享诊断日志</string>
+    <string name="settings_share_diagnostics_subject">FilePipe 诊断日志</string>
+    <string name="settings_share_diagnostics_failed">无法分享诊断日志</string>
+    <string name="settings_developer_options_section">开发者选项</string>
+    <string name="settings_developer_options_unlocked">开发者选项已启用</string>
+    <string name="settings_developer_options_disabled">开发者选项已禁用</string>
+    <plurals name="settings_developer_options_taps_remaining">
+        <item quantity="one">还需点击 %1$d 次</item>
+        <item quantity="other">还需点击 %1$d 次</item>
+    </plurals>
+    <string name="dev_options_title">开发者选项</string>
+    <string name="dev_options_back">返回</string>
+    <string name="dev_options_mode_subtitle">关闭后将在设置中隐藏此页面</string>
+    <string name="dev_options_warning">这些是开发者工具，并非真正的应用功能。如果你不清楚自己在做什么，请勿使用。某些操作会永久更改应用状态。</string>
+    <string name="dev_options_section_overview">概览</string>
+    <string name="dev_options_section_info">信息</string>
+    <string name="dev_options_section_permissions_storage">权限与存储</string>
+    <string name="dev_options_section_database">数据库</string>
+    <string name="dev_options_section_workers">后台任务与定时</string>
+    <string name="dev_options_section_saf_access_grants">文件夹访问授权</string>
+    <string name="dev_options_section_mock_operations">模拟操作</string>
+    <string name="dev_options_section_diagnostics">诊断</string>
+    <string name="dev_options_section_settings">设置</string>
+    <string name="dev_options_section_settings_reset">重置</string>
+    <string name="dev_options_action_open_app_details">应用详情</string>
+    <string name="dev_options_action_notification_settings">通知设置</string>
+    <string name="dev_options_action_manage_all_files_access">管理所有文件访问权限</string>
+    <string name="dev_options_action_battery_optimization">电池优化</string>
+    <string name="dev_options_action_sync_scheduled_rules">同步定时规则</string>
+    <string name="dev_options_action_sync_update_checks">同步更新检查</string>
+    <string name="dev_options_action_sync_log_pruning">同步日志清理</string>
+    <string name="dev_options_action_add_mock_rules">添加模拟规则和历史</string>
+    <string name="dev_options_mock_rules_already_exist">模拟规则已存在</string>
+    <string name="dev_options_action_add_mock_saf_permission_lost_rule">添加 SAF 权限丢失规则</string>
+    <string name="dev_options_action_add_mock_saf_download_rule">添加 SAF 下载访问规则</string>
+    <string name="dev_options_action_remove_mock_rules">移除模拟规则和历史</string>
+    <string name="dev_options_action_arm_update_promo">模拟更新流程</string>
+    <string name="dev_options_action_start_play_bar">模拟 Play 商店更新流程</string>
+    <string name="dev_options_action_post_mock_update_notification">模拟更新通知</string>
+    <string name="dev_options_action_post_mock_file_operation_notification">模拟文件移动通知</string>
+    <string name="dev_options_action_reset_github_ack">重置已跳过的更新版本</string>
+    <string name="dev_options_action_clear_update_dedupe">清除更新通知去重</string>
+    <string name="dev_options_action_delete_cached_update_apk">删除缓存的更新 APK</string>
+    <string name="dev_options_action_share_diagnostics">导出诊断日志</string>
+    <string name="dev_options_action_copy_diagnostics">复制诊断日志</string>
+    <string name="dev_options_action_clear_diagnostics_log">清除诊断日志</string>
+    <string name="dev_options_action_force_crash">强制崩溃</string>
+    <string name="dev_options_action_reset_first_launch_flag">重置首次启动标记</string>
+    <string name="dev_options_action_reset_settings_preferences">重置所有偏好设置</string>
+    <string name="dev_options_dialog_force_crash_title">强制崩溃？</string>
+    <string name="dev_options_dialog_force_crash_message">FilePipe 将立即崩溃，以便测试崩溃处理。</string>
+    <string name="dev_options_dialog_force_crash_confirm">立即崩溃</string>
+    <string name="dev_options_dialog_reset_settings_title">重置所有偏好设置？</string>
+    <string name="dev_options_dialog_reset_settings_message">这将重置设置页面显示的偏好设置，并再次隐藏开发者选项。你的规则、历史、书签、文件夹访问模式和已移动文件记录都将保留。</string>
+    <string name="dev_options_dialog_reset_settings_confirm">重置设置</string>
+    <string name="dev_options_info_version">版本</string>
+    <string name="dev_options_info_package">包名</string>
+    <string name="dev_options_info_variant">变体</string>
+    <string name="dev_options_info_installer">安装来源</string>
+    <string name="dev_options_info_android">Android</string>
+    <string name="dev_options_info_device">设备</string>
+    <string name="dev_options_info_target_sdk">目标 SDK</string>
+    <string name="dev_options_info_database">数据库</string>
+    <string name="dev_options_info_first_install">首次安装</string>
+    <string name="dev_options_info_last_update">最近更新</string>
+    <string name="dev_options_info_folder_access_mode">文件夹访问模式</string>
+    <string name="dev_options_info_all_files_access">所有文件访问权限</string>
+    <string name="dev_options_info_notifications_enabled">通知已启用</string>
+    <string name="dev_options_info_battery_optimization">电池优化</string>
+    <string name="dev_options_info_backup_destinations">备份目标位置</string>
+    <string name="dev_options_info_exact_alarm_access">精确闹钟权限</string>
+    <string name="dev_options_info_rules">规则</string>
+    <string name="dev_options_info_enabled_rules">已启用的规则</string>
+    <string name="dev_options_info_scheduled_rules">定时规则</string>
+    <string name="dev_options_info_history_runs">历史运行记录</string>
+    <string name="dev_options_info_history_in_progress">进行中的历史</string>
+    <string name="dev_options_info_history_success">成功的历史</string>
+    <string name="dev_options_info_history_partial_failure">部分失败的历史</string>
+    <string name="dev_options_info_history_failed">失败的历史</string>
+    <string name="dev_options_info_history_cancelled">已取消的历史</string>
+    <string name="dev_options_info_history_undone">已撤销的历史</string>
+    <string name="dev_options_info_history_partially_undone">部分撤销的历史</string>
+    <string name="dev_options_info_moved_file_rows">已移动文件记录</string>
+    <string name="dev_options_info_database_file_size">数据库文件大小</string>
+    <string name="dev_options_info_cached_update_apk">缓存的更新 APK</string>
+    <string name="dev_options_info_cache_free_space">缓存可用空间</string>
+    <string name="dev_options_info_files_free_space">文件可用空间</string>
+    <string name="dev_options_info_log_prune">日志清理</string>
+    <string name="dev_options_info_update_checks">更新检查</string>
+    <string name="dev_options_info_scheduled_exports">定时导出</string>
+    <string name="dev_options_info_scheduled_rule_workers">定时规则后台任务</string>
+    <string name="dev_options_value_unknown">未知</string>
+    <string name="dev_options_value_ignored">已忽略</string>
+    <string name="dev_options_value_active">活动中</string>
+    <string name="dev_options_value_not_cached">未缓存</string>
+    <string name="dev_options_value_not_scheduled">未定时</string>
+    <string name="dev_options_value_no_scheduled_rules">无定时规则</string>
+    <string name="dev_options_value_variant_format">%1$s · %2$s</string>
+    <string name="dev_options_value_version_format">%1$s（%2$d）</string>
+    <string name="dev_options_value_device_format">%1$s %2$s</string>
+    <string name="dev_options_value_android_format">%1$s（SDK %2$d）</string>
+    <string name="dev_options_value_database_format">%1$s / v%2$d</string>
+    <plurals name="dev_options_value_configured_count_format">
+        <item quantity="one">已配置 %1$d 个</item>
+        <item quantity="other">已配置 %1$d 个</item>
+    </plurals>
+    <plurals name="dev_options_value_total_count_format">
+        <item quantity="one">共 %1$d 个</item>
+        <item quantity="other">共 %1$d 个</item>
+    </plurals>
+    <string name="dev_options_value_worker_state_count_format">%1$s：%2$d</string>
+    <plurals name="dev_options_value_no_per_rule_workers_format">
+        <item quantity="one">已配置 %1$d 个，未找到逐规则后台任务</item>
+        <item quantity="other">已配置 %1$d 个，未找到逐规则后台任务</item>
+    </plurals>
+    <plurals name="dev_options_value_configured_worker_states_format">
+        <item quantity="one">已配置 %1$d 个；%2$s</item>
+        <item quantity="other">已配置 %1$d 个；%2$s</item>
+    </plurals>
+    <string name="dev_options_saf_access_empty">没有规则或持久化的 SAF 访问授权</string>
+    <string name="dev_options_saf_access_read">读取</string>
+    <string name="dev_options_saf_access_write">写入</string>
+    <string name="dev_options_saf_access_read_write">读/写</string>
+    <string name="dev_options_saf_access_none">无</string>
+    <string name="dev_options_folder_access_granted">已授予</string>
+    <string name="dev_options_folder_access_missing">缺失</string>
+    <string name="dev_options_folder_access_source">来源</string>
+    <string name="dev_options_folder_access_source_format">来源 %1$d</string>
+    <string name="dev_options_folder_access_target">目标</string>
+    <string name="dev_options_folder_access_unassociated_title">未关联的授权</string>
+    <string name="dev_options_folder_access_unassociated_grant_format">授权 %1$d</string>
+    <string name="dev_options_folder_access_type_saf">SAF</string>
+    <string name="dev_options_folder_access_type_all_files">所有文件</string>
+    <string name="dev_options_folder_access_no_folders">未配置来源或目标文件夹</string>
+    <string name="dev_options_saf_grant_uri_format">%1$s</string>
+    <string name="dev_options_bytes_gb_format">%1$.2f GB</string>
+    <string name="dev_options_bytes_mb_format">%1$.2f MB</string>
+    <string name="dev_options_bytes_kb_format">%1$.1f KB</string>
+    <string name="dev_options_bytes_b_format">%1$d B</string>
+    <string name="dev_options_mock_update_release_notes">开发者选项模拟更新</string>
+    <string name="dev_options_diagnostics_clip_label">FilePipe 诊断</string>
+    <string name="dev_options_diagnostics_copied">诊断信息已复制</string>
+    <string name="dev_options_event_scheduled_rules_synced">定时规则已同步</string>
+    <string name="dev_options_event_update_check_worker_synced">更新检查后台任务已同步</string>
+    <string name="dev_options_event_log_prune_worker_synced">日志清理后台任务已同步</string>
+    <string name="dev_options_event_updates_hidden">此版本已隐藏更新</string>
+    <string name="dev_options_event_mock_update_notification_requested">已请求模拟更新通知</string>
+    <string name="dev_options_event_mock_file_operation_notification_requested">已请求模拟文件操作通知</string>
+    <string name="dev_options_event_mock_rules_added">已添加模拟规则和历史</string>
+    <string name="dev_options_event_mock_rules_exist">模拟规则已存在</string>
+    <string name="dev_options_event_mock_saf_permission_lost_rule_added">已添加 SAF 权限丢失模拟规则</string>
+    <string name="dev_options_event_mock_saf_download_rule_added">已添加 SAF 下载访问模拟规则</string>
+    <string name="dev_options_event_mock_folder_issue_rule_exists">文件夹问题模拟规则已存在</string>
+    <string name="dev_options_event_mock_rules_removed">已移除模拟规则和历史</string>
+    <string name="dev_options_event_github_ack_reset">已重置跳过的 GitHub 版本确认</string>
+    <string name="dev_options_event_update_dedupe_cleared">更新通知去重已清除</string>
+    <string name="dev_options_event_cached_update_apk_deleted">缓存的更新 APK 已删除</string>
+    <string name="dev_options_event_no_cached_update_apk">未找到缓存的更新 APK</string>
+    <string name="dev_options_event_diagnostics_log_cleared">诊断日志已清除</string>
+    <string name="dev_options_event_settings_preferences_reset">设置偏好已重置</string>
+    <string name="dev_options_event_first_launch_flag_reset">首次启动标记已重置</string>
+    <string name="dev_options_forced_crash_message">开发者选项强制崩溃</string>
+    <string name="dev_options_mock_file_operation_rule_name">模拟文件清理</string>
+    <string name="dev_options_mock_large_file_rule_name">模拟移动</string>
+    <string name="dev_options_mock_saf_permission_lost_rule_name">模拟 SAF 权限丢失</string>
+    <string name="dev_options_mock_saf_download_rule_name">模拟 SAF 下载受阻</string>
+    <string name="dev_options_mock_file_operation_large_file_name">archive-video-100mb.mp4</string>
+    <string name="dev_options_mock_file_operation_progress">%1$s - 100 MB 的 %2$d%%</string>
+    <string name="dev_options_mock_file_operation_file_2">invoice.pdf</string>
+    <string name="dev_options_mock_file_operation_file_3">camera-video.mp4</string>
+    <string-array name="dev_options_mock_large_file_names">
+        <item>conference-recording-01.mp4</item>
+        <item>camera-roll-raw-01.mov</item>
+        <item>family-photo-archive.jpg</item>
+        <item>screenshot-home-screen.png</item>
+        <item>podcast-mixdown.mp3</item>
+        <item>ambient-session.flac</item>
+        <item>invoice-march.pdf</item>
+        <item>project-brief.docx</item>
+        <item>backup-bundle.zip</item>
+        <item>unknown-import.dat</item>
+    </string-array>
+    <string name="diagnostics_title">FilePipe 诊断</string>
+    <string name="diagnostics_generated_format">生成时间：%1$s</string>
+    <string name="diagnostics_package_format">包名：%1$s</string>
+    <string name="diagnostics_version_format">版本：%1$s（%2$d）</string>
+    <string name="diagnostics_flavor_format">变体：%1$s</string>
+    <string name="diagnostics_build_type_format">构建类型：%1$s</string>
+    <string name="diagnostics_device_format">设备：%1$s %2$s</string>
+    <string name="diagnostics_android_format">Android：%1$s（SDK %2$d）</string>
+    <string name="diagnostics_section_environment">环境</string>
+    <string name="diagnostics_locale_format">语言区域：%1$s</string>
+    <string name="diagnostics_timezone_format">时区：%1$s</string>
+    <string name="diagnostics_uptime_format">运行时间：%1$d 毫秒</string>
+    <string name="diagnostics_elapsed_realtime_format">实时耗时：%1$d 毫秒</string>
+    <string name="diagnostics_font_scale_format">字体缩放：%1$.2f</string>
+    <string name="diagnostics_screen_dp_format">屏幕 dp：%1$d x %2$d，最小=%3$d</string>
+    <string name="diagnostics_display_pixels_format">显示像素：%1$d x %2$d</string>
+    <string name="diagnostics_display_density_format">显示密度：density=%1$.2f，scaledDensity=%2$.2f，dpi=%3$d，stableDensity=%4$.2f</string>
+    <string name="diagnostics_adaptive_layout_format">自适应布局输入：width=%1$d dp，smallest=%2$d dp，multiPane=%3$b</string>
+    <string name="diagnostics_target_sdk_format">目标 SDK：%1$s</string>
+    <string name="diagnostics_first_install_format">首次安装：%1$s</string>
+    <string name="diagnostics_last_update_format">最近更新：%1$s</string>
+    <string name="diagnostics_installer_format">安装来源：%1$s</string>
+    <string name="diagnostics_launcher_package_format">启动器包名：%1$s</string>
+    <plurals name="diagnostics_files_dir_space_format">
+        <item quantity="one">文件目录可用空间：%1$d 字节</item>
+        <item quantity="other">文件目录可用空间：%1$d 字节</item>
+    </plurals>
+    <plurals name="diagnostics_cache_dir_space_format">
+        <item quantity="one">缓存目录可用空间：%1$d 字节</item>
+        <item quantity="other">缓存目录可用空间：%1$d 字节</item>
+    </plurals>
+    <string name="diagnostics_external_storage_state_format">外部存储状态：%1$s</string>
+    <string name="diagnostics_section_permissions_app_access">权限与应用访问</string>
+    <string name="diagnostics_notifications_enabled_format">通知已启用：%1$s</string>
+    <string name="diagnostics_post_notifications_granted_format">POST_NOTIFICATIONS 已授予：%1$s</string>
+    <string name="diagnostics_all_files_access_granted_format">所有文件访问已授予：%1$s</string>
+    <string name="diagnostics_ignoring_battery_optimizations_format">忽略电池优化：%1$s</string>
+    <string name="diagnostics_exact_alarms_allowed_format">允许精确闹钟：%1$s</string>
+    <string name="diagnostics_section_settings">FilePipe 设置</string>
+    <string name="diagnostics_settings_snapshot_unavailable">设置快照不可用。</string>
+    <string name="diagnostics_theme_mode_format">主题模式：%1$s</string>
+    <string name="diagnostics_color_source_format">颜色来源：%1$s</string>
+    <string name="diagnostics_palette_style_format">配色风格：%1$s</string>
+    <string name="diagnostics_saved_custom_seeds_format">已保存的自定义颜色：%1$d</string>
+    <string name="diagnostics_active_custom_seed_format">当前自定义颜色集：%1$s</string>
+    <string name="diagnostics_gradient_background_format">渐变背景：%1$s</string>
+    <string name="diagnostics_surface_shading_format">表面着色：%1$s</string>
+    <string name="diagnostics_ui_scale_format">界面缩放：%1$s</string>
+    <string name="diagnostics_folder_access_mode_format">文件夹访问模式：%1$s</string>
+    <string name="diagnostics_log_retention_days_format">日志保留天数：%1$d</string>
+    <string name="diagnostics_auto_export_rule_change_format">规则更改时自动导出：%1$s</string>
+    <string name="diagnostics_scheduled_export_enabled_format">定时导出已启用：%1$s</string>
+    <string name="diagnostics_local_backup_folder_format">本地备份文件夹：%1$s</string>
+    <string name="diagnostics_cloud_backup_folder_format">云端备份文件夹：%1$s</string>
+    <string name="diagnostics_update_check_schedule_format">更新检查计划：%1$s</string>
+    <string name="diagnostics_notify_new_updates_format">有新更新时通知：%1$s</string>
+    <string name="diagnostics_save_apk_downloads_format">保存 GitHub APK 到下载目录：%1$s</string>
+    <string name="diagnostics_apk_downloads_copy_succeeded_format">APK 复制到下载目录成功：%1$s</string>
+    <string name="diagnostics_haptics_enabled_format">触感反馈已启用：%1$s</string>
+    <string name="diagnostics_progressive_blur_enabled_format">渐进模糊已启用：%1$s</string>
+    <string name="diagnostics_swipe_start_to_end_format">滑动（从左到右）：%1$s</string>
+    <string name="diagnostics_swipe_end_to_start_format">滑动（从右到左）：%1$s</string>
+    <string name="diagnostics_primary_rule_action_format">规则主要操作：%1$s</string>
+    <string name="diagnostics_bookmarked_folders_format">书签文件夹：%1$d</string>
+    <string name="diagnostics_intro_seen_format">已查看介绍：%1$s</string>
+    <string name="diagnostics_in_app_review_never_ask_again_format">应用内评价不再询问：%1$s</string>
+    <string name="diagnostics_persisted_uri_permissions_format">持久 URI 权限：%1$d</string>
+    <string name="diagnostics_persisted_uri_read_grants_format">持久 URI 读取授权：%1$d</string>
+    <string name="diagnostics_persisted_uri_write_grants_format">持久 URI 写入授权：%1$d</string>
+    <string name="diagnostics_persisted_tree_grants_format">持久目录树授权：%1$d</string>
+    <string name="diagnostics_section_notification_channels">通知渠道</string>
+    <string name="diagnostics_no_channels_registered">未注册任何渠道。</string>
+    <string name="diagnostics_notification_channel_format">%1$s：重要性=%2$d，声音=%3$s，振动=%4$s，灯光=%5$s，绕过勿扰=%6$s，锁屏可见性=%7$d</string>
+    <string name="diagnostics_section_app_log">应用日志</string>
+    <string name="diagnostics_no_app_log_entries">尚未捕获任何应用日志条目。
+</string>
+    <string name="diagnostics_uncaught_exception_format">%1$s 上发生未捕获的异常</string>
+    <string name="diagnostics_value_unknown">未知</string>
+    <string name="diagnostics_value_not_required">不需要</string>
+    <string name="diagnostics_value_not_configured">未配置</string>
+    <string name="diagnostics_value_configured_content_uri">已配置：内容 URI</string>
+    <string name="diagnostics_value_configured_filesystem_path">已配置：文件系统路径</string>
+    <string name="diagnostics_value_configured_reference_format">已配置：%1$s 引用</string>
+    <string name="about_share_text">终于找到一款能自动整理手机存储的好应用。%1$s。快来看看：%2$s</string>
+    <string name="toast_about_link_copied">链接已复制</string>
+    <string name="about_author_github_profile_url" translatable="false">https://bikram-agarwal.github.io/</string>
+
+    <!-- Onboarding -->
+    <string name="app_tagline">自动整理你的文件</string>
+    <string name="onboarding_lets_begin">开始吧</string>
+    <string name="onboarding_byline">作者：Bikram Agarwal</string>
+    <!-- Feedback / new settings -->
+    <string name="settings_interaction_section">交互</string>
+    <string name="settings_primary_rule_action">主要操作按钮</string>
+    <string name="settings_primary_rule_action_desc">规则卡片上的主按钮（删除规则始终先预览）</string>
+    <string name="settings_swipe_gestures_title">滑动手势</string>
+    <string name="settings_swipe_right">向右滑动</string>
+    <string name="settings_swipe_left">向左滑动</string>
+    <string name="settings_swipe_action_trash">回收站</string>
+    <string name="settings_swipe_action_history">历史</string>
+    <string name="settings_swipe_execute_hint">每次滑动执行一个操作。点按可更改操作。</string>
+    <string name="settings_haptic_feedback">触感反馈</string>
+    <string name="settings_haptic_feedback_desc">长按和滑动时振动</string>
+    <string name="settings_progressive_blur">渐进模糊</string>
+    <string name="settings_progressive_blur_desc">部分位置的毛玻璃模糊效果</string>
+    <string name="settings_custom_font_title">当前字体</string>
+    <string name="settings_custom_font_default">默认系统字体</string>
+    <string name="settings_custom_font_choose">导入字体</string>
+    <string name="settings_custom_font_choose_explanation">从你的存储中选择一个自定义字体文件（.ttf 或 .otf）应用到界面。</string>
+    <string name="settings_custom_font_success">自定义字体应用成功。</string>
+    <string name="settings_custom_font_reset_success">已恢复默认系统字体。</string>
+    <string name="settings_custom_font_error_invalid">加载失败：字体文件无效或损坏。</string>
+    <string name="settings_schedule_section">计划</string>
+    <string name="settings_notifications">通知</string>
+    <string name="settings_notifications_desc">运行摘要与提醒</string>
+    <string name="settings_reliable_schedules">可靠的计划任务</string>
+    <string name="settings_reliable_schedules_desc_enabled">定时规则可以在选定时间运行</string>
+    <string name="settings_reliable_schedules_desc_disabled">启用后，定时规则会在设定时间附近运行</string>
+
+    <!-- Settings – Updates (GitHub builds) -->
+    <string name="settings_updates_section">更新</string>
+    <string name="settings_update_check_frequency">自动检查更新</string>
+    <string name="settings_update_schedule_app_start">启动时：应用打开时</string>
+    <string name="settings_update_schedule_daily_21">每天：每天晚上 9 点</string>
+    <string name="settings_update_schedule_monday_21">每周：每周一晚上 9 点</string>
+    <string name="settings_update_schedule_never">从不</string>
+    <string name="settings_notify_new_updates">有新更新时通知我</string>
+    <string name="settings_notify_updates_need_auto_check">请先启用“自动检查更新”</string>
+    <string name="settings_notify_updates_enable_notifications">允许 FilePipe 发送通知</string>
+    <string name="settings_update_available_button">有可用更新 - %1$s</string>
+    <string name="settings_update_skip_version">跳过此版本</string>
+    <string name="settings_update_sheet_false_positive_tooltip">在应用外安装了更新？此页面可能仍会显示更新。点按“跳过此版本”——在新版本发布前就不会再提示你。</string>
+    <string name="notification_channel_updates_name">应用更新</string>
+    <string name="notification_channel_updates_description">有新版本可用时提醒</string>
+    <string name="notification_update_available_title">有可用更新</string>
+    <string name="notification_update_available_text">版本 %1$s 可以安装了</string>
+    <string name="settings_save_update_apk_to_downloads">保存更新 APK 到下载文件夹</string>
+    <string name="settings_update_apk_save_to_downloads_failed">更新已下载，但保存副本到下载文件夹失败</string>
+    <string name="settings_update_check_failed">无法检查更新</string>
+    <string name="settings_update_download_failed">无法下载更新</string>
+    <string name="settings_check_for_updates">检查更新</string>
+    <string name="settings_track_updates_via_obtainx">通过 ObtainX 跟踪更新</string>
+    <string name="settings_track_updates_via_obtainx_desc">让 ObtainX 跟踪并安装此应用的更新</string>
+    <string name="settings_track_updates_via_obtainx_desc_fdroid">让 ObtainX 检查 F-Droid 上此应用的更新</string>
+    <string name="settings_track_updates_via_obtainx_get_desc">获取 ObtainX 以自动接收更新</string>
+    <string name="settings_open_fdroid">打开 F-Droid</string>
+    <string name="settings_download_install">下载更新（v%1$s）</string>
+    <string name="settings_downloading">正在下载…</string>
+    <string name="settings_downloading_percent">正在下载 %1$d%%</string>
+    <string name="settings_installing">正在安装…</string>
+    <string name="settings_update_available">v%1$s 可用</string>
+    <string name="settings_up_to_date">已是最新版本</string>
+    <string name="settings_changelog_load_failed">无法加载更新日志</string>
+    <string name="settings_changelog_previous">上一页</string>
+    <string name="settings_changelog_next">下一页</string>
+    <string name="settings_changelog_page_indicator">%1$d / %2$d</string>
+    <string name="settings_play_in_app_update_failed">无法开始更新。请再次点按“检查更新”。</string>
+    <string name="settings_play_in_app_update_canceled">更新已取消。你可以从设置中的“更新”重试。</string>
+    <string name="update_bar_available_title">有可用更新</string>
+    <string name="update_bar_available_action">检查</string>
+    <string name="main_alert_fab_label">提醒</string>
+    <string name="play_update_bar_downloading_title">正在下载更新</string>
+    <string name="play_update_bar_downloading">来自 Play 商店…</string>
+    <string name="play_update_bar_downloading_bytes">%1$s / %2$s</string>
+    <string name="play_update_bar_install_title">新版本已就绪</string>
+    <string name="play_update_bar_install_subtitle">重启以应用</string>
+    <string name="play_update_bar_install_action">安装并重启</string>
+    <string name="settings_update_play_in_progress_body">来自 Google Play 的更新正在进行中。继续操作将打开 Play 以完成下载或安装。</string>
+    <string name="settings_update_resume_play">继续更新</string>
+
+    <!-- Rule detail — new fields -->
+    <string name="preview_rule">预览匹配的文件</string>
+    <string name="run_now">立即运行</string>
+    <string name="run_now_rule">立即运行规则</string>
+    <string name="rule_card_group">分组</string>
+    <string name="rule_group_filter_all">全部</string>
+    <string name="rule_group_filter_ungrouped">未分组</string>
+    <string name="rule_group_filter_chip_count">%1$s（%2$d）</string>
+    <string name="rule_group_sheet_title">规则分组</string>
+    <string name="rule_group_sheet_subtitle_single">为 %1$s 选择分组</string>
+    <string name="rule_group_sheet_subtitle_multiple">为 %1$s 条所选规则选择分组</string>
+    <string name="rule_group_name_counter">%1$d/%2$d</string>
+    <string name="rule_group_new_label">新分组名称</string>
+    <string name="rule_group_new_placeholder">例如：文档、音乐</string>
+    <string name="rule_group_create_and_assign">创建</string>
+    <string name="rule_group_remove">从分组中移除</string>
+    <string name="rule_group_badge_cd">分组：%1$s</string>
+    <string name="rule_scan_subdirs_label">扫描子文件夹</string>
+    <string name="rule_scan_subdirs_support">将扫描子文件夹最多 32 层以查找匹配文件</string>
+    <string name="rule_recreate_subfolders_label">在目标位置镜像子文件夹</string>
+    <string name="rule_recreate_subfolders_support">在目标位置重现来源文件夹的层级结构，而不是将所有匹配文件直接保存在目标文件夹中</string>
+    <string name="rule_include_sidecars_label">包含伴随文件</string>
+    <string name="rule_include_sidecars_support">包含每个匹配的照片或视频的同名伴随文件（.xmp、.aae、.srt、.vtt、.nfo），如 clip.xmp 或 clip.mp4.xmp。与另一个不移动的文件共享的伴随文件会保留在原处。删除文件也会删除其伴随文件。</string>
+    <string name="rule_suppress_missing_source_card_label">隐藏来源文件夹缺失警告</string>
+    <string name="rule_suppress_missing_source_card_support">当来源文件夹缺失时，在规则页面隐藏警告。编辑此规则时你仍会看到警告。不适用于目标文件夹或访问丢失的情况。</string>
+    <string name="rule_toggle_tip_show_help">显示帮助</string>
+    <string name="rule_section_operation_title">操作</string>
+    <string name="rule_operation_mode_label">模式</string>
+    <string name="operation_move">移动</string>
+    <string name="operation_copy">复制</string>
+    <string name="operation_delete">删除</string>
+    <string name="file_operation_incomplete_copy">目标文件未接收到全部来源数据</string>
+    <string name="file_operation_source_changed_after_confirmation">确认删除后文件发生了变化，因此未被删除</string>
+    <string name="file_operation_source_changed_after_preview">预览后文件发生了变化，因此保留在原处</string>
+    <string name="file_operation_source_delete_failed">复制后无法删除来源文件</string>
+    <string name="rule_operation_delete_warning">注意：文件将被永久删除，且在任何地方都无法撤销。</string>
+    <string name="rule_delete_confirmation_scan_failed">无法确认将删除哪些文件。未做任何更改。</string>
+    <string name="delete_run_confirm_title">永久删除文件？</string>
+    <string name="delete_run_confirm_button">永久删除</string>
+    <plurals name="delete_run_confirm_message">
+        <item quantity="one">将永久删除 %1$d 个文件。此操作无法撤销。</item>
+        <item quantity="other">将永久删除 %1$d 个文件。此操作无法撤销。</item>
+    </plurals>
+    <string name="delete_run_confirm_more" tools:ignore="PluralsCandidate">…以及另外 %1$d 个</string>
+    <string name="rule_conflict_policy_label">如果文件已存在</string>
+    <string name="conflict_skip">跳过</string>
+    <string name="conflict_overwrite">覆盖</string>
+    <string name="conflict_rename">重命名</string>
+
+    <!-- Preview sheet -->
+    <string name="preview_title">预览</string>
+    <string name="preview_run">运行</string>
+    <!-- Preview sheet: the run shown in place once Run is tapped -->
+    <plurals name="preview_run_status_failed">
+        <item quantity="one">%1$d 个失败</item>
+        <item quantity="other">%1$d 个失败</item>
+    </plurals>
+    <plurals name="preview_run_status_cancelled">
+        <item quantity="one">%1$d 个已取消</item>
+        <item quantity="other">%1$d 个已取消</item>
+    </plurals>
+    <!-- A rule line in the preview sheet plus how its run ended, e.g. "6/10 files moved • 4 cancelled" -->
+    <string name="preview_run_line_with_status">%1$s • %2$s</string>
+    <string name="preview_run_done">完成</string>
+    <string name="preview_run_view_in_history">在历史中查看</string>
+    <string name="preview_empty">在所选来源文件夹中未找到匹配的文件</string>
+    <string name="preview_would_skip">将跳过</string>
+    <string name="preview_would_skip_shared_sidecar">将跳过 – 共享伴随文件</string>
+    <string name="preview_would_overwrite">将覆盖</string>
+    <string name="preview_destination_path">目标：%1$s</string>
+    <plurals name="preview_files_would_move">
+        <item quantity="one">将移动 %1$d 个文件</item>
+        <item quantity="other">将移动 %1$d 个文件</item>
+    </plurals>
+    <plurals name="preview_files_would_copy">
+        <item quantity="one">将复制 %1$d 个文件</item>
+        <item quantity="other">将复制 %1$d 个文件</item>
+    </plurals>
+    <plurals name="preview_files_would_delete">
+        <item quantity="one">将永久删除 %1$d 个文件</item>
+        <item quantity="other">将永久删除 %1$d 个文件</item>
+    </plurals>
+    <plurals name="preview_files_skipped_only">
+        <item quantity="one">将跳过 %1$d 个文件</item>
+        <item quantity="other">将跳过 %1$d 个文件</item>
+    </plurals>
+    <string name="preview_files_summary_with_skipped">%1$s，跳过 %2$d 个</string>
+    <string name="preview_file_size_bytes">%1$d B</string>
+    <string name="preview_file_size_kb">%1$d KB</string>
+    <string name="preview_file_size_mb">%1$d MB</string>
+    <string name="preview_file_size_gb">%1$.1f GB</string>
+
+    <!-- Template picker -->
+
+    <!-- Settings — history section -->
+    <string name="settings_log_retention">历史保留时长</string>
+    <string name="settings_log_retention_hint">更早的记录会自动删除</string>
+    <string name="log_retention_7_days">7 天</string>
+    <string name="log_retention_14_days">14 天</string>
+    <string name="log_retention_30_days">30 天</string>
+    <string name="log_retention_90_days">90 天</string>
+    <string name="log_retention_never">永久</string>
+
+    <!-- Notification actions -->
+    <string name="notification_action_undo">撤销</string>
+
+    <!-- Notification — run summary -->
+    <string name="notification_summary_channel_name">运行摘要</string>
+    <string name="notification_summary_channel_desc">每条规则运行完成后显示摘要</string>
+    <string name="notification_summary_title">%s 已完成</string>
+    <plurals name="notification_summary_body_partial">
+        <item quantity="one">已移动 %1$d 个，失败 %2$d 个</item>
+        <item quantity="other">已移动 %1$d 个，失败 %2$d 个</item>
+    </plurals>
+    <plurals name="notification_summary_body_partial_copied">
+        <item quantity="one">已复制 %1$d 个，失败 %2$d 个</item>
+        <item quantity="other">已复制 %1$d 个，失败 %2$d 个</item>
+    </plurals>
+
+    <!-- Advanced filters section -->
+    <string name="advanced_section_title">高级筛选</string>
+    <string name="advanced_section_subtitle">可选筛选条件，用于缩小匹配文件范围</string>
+    <string name="advanced_section_filters_active">筛选已启用</string>
+    <string name="advanced_filename_pattern_label">文件包含模式，每行一个</string>
+    <string name="advanced_filename_pattern_placeholder">例如：Screenshot_*</string>
+    <string name="advanced_regex_toggle_on">正则表达式 开</string>
+    <string name="advanced_regex_toggle_off">正则表达式 关</string>
+    <string name="advanced_filename_pattern_regex_placeholder">例如：^IMG_\\d{4}\\.(jpg|png)$</string>
+    <string name="advanced_min_size_label">最小大小（MB）</string>
+    <string name="advanced_max_size_label">最大大小（MB）</string>
+    <string name="advanced_min_age_label">最小时间（天）</string>
+    <string name="advanced_max_age_label">最大时间（天）</string>
+    <string name="rule_error_age_out_of_range" tools:ignore="PluralsCandidate">时间必须在 1 到 %1$d 天之间</string>
+    <string name="rule_error_minimum_age_exceeds_maximum">最小时间不能大于最大时间</string>
+    <string name="advanced_exclude_patterns_label">排除模式，每行一个</string>
+    <string name="advanced_exclude_placeholder">例如：cache/</string>
+    <string name="advanced_exclude_patterns_help">如何排除文件夹</string>
+    <string name="advanced_exclude_patterns_regex_placeholder">例如：\\.nomedia|.*\\.tmp</string>
+    <string name="advanced_pattern_regex_line_error">第 %1$d 行的正则表达式无效</string>
+    <string name="pattern_converted_to_regex">模式已转换为正则表达式</string>
+    <string name="pattern_converted_to_wildcards">模式已转换为通配符</string>
+    <string name="pattern_wildcard_switch_title">切换到通配符？</string>
+    <string name="pattern_wildcard_switch_confirm">仍然切换</string>
+    <plurals name="pattern_wildcard_switch_message">
+        <item quantity="one">第 %1$s 行是无法用通配符表示的正则表达式。它会保持原样，作为通配符时只匹配名称完全相同的文件。</item>
+        <item quantity="other">第 %1$s 行是无法用通配符表示的正则表达式。它们会保持原样，作为通配符时只匹配名称完全相同的文件。</item>
+    </plurals>
+    <string name="advanced_orientation_label">方向</string>
+    <string name="advanced_orientation_any">任意方向</string>
+    <string name="advanced_orientation_portrait">竖屏</string>
+    <string name="advanced_orientation_landscape">横屏</string>
+
+    <!-- Folder bookmarks -->
+    <string name="bookmark_toggle_cd">切换书签</string>
+    <string name="bookmarks_choose">书签</string>
+
+    <!-- FAQ -->
+    <string name="faq_title">帮助与常见问题</string>
+    <string name="faq_expand_all_cd">展开所有主题</string>
+    <string name="faq_collapse_all_cd">折叠所有主题</string>
+    <string name="faq_quick_action_folder_access">文件夹访问设置</string>
+    <string name="faq_quick_action_notifications">通知设置</string>
+    <string name="faq_search_hint">搜索帮助主题</string>
+    <string name="faq_clear_search">清除搜索</string>
+    <string name="faq_no_results_title">没有匹配的帮助主题</string>
+    <string name="faq_no_results_body">试试更简单的搜索，或不使用筛选浏览下面的部分</string>
+    <string name="faq_action_switch_full_access">在设置中切换模式</string>
+    <string name="faq_action_notification_settings">打开通知设置</string>
+
+    <!-- File type dialog strings -->
+    <string name="file_type_dialog_title">添加文件类型</string>
+    <string name="file_type_dialog_label">文件扩展名</string>
+    <string name="file_type_dialog_placeholder">jpg, png, mp3</string>
+    <string name="file_type_dialog_supporting_text">用逗号分隔扩展名</string>
+    <string name="file_type_dialog_add">添加</string>
+    <string name="file_type_add_type">添加类型</string>
+    <string name="file_type_use_template">使用模板</string>
+    <string name="file_type_remove_content_description">移除 %1$s</string>
+    <string name="file_type_all_files">所有文件</string>
+    <string name="file_type_no_extension">无扩展名</string>
+    <string name="rule_all_files_warning">此规则将针对所选来源文件夹中的所有文件。</string>
+    <string name="rule_conflict_no_ext_pattern">警告：此规则针对“无扩展名”，但文件名模式要求“.%1$s”。不会匹配任何文件。</string>
+    <string name="rule_conflict_ext_mismatch">警告：文件名模式要求“.%1$s”，但它不在你选择的文件类型中。不会匹配任何文件。</string>
+    <string name="rule_conflict_invalid_size">警告：最小文件大小大于最大文件大小。不会匹配任何文件。</string>
+    <string name="rule_conflict_invalid_age">警告：最小文件时间大于最大文件时间。不会匹配任何文件。</string>
+    <string name="rule_conflict_exclude_all">警告：排除模式“%1$s”将排除所有文件。不会匹配任何文件。</string>
+</resources>
