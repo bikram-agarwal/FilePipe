@@ -1,13 +1,15 @@
 package dev.bikram.filepipe.ui.screens.history
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.insertSeparators
 import androidx.paging.map
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.bikram.filepipe.R
@@ -27,7 +29,6 @@ import dev.bikram.filepipe.domain.usecase.RulesAutoExportTrigger
 import dev.bikram.filepipe.domain.usecase.ScheduleRulesUseCase
 import dev.bikram.filepipe.domain.usecase.UndoRunUseCase
 import dev.bikram.filepipe.ui.feedback.toUserMessage
-import dev.bikram.filepipe.ui.navigation.Screen
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -47,7 +48,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import javax.inject.Inject
 
 enum class HistoryStatusSection {
     SUCCESS,
@@ -100,11 +100,11 @@ data class HistoryUiState(
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
+@HiltViewModel(assistedFactory = HistoryViewModel.Factory::class)
 class HistoryViewModel
-    @Inject
+    @AssistedInject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        @Assisted filterRuleId: Long?,
         private val runHistoryRepository: RunHistoryRepository,
         private val ruleRepository: RuleRepository,
         private val scheduleRulesUseCase: ScheduleRulesUseCase,
@@ -113,10 +113,12 @@ class HistoryViewModel
         private val userPreferencesRepository: UserPreferencesRepository,
         @param:ApplicationContext private val appContext: Context,
     ) : ViewModel() {
-        val filterRuleId: Long? =
-            savedStateHandle
-                .get<Long>(Screen.HistoryForRule.ARG_RULE_ID)
-                ?.takeIf { it > 0 }
+        @AssistedFactory
+        interface Factory {
+            fun create(filterRuleId: Long?): HistoryViewModel
+        }
+
+        val filterRuleId: Long? = filterRuleId?.takeIf { it > 0 }
 
         private val _statusFilter = MutableStateFlow(HistoryStatusFilter.ALL)
         private val _viewMode = MutableStateFlow(HistoryViewMode.BY_DATE)

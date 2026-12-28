@@ -3,8 +3,10 @@ package dev.bikram.filepipe.ui.navigation
 import android.app.Activity
 import android.os.Build
 import android.text.format.Formatter
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -19,10 +21,13 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,8 +77,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleFloatingActionButton
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.WideNavigationRail
 import androidx.compose.material3.WideNavigationRailDefaults
 import androidx.compose.material3.WideNavigationRailItem
@@ -101,7 +104,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -125,6 +127,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -138,15 +141,16 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.graphics.shapes.Morph
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.scene.Scene
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
+import androidx.navigation3.ui.NavDisplay
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.bikram.filepipe.BuildConfig
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppPreferences
@@ -166,6 +170,8 @@ import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFloatingActionButton
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
 import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
+import dev.bikram.filepipe.ui.components.SelectionActionItem
+import dev.bikram.filepipe.ui.components.SelectionChromeState
 import dev.bikram.filepipe.ui.components.ThemeColoredEmptyHistoryIllustration
 import dev.bikram.filepipe.ui.components.ThemeColoredEmptyTrashIllustration
 import dev.bikram.filepipe.ui.components.UpdateChromeState
@@ -193,6 +199,11 @@ import dev.bikram.filepipe.ui.screens.settings.SettingsSectionKey
 import dev.bikram.filepipe.ui.screens.settings.SettingsViewModel
 import dev.bikram.filepipe.ui.screens.settings.launchAppShareChooser
 import dev.bikram.filepipe.ui.screens.settings.settingsSectionKeyForHighlight
+import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
+import dev.bikram.filepipe.ui.theme.LocalGradientBackgroundColors
+import dev.bikram.filepipe.ui.theme.LocalIsDark
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurEnabled
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.LocalReducedMotion
@@ -200,12 +211,13 @@ import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
 import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.MorphPolygonShape
 import dev.bikram.filepipe.ui.theme.ProgressiveBlurStyle
+import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.update.PlayInAppUpdateBannerUiState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private data class BottomNavItem(
+internal data class BottomNavItem(
     val screen: Screen,
     val label: Int,
     val symbolName: String,
@@ -230,8 +242,8 @@ private val bottomNavItems =
         ),
     )
 
-private val mainTabRouteOrdinals: Map<String, Int> =
-    bottomNavItems.mapIndexed { index, item -> item.screen.route to index }.toMap()
+private val mainTabOrdinals: Map<Screen, Int> =
+    bottomNavItems.mapIndexed { index, item -> item.screen to index }.toMap()
 
 /**
  * Stable identity for "which alert is showing" — Downloading progress updates map to the
@@ -259,19 +271,65 @@ fun AppNavigation(
     preferences: AppPreferences = AppPreferences(),
     pendingShortcutRepository: PendingShortcutRepository,
 ) {
-    val navController = rememberNavController()
+    // Lock from disk-backed snapshot (MainActivity) so the first frame does not use
+    // AppPreferences.DEFAULT.hasSeenIntro (false) and force onboarding on every cold start.
+    // Still stable for the activity so live hasSeenIntro updates do not change startDestination.
+    val lockedNavStartDestination =
+        remember(introSeenAtLaunch) {
+            if (introSeenAtLaunch) Screen.Rules else Screen.OnboardingTitle
+        }
+    val backStack = rememberNavBackStack(lockedNavStartDestination)
+    val currentScreen = backStack.lastOrNull() as? Screen
+
+    fun popBackStack() {
+        if (backStack.size > 1) {
+            backStack.removeLastOrNull()
+        }
+    }
+
+    fun pushSingleTop(screen: Screen) {
+        if (backStack.lastOrNull() == screen) return
+        // NavDisplay keys each entry by its NavKey; remove any earlier copy so duplicate keys
+        // can never coexist in the back stack (e.g. rapid double-taps or Faq -> Settings -> Faq).
+        backStack.removeAll { existing -> existing == screen }
+        backStack.add(screen)
+    }
+
+    // Pops to Screen.Rules rather than to a fixed launch destination: Rules is always the root
+    // once tabs are reachable (every onboarding exit re-roots onto it), so tab switches never
+    // stack up on top of each other and Back from History/Settings returns cleanly to Rules.
+    fun navigateToTab(tab: Screen) {
+        if (backStack.lastOrNull() == tab && (tab != Screen.Rules || backStack.size == 1)) {
+            return
+        }
+        val rulesIndex = backStack.indexOf(Screen.Rules)
+        if (rulesIndex >= 0) {
+            while (backStack.size > rulesIndex + 1) {
+                backStack.removeLastOrNull()
+            }
+            if (tab != Screen.Rules) {
+                backStack.add(tab)
+            }
+        } else {
+            backStack.clear()
+            backStack.add(Screen.Rules)
+            if (tab != Screen.Rules) {
+                backStack.add(tab)
+            }
+        }
+    }
+
+    fun replaceRootWith(vararg screens: Screen) {
+        backStack.clear()
+        screens.forEach { screen -> backStack.add(screen) }
+    }
+
     val pendingOpenHistory by pendingShortcutRepository.pendingOpenHistory.collectAsStateWithLifecycle()
     val pendingPreviewRuleId by pendingShortcutRepository.pendingPreviewRuleId.collectAsStateWithLifecycle()
     val pendingHistoryId by pendingShortcutRepository.pendingHistoryDetailId.collectAsStateWithLifecycle()
     val pendingOpenSettingsUpdates by pendingShortcutRepository.pendingOpenSettingsForUpdates.collectAsStateWithLifecycle()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-    val navRoute = currentDestination?.route
 
-    val showBottomBar =
-        bottomNavItems.any {
-            currentDestination?.hierarchy?.any { destination -> destination.route == it.screen.route } == true
-        }
+    val showBottomBar = currentScreen != null && currentScreen in mainTabOrdinals
     val windowAdaptiveInfo = LocalSystemWindowAdaptiveInfo.current ?: currentWindowAdaptiveInfoV2()
     val navigationSuiteType =
         NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(windowAdaptiveInfo)
@@ -293,28 +351,14 @@ fun AppNavigation(
     val useNavigationSuiteScaffold = useListDetailPanes
     val showFloatingBottomBar = showBottomBar && !useNavigationSuiteScaffold
 
-    val isRuleDetailRoute =
-        currentDestination?.hierarchy?.any { destination ->
-            destination.route == Screen.RuleDetail.route
-        } == true
-    val isHistoryDetailRoute =
-        currentDestination?.hierarchy?.any { destination ->
-            destination.route == Screen.HistoryDetail.route
-        } == true
-    val isFaqRoute =
-        currentDestination?.hierarchy?.any { destination ->
-            destination.route == Screen.Faq.route
-        } == true
-    val isDevOptionsRoute =
-        currentDestination?.hierarchy?.any { destination ->
-            destination.route == Screen.DevOptions.route
-        } == true
+    val isRuleDetailRoute = currentScreen is Screen.RuleDetail
+    val isHistoryDetailRoute = currentScreen is Screen.HistoryDetail
+    val isFaqRoute = currentScreen is Screen.Faq
+    val isDevOptionsRoute = currentScreen == Screen.DevOptions
     val isOnboardingRoute =
-        currentDestination?.hierarchy?.any { destination ->
-            destination.route == Screen.OnboardingTitle.route ||
-                destination.route == Screen.OnboardingPermissions.route ||
-                destination.route == Screen.OnboardingRuleWizard.route
-        } == true
+        currentScreen == Screen.OnboardingTitle ||
+            currentScreen == Screen.OnboardingPermissions ||
+            currentScreen == Screen.OnboardingRuleWizard
     val showNavigationSuiteScaffold = useNavigationSuiteScaffold && !isOnboardingRoute
 
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -322,7 +366,12 @@ fun AppNavigation(
     val floatingBarHeight = 64.dp
 
     // Activity-scoped VMs for nav bar FAB actions
-    val historyVm: HistoryViewModel = hiltViewModel()
+    val historyVm: HistoryViewModel =
+        hiltViewModel(
+            creationCallback = { factory: HistoryViewModel.Factory ->
+                factory.create(filterRuleId = null)
+            },
+        )
     val settingsVm: SettingsViewModel = hiltViewModel()
     val updateVm: FilePipeUpdateViewModel = hiltViewModel()
     val hasAnyHistory by historyVm.hasAnyHistory.collectAsStateWithLifecycle()
@@ -337,6 +386,7 @@ fun AppNavigation(
     val updatePromoDismissed by updateVm.updatePromoBannerDismissedThisSession.collectAsStateWithLifecycle()
     var settingsHighlightSection by remember { mutableStateOf<String?>(null) }
     var openNewRuleInPane by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var rulesSelectionChrome by remember { mutableStateOf<SelectionChromeState?>(null) }
     var alertBarsExpanded by rememberSaveable { mutableStateOf(false) }
     var lastPresentedAlertKey by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -400,10 +450,7 @@ fun AppNavigation(
     /** Extra top blur under History filter chips (must match [isHistoryFilterRoute] detection). */
     val historyFilterChipsBand = 96.dp
     val isHistoryFilterRoute =
-        currentDestination?.hierarchy?.any { destination ->
-            destination.route == Screen.History.route ||
-                (destination.route?.startsWith("history_for_rule") == true)
-        } == true
+        currentScreen == Screen.History || currentScreen is Screen.HistoryForRule
     val fullScreenBottomBlurShort = navBarInset + 48.dp
     val fullScreenBottomBlurRuleEdit = navBarInset + 88.dp
     val bottomBlurHeightDp =
@@ -413,9 +460,9 @@ fun AppNavigation(
             // Two-pane (tablet/landscape) has no floating bottom bar to fade content under, so a
             // tall bottom blur is purely decorative and was obscuring the bottom of detail-pane
             // content. Fade only under the system navigation bar here.
-            useNavigationSuiteScaffold && navRoute != Screen.Rules.route -> navBarInset
+            useNavigationSuiteScaffold && currentScreen != Screen.Rules -> navBarInset
 
-            useNavigationSuiteScaffold && navRoute == Screen.Rules.route -> navBarInset + 96.dp
+            useNavigationSuiteScaffold && currentScreen == Screen.Rules -> navBarInset + 96.dp
 
             showFloatingBottomBar -> scrimHeight
 
@@ -437,7 +484,10 @@ fun AppNavigation(
                 },
         )
     val density = LocalDensity.current
-    val bottomBlurHeightPx = with(density) { bottomBlurHeightDp.toPx() }
+    // When Liquid Glass is active, drop the bottom pre-blur/scrim band behind the floating pill
+    // so scrolling cards stay crisp right into the glass lens's live optical refraction.
+    val bottomBlurHeightPx =
+        if (preferences.liquidGlassEnabled) 0f else with(density) { bottomBlurHeightDp.toPx() }
 
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showEmptyTrashDialog by remember { mutableStateOf(false) }
@@ -448,26 +498,17 @@ fun AppNavigation(
     val devOptionsFadeSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
 
     val openSettingsRoot: () -> Unit = {
-        if (navController.currentDestination?.route != Screen.Settings.route) {
-            val poppedToSettings = navController.popBackStack(Screen.Settings.route, inclusive = false)
-            if (!poppedToSettings) {
-                navController.navigate(Screen.Settings.route) {
-                    popUpTo(Screen.Rules.route) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
+        if (currentScreen != Screen.Settings) {
+            val settingsIndex = backStack.indexOfLast { entry -> entry == Screen.Settings }
+            if (settingsIndex >= 0) {
+                while (backStack.size > settingsIndex + 1) {
+                    backStack.removeLastOrNull()
                 }
+            } else {
+                navigateToTab(Screen.Settings)
             }
         }
     }
-
-    // Lock from disk-backed snapshot (MainActivity) so the first frame does not use
-    // AppPreferences.DEFAULT.hasSeenIntro (false) and force onboarding on every cold start.
-    // Still stable for the activity so live hasSeenIntro updates do not change startDestination.
-    val lockedNavStartDestination =
-        remember(introSeenAtLaunch) {
-            if (introSeenAtLaunch) Screen.Rules.route else Screen.OnboardingTitle.route
-        }
 
     LaunchedEffect(hasSeenIntro, preferences.updateCheckSchedule) {
         if (hasSeenIntro &&
@@ -478,73 +519,46 @@ fun AppNavigation(
         }
     }
 
-    LaunchedEffect(hasSeenIntro, pendingOpenSettingsUpdates, navController) {
+    LaunchedEffect(hasSeenIntro, pendingOpenSettingsUpdates) {
         if (!pendingOpenSettingsUpdates || !hasSeenIntro) return@LaunchedEffect
         openSettingsRoot()
         updateVm.requestOpenSheet()
         pendingShortcutRepository.clearPendingOpenSettingsForUpdates()
     }
 
-    LaunchedEffect(hasSeenIntro, openSheetRequested, navController, currentDestination?.route) {
+    LaunchedEffect(hasSeenIntro, openSheetRequested, currentScreen) {
         if (!openSheetRequested || !hasSeenIntro) return@LaunchedEffect
         openSettingsRoot()
     }
 
-    LaunchedEffect(hasSeenIntro, pendingPreviewRuleId, navController) {
+    LaunchedEffect(hasSeenIntro, pendingPreviewRuleId) {
         if (pendingPreviewRuleId == null || !hasSeenIntro) return@LaunchedEffect
         // A launcher shortcut opens its rule's preview sheet, which lives on the Rules tab. Only
         // navigate here: RulesScreen consumes the request (RulesViewModel.previewPendingShortcutRules)
         // once it is on screen, so the request survives until the sheet can actually show.
-        navController.navigate(Screen.Rules.route) {
-            popUpTo(Screen.Rules.route) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
+        navigateToTab(Screen.Rules)
     }
 
-    LaunchedEffect(hasSeenIntro, pendingOpenHistory, navController) {
+    LaunchedEffect(hasSeenIntro, pendingOpenHistory) {
         if (!pendingOpenHistory || !hasSeenIntro) return@LaunchedEffect
-        navController.navigate(Screen.History.route) {
-            popUpTo(Screen.Rules.route) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
+        navigateToTab(Screen.History)
         pendingShortcutRepository.clearPendingOpenHistory()
     }
 
-    LaunchedEffect(hasSeenIntro, pendingHistoryId, navController) {
+    LaunchedEffect(hasSeenIntro, pendingHistoryId) {
         val historyId = pendingHistoryId ?: return@LaunchedEffect
         if (!hasSeenIntro) return@LaunchedEffect
         // Plant the History tab underneath first, same as pendingOpenHistory above, so back
         // navigation from the detail screen lands on History instead of falling through to
         // whatever the default start tab is.
-        navController.navigate(Screen.History.route) {
-            popUpTo(Screen.Rules.route) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
-        }
-        navController.navigate(Screen.HistoryDetail.createRoute(historyId)) {
-            launchSingleTop = true
-        }
+        navigateToTab(Screen.History)
+        pushSingleTop(Screen.HistoryDetail(historyId))
         pendingShortcutRepository.clearPendingHistoryDetail()
     }
 
-    val primaryTabRoute =
-        navRoute != null &&
-            (
-                navRoute == Screen.Rules.route ||
-                    navRoute == Screen.History.route ||
-                    navRoute == Screen.Settings.route
-            )
     val topBlurSmallChrome = statusBarInset + 56.dp
     val topBlurHeightDp =
-        if ((navRoute == Screen.Rules.route || navRoute == Screen.Settings.route) && !useListDetailPanes) {
+        if ((currentScreen == Screen.Rules || currentScreen == Screen.Settings) && !useListDetailPanes) {
             0.dp
         } else if (isDevOptionsRoute) {
             topBlurSmallChrome + 48.dp
@@ -573,16 +587,16 @@ fun AppNavigation(
                     isDevOptionsRoute -> 0.42f
                     isHistoryDetailRoute -> 0.30f
                     isHistoryFilterRoute -> 0.52f
-                    navRoute == Screen.Rules.route -> 0.46f
-                    navRoute == Screen.Settings.route -> 0.40f
+                    currentScreen == Screen.Rules -> 0.46f
+                    currentScreen == Screen.Settings -> 0.40f
                     else -> 0.34f
                 }
             val primaryTabBottomBlurBoost =
                 showFloatingBottomBar &&
                     (
-                        navRoute == Screen.Rules.route ||
-                            navRoute == Screen.History.route ||
-                            navRoute == Screen.Settings.route
+                        currentScreen == Screen.Rules ||
+                            currentScreen == Screen.History ||
+                            currentScreen == Screen.Settings
                     )
             val overlayAlphaBottom =
                 if (primaryTabBottomBlurBoost) {
@@ -613,11 +627,7 @@ fun AppNavigation(
             )
         }
 
-    val currentTab =
-        bottomNavItems
-            .find { item ->
-                currentDestination?.hierarchy?.any { it.route == item.screen.route } == true
-            }?.screen
+    val currentTab = currentScreen?.takeIf { screen -> screen in mainTabOrdinals }
 
     if (showClearHistoryDialog && (if (isHistoryFilterActive) hasAnyVisibleHistory else hasAnyHistory)) {
         FilePipeConfirmDialog(
@@ -674,573 +684,406 @@ fun AppNavigation(
             val hostContext = LocalContext.current
             val openUpdateSheetFromChrome = {
                 updateVm.requestOpenSheet()
-                navController.navigate(Screen.Settings.route) {
-                    popUpTo(Screen.Rules.route) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
+                navigateToTab(Screen.Settings)
             }
             val installReadyUpdate = {
                 updateVm.completePlayFlexibleUpdateIfReady(hostContext as? Activity)
             }
+            val gradientBgColors = LocalGradientBackgroundColors.current
+            val tabBackdropBaseColor =
+                if (effectiveUseGradientBackground) {
+                    gradientBgColors.gradientBase
+                } else {
+                    gradientBgColors.pageBackground
+                }
+            val tabBackdrop =
+                rememberLayerBackdrop {
+                    drawRect(tabBackdropBaseColor)
+                    drawContent()
+                }
             Box(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (preferences.liquidGlassEnabled && showFloatingBottomBar) {
+                                Modifier.layerBackdrop(tabBackdrop)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
                     SharedTransitionLayout(
                         modifier =
                             Modifier
                                 .weight(1f)
                                 .fillMaxWidth(),
                     ) {
-                        NavHost(
+                        NavDisplay(
                             modifier =
                                 Modifier
                                     .fillMaxSize()
                                     .background(Color.Transparent),
-                            navController = navController,
-                            startDestination = lockedNavStartDestination,
-                            enterTransition = {
-                                primaryTabEnterTransition(
+                            backStack = backStack,
+                            onBack = { popBackStack() },
+                            entryDecorators =
+                                listOf(
+                                    rememberSaveableStateHolderNavEntryDecorator(),
+                                    rememberViewModelStoreNavEntryDecorator(),
+                                ),
+                            transitionSpec = {
+                                filePipeNavTransition(
+                                    isPop = false,
                                     reducedMotion = reducedMotion,
                                     verticalMotion = useNavigationSuiteScaffold,
                                     spatialSpec = navSpatialSpec,
                                     fadeInSpec = navFadeInSpec,
-                                )
-                                    ?: if (reducedMotion) {
-                                        EnterTransition.None
-                                    } else {
-                                        slideInHorizontally(animationSpec = navSpatialSpec) { it } +
-                                            fadeIn(animationSpec = navFadeInSpec)
-                                    }
-                            },
-                            exitTransition = {
-                                primaryTabExitTransition(
-                                    reducedMotion = reducedMotion,
-                                    verticalMotion = useNavigationSuiteScaffold,
-                                    spatialSpec = navSpatialSpec,
                                     fadeOutSpec = navFadeOutSpec,
+                                    devOptionsFadeSpec = devOptionsFadeSpec,
                                 )
-                                    ?: if (reducedMotion) {
-                                        ExitTransition.None
-                                    } else {
-                                        slideOutHorizontally(animationSpec = navSpatialSpec) { -it / 3 } +
-                                            fadeOut(animationSpec = navFadeOutSpec)
-                                    }
                             },
-                            popEnterTransition = {
-                                primaryTabEnterTransition(
+                            popTransitionSpec = {
+                                filePipeNavTransition(
+                                    isPop = true,
                                     reducedMotion = reducedMotion,
                                     verticalMotion = useNavigationSuiteScaffold,
                                     spatialSpec = navSpatialSpec,
                                     fadeInSpec = navFadeInSpec,
-                                )
-                                    ?: if (reducedMotion) {
-                                        EnterTransition.None
-                                    } else {
-                                        slideInHorizontally(animationSpec = navSpatialSpec) { -it } +
-                                            fadeIn(animationSpec = navFadeInSpec)
-                                    }
-                            },
-                            popExitTransition = {
-                                primaryTabExitTransition(
-                                    reducedMotion = reducedMotion,
-                                    verticalMotion = useNavigationSuiteScaffold,
-                                    spatialSpec = navSpatialSpec,
                                     fadeOutSpec = navFadeOutSpec,
+                                    devOptionsFadeSpec = devOptionsFadeSpec,
                                 )
-                                    ?: if (reducedMotion) {
-                                        ExitTransition.None
-                                    } else {
-                                        slideOutHorizontally(animationSpec = navSpatialSpec) { it } +
-                                            fadeOut(animationSpec = navFadeOutSpec)
-                                    }
                             },
-                            // Navigation Compose 2.10 routes the back *gesture* through these and
-                            // ignores popEnterTransition/popExitTransition above, which only run for
-                            // a tapped back. Its default predictivePopExitTransition is
-                            // scaleOut(0.7f), so leaving these unset makes a swipe zoom the screen
-                            // out instead of sliding it. Reuse the exact same tab-slide logic the
-                            // tapped pop uses (primaryTabEnterTransition/primaryTabExitTransition)
-                            // instead of keying direction off which screen edge the gesture started
-                            // from - the swipe-edge param doesn't correlate with tab order, so it
-                            // could slide the wrong way depending on where the user's thumb started.
-                            // Parity: Remember hit and fixed the same regression in NavGraph.kt
-                            // (mainTabEnterTransition/mainTabExitTransition with pop = true).
-                            predictivePopEnterTransition = {
-                                primaryTabEnterTransition(
+                            // Reuse the same tab-slide logic the tapped pop uses instead of
+                            // keying direction off the swipe edge (which doesn't correlate with
+                            // tab order).
+                            predictivePopTransitionSpec = {
+                                filePipeNavTransition(
+                                    isPop = true,
                                     reducedMotion = reducedMotion,
                                     verticalMotion = useNavigationSuiteScaffold,
                                     spatialSpec = navSpatialSpec,
                                     fadeInSpec = navFadeInSpec,
-                                )
-                                    ?: if (reducedMotion) {
-                                        EnterTransition.None
-                                    } else {
-                                        slideInHorizontally(animationSpec = navSpatialSpec) { -it } +
-                                            fadeIn(animationSpec = navFadeInSpec)
-                                    }
-                            },
-                            predictivePopExitTransition = {
-                                primaryTabExitTransition(
-                                    reducedMotion = reducedMotion,
-                                    verticalMotion = useNavigationSuiteScaffold,
-                                    spatialSpec = navSpatialSpec,
                                     fadeOutSpec = navFadeOutSpec,
+                                    devOptionsFadeSpec = devOptionsFadeSpec,
                                 )
-                                    ?: if (reducedMotion) {
-                                        ExitTransition.None
-                                    } else {
-                                        slideOutHorizontally(animationSpec = navSpatialSpec) { it } +
-                                            fadeOut(animationSpec = navFadeOutSpec)
-                                    }
                             },
-                        ) {
-                            val sharedTransitionScope = this@SharedTransitionLayout
-                            composable(
-                                route = Screen.OnboardingTitle.route,
-                            ) {
-                                OnboardingTitleScreen(
-                                    onLetsBegan = {
-                                        navController.navigate(Screen.OnboardingPermissions.route)
-                                    },
-                                )
-                            }
-
-                            composable(Screen.OnboardingPermissions.route) {
-                                OnboardingPermissionsScreen(
-                                    onContinue = {
-                                        navController.navigate(Screen.OnboardingRuleWizard.route) {
-                                            launchSingleTop = true
-                                        }
-                                    },
-                                    onOpenStorageAccessFaq = {
-                                        navController.navigate(Screen.Faq.createRoute(Screen.Faq.FOCUS_STORAGE_ACCESS))
-                                    },
-                                )
-                            }
-
-                            composable(Screen.OnboardingRuleWizard.route) {
-                                OnboardingRuleWizardScreen(
-                                    onBackToPermissions = {
-                                        navController.popBackStack()
-                                    },
-                                    onUseTemplate = { templateIndex ->
-                                        navController.navigate(Screen.Rules.route) {
-                                            popUpTo(navController.graph.id) { inclusive = true }
-                                        }
-                                        navController.navigate(
-                                            Screen.RuleDetail.createRoute(
-                                                templateIndex = templateIndex,
-                                                skipTemplatePicker = true,
-                                            ),
+                            entryProvider =
+                                entryProvider {
+                                    val sharedTransitionScope = this@SharedTransitionLayout
+                                    entry<Screen.OnboardingTitle> {
+                                        OnboardingTitleScreen(
+                                            onLetsBegan = {
+                                                pushSingleTop(Screen.OnboardingPermissions)
+                                            },
                                         )
-                                        settingsVm.markIntroSeen()
-                                    },
-                                    onStartBlank = {
-                                        navController.navigate(Screen.Rules.route) {
-                                            popUpTo(navController.graph.id) { inclusive = true }
-                                        }
-                                        navController.navigate(
-                                            Screen.RuleDetail.createRoute(skipTemplatePicker = true),
-                                        )
-                                        settingsVm.markIntroSeen()
-                                    },
-                                    onSkip = {
-                                        navController.navigate(Screen.Rules.route) {
-                                            popUpTo(navController.graph.id) { inclusive = true }
-                                        }
-                                        settingsVm.markIntroSeen()
-                                    },
-                                )
-                            }
+                                    }
 
-                            composable(Screen.Rules.route) {
-                                if (useListDetailPanes) {
-                                    RulesTwoPaneRoute(
-                                        paneScaffoldDirective = paneScaffoldDirective,
-                                        contentPadding = primaryTabContentPadding,
-                                        onOpenRuleDetail = { ruleId ->
-                                            navController.navigate(Screen.RuleDetail.createRoute(ruleId))
-                                        },
-                                        onOpenNewRule = {
-                                            navController.navigate(Screen.RuleDetail.createRoute())
-                                        },
-                                        onOpenFaq = { focusSection -> navController.navigate(Screen.Faq.createRoute(focusSection)) },
-                                        onNavigateToHistoryDetail = { historyId ->
-                                            navController.navigate(Screen.HistoryDetail.createRoute(historyId)) {
-                                                launchSingleTop = true
-                                            }
-                                        },
-                                        onNavigateToHistoryList = {
-                                            navController.navigate(Screen.History.route) {
-                                                popUpTo(Screen.Rules.route) {
-                                                    saveState = true
-                                                }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        },
-                                        onNavigateToRuleHistory = { ruleId ->
-                                            navController.navigate(Screen.HistoryForRule.createRoute(ruleId))
-                                        },
-                                        onRegisterOpenNewRuleInPane = { openNewRuleInPane = it },
-                                        settingsViewModel = settingsVm,
-                                        updateVm = updateVm,
-                                    )
-                                } else {
-                                    RulesScreen(
-                                        contentPadding = primaryTabContentPadding,
-                                        onEditRule = { ruleId -> navController.navigate(Screen.RuleDetail.createRoute(ruleId)) },
-                                        onNavigateToHistoryDetail = { historyId ->
-                                            navController.navigate(Screen.HistoryDetail.createRoute(historyId)) {
-                                                launchSingleTop = true
-                                            }
-                                        },
-                                        onNavigateToHistoryList = {
-                                            navController.navigate(Screen.History.route) {
-                                                popUpTo(Screen.Rules.route) {
-                                                    saveState = true
-                                                }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        },
-                                        onNavigateToRuleHistory = { ruleId ->
-                                            navController.navigate(Screen.HistoryForRule.createRoute(ruleId))
-                                        },
-                                    )
-                                }
-                            }
-                            composable(
-                                route = Screen.RuleDetail.route,
-                                arguments =
-                                    listOf(
-                                        navArgument(Screen.RuleDetail.ARG_RULE_ID) {
-                                            type = NavType.LongType
-                                        },
-                                        navArgument(Screen.RuleDetail.ARG_TEMPLATE_INDEX) {
-                                            type = NavType.IntType
-                                            defaultValue = -1
-                                        },
-                                        navArgument(Screen.RuleDetail.ARG_SKIP_TEMPLATE_PICKER) {
-                                            type = NavType.BoolType
-                                            defaultValue = false
-                                        },
-                                    ),
-                            ) {
-                                RuleDetailScreen(
-                                    onNavigateBack = { navController.popBackStack() },
-                                    onOpenFaq = { focusSection -> navController.navigate(Screen.Faq.createRoute(focusSection)) },
-                                )
-                            }
-                            composable(Screen.History.route) {
-                                if (useListDetailPanes) {
-                                    HistoryTwoPaneRoute(
-                                        paneScaffoldDirective = paneScaffoldDirective,
-                                        contentPadding = primaryTabContentPadding,
-                                        onOpenHistoryDetail = { historyId ->
-                                            navController.navigate(Screen.HistoryDetail.createRoute(historyId))
-                                        },
-                                        onNavigateBack = null,
-                                        onOpenIntro = {
-                                            navController.navigate(Screen.OnboardingTitle.route)
-                                        },
-                                        onOpenHelp = {
-                                            navController.navigate(Screen.Faq.createRoute())
-                                        },
-                                        onOpenDevOptions = {
-                                            navController.navigate(Screen.DevOptions.route) {
-                                                launchSingleTop = true
-                                            }
-                                        },
-                                        paneFabContent = {
-                                            MainNavFabSlot(
-                                                currentTab = Screen.History,
-                                                hasAnyHistory = hasAnyHistory,
-                                                isHistoryFilterActive = isHistoryFilterActive,
-                                                hasAnyVisibleHistory = hasAnyVisibleHistory,
-                                                historySection = historySection,
-                                                hasAnyTrashedRules = hasAnyTrashedRules,
-                                                onAddRule = {},
-                                                onClearHistory = { showClearHistoryDialog = true },
-                                                onEmptyTrash = { showEmptyTrashDialog = true },
-                                                onShareApp = {},
-                                            )
-                                        },
-                                        viewModel = historyVm,
-                                        updateVm = updateVm,
-                                    )
-                                } else {
-                                    HistoryScreen(
-                                        contentPadding = primaryTabContentPadding,
-                                        onHistoryClick = { historyId ->
-                                            navController.navigate(Screen.HistoryDetail.createRoute(historyId))
-                                        },
-                                        onActivateTrashedRuleInDetailPane = { ruleId ->
-                                            navController.navigate(Screen.RuleDetail.createRoute(ruleId))
-                                        },
-                                        viewModel = historyVm,
-                                    )
-                                }
-                            }
-                            composable(
-                                route = Screen.Settings.route,
-                                enterTransition = {
-                                    if (initialState.destination.route == Screen.DevOptions.route) {
-                                        if (reducedMotion) {
-                                            EnterTransition.None
-                                        } else {
-                                            fadeIn(animationSpec = devOptionsFadeSpec)
-                                        }
-                                    } else {
-                                        null
-                                    }
-                                },
-                                exitTransition = {
-                                    if (targetState.destination.route == Screen.DevOptions.route) {
-                                        if (reducedMotion) {
-                                            ExitTransition.None
-                                        } else {
-                                            fadeOut(animationSpec = devOptionsFadeSpec)
-                                        }
-                                    } else {
-                                        null
-                                    }
-                                },
-                                popEnterTransition = {
-                                    if (initialState.destination.route == Screen.DevOptions.route) {
-                                        if (reducedMotion) {
-                                            EnterTransition.None
-                                        } else {
-                                            fadeIn(animationSpec = devOptionsFadeSpec)
-                                        }
-                                    } else {
-                                        null
-                                    }
-                                },
-                                popExitTransition = {
-                                    if (targetState.destination.route == Screen.DevOptions.route) {
-                                        if (reducedMotion) {
-                                            ExitTransition.None
-                                        } else {
-                                            fadeOut(animationSpec = devOptionsFadeSpec)
-                                        }
-                                    } else {
-                                        null
-                                    }
-                                },
-                            ) {
-                                CompositionLocalProvider(
-                                    LocalSharedTransitionScope provides sharedTransitionScope,
-                                    LocalNavAnimatedVisibilityScope provides this,
-                                ) {
-                                    if (useListDetailPanes) {
-                                        SettingsTwoPaneRoute(
-                                            paneScaffoldDirective = paneScaffoldDirective,
-                                            contentPadding = primaryTabContentPadding,
-                                            onOpenIntro = {
-                                                navController.navigate(Screen.OnboardingTitle.route)
+                                    entry<Screen.OnboardingPermissions>(
+                                        metadata = mapOf(NAV_ENTRY_SCREEN_METADATA_KEY to Screen.OnboardingPermissions),
+                                    ) {
+                                        OnboardingPermissionsScreen(
+                                            onContinue = {
+                                                pushSingleTop(Screen.OnboardingRuleWizard)
                                             },
-                                            onOpenFaqStorageSection = {
-                                                navController.navigate(Screen.Faq.createRoute(Screen.Faq.FOCUS_STORAGE_ACCESS))
+                                            onOpenStorageAccessFaq = {
+                                                pushSingleTop(Screen.Faq(Screen.Faq.FOCUS_STORAGE_ACCESS))
                                             },
-                                            onOpenHelp = {
-                                                navController.navigate(Screen.Faq.createRoute())
+                                        )
+                                    }
+
+                                    entry<Screen.OnboardingRuleWizard>(
+                                        metadata = mapOf(NAV_ENTRY_SCREEN_METADATA_KEY to Screen.OnboardingRuleWizard),
+                                    ) {
+                                        OnboardingRuleWizardScreen(
+                                            onBackToPermissions = {
+                                                popBackStack()
                                             },
-                                            onOpenDevOptions = {
-                                                navController.navigate(Screen.DevOptions.route) {
-                                                    launchSingleTop = true
-                                                }
-                                            },
-                                            paneFabContent = {
-                                                MainNavFabSlot(
-                                                    currentTab = Screen.Settings,
-                                                    hasAnyHistory = hasAnyHistory,
-                                                    isHistoryFilterActive = isHistoryFilterActive,
-                                                    hasAnyVisibleHistory = hasAnyVisibleHistory,
-                                                    historySection = historySection,
-                                                    hasAnyTrashedRules = hasAnyTrashedRules,
-                                                    onAddRule = {},
-                                                    onClearHistory = {},
-                                                    onEmptyTrash = {},
-                                                    onShareApp = { launchAppShareChooser(hostContext) },
+                                            onUseTemplate = { templateIndex ->
+                                                replaceRootWith(
+                                                    Screen.Rules,
+                                                    Screen.RuleDetail(
+                                                        templateIndex = templateIndex,
+                                                        skipTemplatePicker = true,
+                                                    ),
                                                 )
+                                                settingsVm.markIntroSeen()
                                             },
-                                            viewModel = settingsVm,
-                                            updateVm = updateVm,
-                                            onUpdateCheckStarted = { lastPresentedAlertKey = null },
-                                            highlightSectionKey = settingsHighlightSection,
-                                            onHighlightHandled = { settingsHighlightSection = null },
-                                        )
-                                    } else {
-                                        SettingsScreen(
-                                            contentPadding = primaryTabContentPadding,
-                                            onOpenIntro = {
-                                                navController.navigate(Screen.OnboardingTitle.route)
+                                            onStartBlank = {
+                                                replaceRootWith(
+                                                    Screen.Rules,
+                                                    Screen.RuleDetail(skipTemplatePicker = true),
+                                                )
+                                                settingsVm.markIntroSeen()
                                             },
-                                            onOpenFaqStorageSection = {
-                                                navController.navigate(Screen.Faq.createRoute(Screen.Faq.FOCUS_STORAGE_ACCESS))
+                                            onSkip = {
+                                                replaceRootWith(Screen.Rules)
+                                                settingsVm.markIntroSeen()
                                             },
-                                            onOpenHelp = {
-                                                navController.navigate(Screen.Faq.createRoute())
-                                            },
-                                            onOpenDevOptions = {
-                                                navController.navigate(Screen.DevOptions.route) {
-                                                    launchSingleTop = true
-                                                }
-                                            },
-                                            viewModel = settingsVm,
-                                            updateVm = updateVm,
-                                            onUpdateCheckStarted = { lastPresentedAlertKey = null },
-                                            highlightSectionKey = settingsHighlightSection,
-                                            onHighlightHandled = { settingsHighlightSection = null },
                                         )
                                     }
-                                }
-                            }
-                            composable(
-                                route = Screen.DevOptions.route,
-                                enterTransition = {
-                                    if (reducedMotion) {
-                                        EnterTransition.None
-                                    } else {
-                                        fadeIn(animationSpec = devOptionsFadeSpec)
-                                    }
-                                },
-                                exitTransition = {
-                                    if (reducedMotion) {
-                                        ExitTransition.None
-                                    } else {
-                                        fadeOut(animationSpec = devOptionsFadeSpec)
-                                    }
-                                },
-                                popEnterTransition = {
-                                    if (reducedMotion) {
-                                        EnterTransition.None
-                                    } else {
-                                        fadeIn(animationSpec = devOptionsFadeSpec)
-                                    }
-                                },
-                                popExitTransition = {
-                                    if (reducedMotion) {
-                                        ExitTransition.None
-                                    } else {
-                                        fadeOut(animationSpec = devOptionsFadeSpec)
-                                    }
-                                },
-                            ) {
-                                CompositionLocalProvider(
-                                    LocalSharedTransitionScope provides sharedTransitionScope,
-                                    LocalNavAnimatedVisibilityScope provides this,
-                                ) {
-                                    DevOptionsScreen(
-                                        contentPadding = primaryTabContentPadding,
-                                        onNavigateBack = { navController.popBackStack() },
-                                        updateVm = updateVm,
-                                    )
-                                }
-                            }
-                            composable(
-                                route = Screen.Faq.route,
-                                arguments =
-                                    listOf(
-                                        navArgument(Screen.Faq.ARG_FOCUS_SECTION) {
-                                            type = NavType.StringType
-                                            defaultValue = ""
-                                        },
-                                    ),
-                            ) { backStackEntry ->
-                                val focusSection =
-                                    backStackEntry.arguments?.getString(Screen.Faq.ARG_FOCUS_SECTION).orEmpty()
 
-                                /**
-                                 * Open the Settings section a help deep link points at, dismissing
-                                 * the help screen on the way.
-                                 *
-                                 * Identical to Remember's `goToSettingsFromHelp` - Settings is a
-                                 * real destination in both apps, so the same pop-else-navigate works
-                                 * in both. The fallback branch pops explicitly because the
-                                 * observable result must be that the target section is selected AND
-                                 * the help screen is gone; a bare `navigate` would leave help on the
-                                 * back stack under the Settings tab.
-                                 */
-                                val goToSettingsFromHelp: () -> Unit = {
-                                    val poppedToExistingSettings =
-                                        navController.popBackStack(Screen.Settings.route, inclusive = false)
-                                    if (!poppedToExistingSettings) {
-                                        navController.popBackStack()
-                                        navController.navigate(Screen.Settings.route) { launchSingleTop = true }
+                                    entry<Screen.Rules>(metadata = mapOf(NAV_ENTRY_SCREEN_METADATA_KEY to Screen.Rules)) {
+                                        if (useListDetailPanes) {
+                                            RulesTwoPaneRoute(
+                                                paneScaffoldDirective = paneScaffoldDirective,
+                                                contentPadding = primaryTabContentPadding,
+                                                onOpenRuleDetail = { ruleId ->
+                                                    pushSingleTop(Screen.RuleDetail(ruleId = ruleId))
+                                                },
+                                                onOpenNewRule = {
+                                                    pushSingleTop(Screen.RuleDetail())
+                                                },
+                                                onOpenFaq = { focusSection ->
+                                                    pushSingleTop(Screen.Faq(focusSection))
+                                                },
+                                                onNavigateToHistoryDetail = { historyId ->
+                                                    pushSingleTop(Screen.HistoryDetail(historyId))
+                                                },
+                                                onNavigateToHistoryList = {
+                                                    navigateToTab(Screen.History)
+                                                },
+                                                onNavigateToRuleHistory = { ruleId ->
+                                                    pushSingleTop(Screen.HistoryForRule(ruleId))
+                                                },
+                                                onRegisterOpenNewRuleInPane = { openNewRuleInPane = it },
+                                                settingsViewModel = settingsVm,
+                                                updateVm = updateVm,
+                                            )
+                                        } else {
+                                            RulesScreen(
+                                                contentPadding = primaryTabContentPadding,
+                                                onEditRule = { ruleId ->
+                                                    pushSingleTop(Screen.RuleDetail(ruleId = ruleId))
+                                                },
+                                                onNavigateToHistoryDetail = { historyId ->
+                                                    pushSingleTop(Screen.HistoryDetail(historyId))
+                                                },
+                                                onNavigateToHistoryList = {
+                                                    navigateToTab(Screen.History)
+                                                },
+                                                onNavigateToRuleHistory = { ruleId ->
+                                                    pushSingleTop(Screen.HistoryForRule(ruleId))
+                                                },
+                                                onSelectionChromeStateChange = { selectionState ->
+                                                    rulesSelectionChrome = selectionState
+                                                },
+                                            )
+                                        }
                                     }
-                                }
-                                val openFolderAccessInSettings: () -> Unit = {
-                                    settingsHighlightSection = "folder_access"
-                                    goToSettingsFromHelp()
-                                }
-                                FaqScreen(
-                                    initialFocusSectionId = focusSection,
-                                    onNavigateBack = { navController.popBackStack() },
-                                    onOpenFolderAccessInSettings = openFolderAccessInSettings,
-                                    onOpenSettingsNotifications = {
-                                        settingsHighlightSection = "notifications"
-                                        goToSettingsFromHelp()
-                                    },
-                                    onOpenAppNotificationSettings = {
-                                        settingsVm.openAppNotificationSettings()
-                                    },
-                                )
-                            }
-                            composable(
-                                route = Screen.HistoryDetail.route,
-                                arguments =
-                                    listOf(
-                                        navArgument(Screen.HistoryDetail.ARG_HISTORY_ID) {
-                                            type = NavType.LongType
-                                        },
-                                    ),
-                            ) {
-                                HistoryDetailScreen(onNavigateBack = { navController.popBackStack() })
-                            }
-                            composable(
-                                route = Screen.HistoryForRule.route,
-                                arguments =
-                                    listOf(
-                                        navArgument(Screen.HistoryForRule.ARG_RULE_ID) {
-                                            type = NavType.LongType
-                                        },
-                                    ),
-                            ) {
-                                if (useListDetailPanes) {
-                                    HistoryTwoPaneRoute(
-                                        paneScaffoldDirective = paneScaffoldDirective,
-                                        contentPadding = PaddingValues(),
-                                        onOpenHistoryDetail = { historyId ->
-                                            navController.navigate(Screen.HistoryDetail.createRoute(historyId))
-                                        },
-                                        onNavigateBack = { navController.popBackStack() },
-                                        onOpenIntro = {
-                                            navController.navigate(Screen.OnboardingTitle.route)
-                                        },
-                                        onOpenHelp = {
-                                            navController.navigate(Screen.Faq.createRoute())
-                                        },
-                                        onOpenDevOptions = {
-                                            navController.navigate(Screen.DevOptions.route) {
-                                                launchSingleTop = true
+
+                                    entry<Screen.RuleDetail> { key ->
+                                        RuleDetailScreen(
+                                            ruleId = key.ruleId,
+                                            templateIndex = key.templateIndex,
+                                            onNavigateBack = { popBackStack() },
+                                            onOpenFaq = { focusSection ->
+                                                pushSingleTop(Screen.Faq(focusSection))
+                                            },
+                                        )
+                                    }
+
+                                    entry<Screen.History>(metadata = mapOf(NAV_ENTRY_SCREEN_METADATA_KEY to Screen.History)) {
+                                        if (useListDetailPanes) {
+                                            HistoryTwoPaneRoute(
+                                                paneScaffoldDirective = paneScaffoldDirective,
+                                                contentPadding = primaryTabContentPadding,
+                                                onOpenHistoryDetail = { historyId ->
+                                                    pushSingleTop(Screen.HistoryDetail(historyId))
+                                                },
+                                                onNavigateBack = null,
+                                                onOpenIntro = {
+                                                    pushSingleTop(Screen.OnboardingTitle)
+                                                },
+                                                onOpenHelp = {
+                                                    pushSingleTop(Screen.Faq())
+                                                },
+                                                onOpenDevOptions = {
+                                                    pushSingleTop(Screen.DevOptions)
+                                                },
+                                                paneFabContent = {
+                                                    MainNavFabSlot(
+                                                        currentTab = Screen.History,
+                                                        hasAnyHistory = hasAnyHistory,
+                                                        isHistoryFilterActive = isHistoryFilterActive,
+                                                        hasAnyVisibleHistory = hasAnyVisibleHistory,
+                                                        historySection = historySection,
+                                                        hasAnyTrashedRules = hasAnyTrashedRules,
+                                                        onAddRule = {},
+                                                        onClearHistory = { showClearHistoryDialog = true },
+                                                        onEmptyTrash = { showEmptyTrashDialog = true },
+                                                        onShareApp = {},
+                                                    )
+                                                },
+                                                viewModel = historyVm,
+                                                updateVm = updateVm,
+                                            )
+                                        } else {
+                                            HistoryScreen(
+                                                contentPadding = primaryTabContentPadding,
+                                                onHistoryClick = { historyId ->
+                                                    pushSingleTop(Screen.HistoryDetail(historyId))
+                                                },
+                                                onActivateTrashedRuleInDetailPane = { ruleId ->
+                                                    pushSingleTop(Screen.RuleDetail(ruleId = ruleId))
+                                                },
+                                                viewModel = historyVm,
+                                            )
+                                        }
+                                    }
+
+                                    entry<Screen.Settings>(metadata = mapOf(NAV_ENTRY_SCREEN_METADATA_KEY to Screen.Settings)) {
+                                        CompositionLocalProvider(
+                                            LocalSharedTransitionScope provides sharedTransitionScope,
+                                            LocalNavAnimatedVisibilityScope provides LocalNavAnimatedContentScope.current,
+                                        ) {
+                                            if (useListDetailPanes) {
+                                                SettingsTwoPaneRoute(
+                                                    paneScaffoldDirective = paneScaffoldDirective,
+                                                    contentPadding = primaryTabContentPadding,
+                                                    onOpenIntro = {
+                                                        pushSingleTop(Screen.OnboardingTitle)
+                                                    },
+                                                    onOpenFaqStorageSection = {
+                                                        pushSingleTop(Screen.Faq(Screen.Faq.FOCUS_STORAGE_ACCESS))
+                                                    },
+                                                    onOpenHelp = {
+                                                        pushSingleTop(Screen.Faq())
+                                                    },
+                                                    onOpenDevOptions = {
+                                                        pushSingleTop(Screen.DevOptions)
+                                                    },
+                                                    paneFabContent = {
+                                                        MainNavFabSlot(
+                                                            currentTab = Screen.Settings,
+                                                            hasAnyHistory = hasAnyHistory,
+                                                            isHistoryFilterActive = isHistoryFilterActive,
+                                                            hasAnyVisibleHistory = hasAnyVisibleHistory,
+                                                            historySection = historySection,
+                                                            hasAnyTrashedRules = hasAnyTrashedRules,
+                                                            onAddRule = {},
+                                                            onClearHistory = {},
+                                                            onEmptyTrash = {},
+                                                            onShareApp = { launchAppShareChooser(hostContext) },
+                                                        )
+                                                    },
+                                                    viewModel = settingsVm,
+                                                    updateVm = updateVm,
+                                                    onUpdateCheckStarted = { lastPresentedAlertKey = null },
+                                                    highlightSectionKey = settingsHighlightSection,
+                                                    onHighlightHandled = { settingsHighlightSection = null },
+                                                )
+                                            } else {
+                                                SettingsScreen(
+                                                    contentPadding = primaryTabContentPadding,
+                                                    onOpenIntro = {
+                                                        pushSingleTop(Screen.OnboardingTitle)
+                                                    },
+                                                    onOpenFaqStorageSection = {
+                                                        pushSingleTop(Screen.Faq(Screen.Faq.FOCUS_STORAGE_ACCESS))
+                                                    },
+                                                    onOpenHelp = {
+                                                        pushSingleTop(Screen.Faq())
+                                                    },
+                                                    onOpenDevOptions = {
+                                                        pushSingleTop(Screen.DevOptions)
+                                                    },
+                                                    viewModel = settingsVm,
+                                                    updateVm = updateVm,
+                                                    onUpdateCheckStarted = { lastPresentedAlertKey = null },
+                                                    highlightSectionKey = settingsHighlightSection,
+                                                    onHighlightHandled = { settingsHighlightSection = null },
+                                                )
                                             }
-                                        },
-                                        updateVm = updateVm,
-                                    )
-                                } else {
-                                    HistoryScreen(
-                                        onHistoryClick = { historyId ->
-                                            navController.navigate(Screen.HistoryDetail.createRoute(historyId))
-                                        },
-                                        onNavigateBack = { navController.popBackStack() },
-                                    )
-                                }
-                            }
-                        }
+                                        }
+                                    }
+
+                                    entry<Screen.DevOptions>(metadata = mapOf(NAV_ENTRY_SCREEN_METADATA_KEY to Screen.DevOptions)) {
+                                        CompositionLocalProvider(
+                                            LocalSharedTransitionScope provides sharedTransitionScope,
+                                            LocalNavAnimatedVisibilityScope provides LocalNavAnimatedContentScope.current,
+                                        ) {
+                                            DevOptionsScreen(
+                                                contentPadding = primaryTabContentPadding,
+                                                onNavigateBack = { popBackStack() },
+                                                updateVm = updateVm,
+                                            )
+                                        }
+                                    }
+
+                                    entry<Screen.Faq> { key ->
+                                        /**
+                                         * Open the Settings section a help deep link points at, dismissing
+                                         * the help screen on the way.
+                                         */
+                                        val goToSettingsFromHelp: () -> Unit = {
+                                            val settingsIndex = backStack.indexOfLast { entry -> entry == Screen.Settings }
+                                            if (settingsIndex >= 0) {
+                                                while (backStack.size > settingsIndex + 1) {
+                                                    backStack.removeLastOrNull()
+                                                }
+                                            } else {
+                                                popBackStack()
+                                                pushSingleTop(Screen.Settings)
+                                            }
+                                        }
+                                        val openFolderAccessInSettings: () -> Unit = {
+                                            settingsHighlightSection = "folder_access"
+                                            goToSettingsFromHelp()
+                                        }
+                                        FaqScreen(
+                                            initialFocusSectionId = key.focusSection,
+                                            onNavigateBack = { popBackStack() },
+                                            onOpenFolderAccessInSettings = openFolderAccessInSettings,
+                                            onOpenSettingsNotifications = {
+                                                settingsHighlightSection = "notifications"
+                                                goToSettingsFromHelp()
+                                            },
+                                            onOpenAppNotificationSettings = {
+                                                settingsVm.openAppNotificationSettings()
+                                            },
+                                        )
+                                    }
+
+                                    entry<Screen.HistoryDetail> { key ->
+                                        HistoryDetailScreen(
+                                            historyId = key.historyId,
+                                            onNavigateBack = { popBackStack() },
+                                        )
+                                    }
+
+                                    entry<Screen.HistoryForRule> { key ->
+                                        if (useListDetailPanes) {
+                                            HistoryTwoPaneRoute(
+                                                paneScaffoldDirective = paneScaffoldDirective,
+                                                contentPadding = PaddingValues(),
+                                                filterRuleId = key.ruleId,
+                                                onOpenHistoryDetail = { historyId ->
+                                                    pushSingleTop(Screen.HistoryDetail(historyId))
+                                                },
+                                                onNavigateBack = { popBackStack() },
+                                                onOpenIntro = {
+                                                    pushSingleTop(Screen.OnboardingTitle)
+                                                },
+                                                onOpenHelp = {
+                                                    pushSingleTop(Screen.Faq())
+                                                },
+                                                onOpenDevOptions = {
+                                                    pushSingleTop(Screen.DevOptions)
+                                                },
+                                                updateVm = updateVm,
+                                            )
+                                        } else {
+                                            HistoryScreen(
+                                                filterRuleId = key.ruleId,
+                                                onHistoryClick = { historyId ->
+                                                    pushSingleTop(Screen.HistoryDetail(historyId))
+                                                },
+                                                onNavigateBack = { popBackStack() },
+                                            )
+                                        }
+                                    }
+                                },
+                        )
                     }
                 }
 
@@ -1289,73 +1132,71 @@ fun AppNavigation(
                 }
 
                 if (showFloatingBottomBar) {
+                    val activeSelectionChrome =
+                        if (currentTab == Screen.Rules) {
+                            rulesSelectionChrome?.takeIf { it.barActions.isNotEmpty() }
+                        } else {
+                            null
+                        }
                     // Same render path as Remember's chrome strip: the strip renders in a
                     // shared-transition overlay so the alert menu's unfurled bar can draw
                     // past the menu wrapper's bounds (the window-centered bar extends left
                     // of the leading FAB) without being clipped.
-                    SharedTransitionLayout(modifier = Modifier.matchParentSize()) {
-                        Box(Modifier.fillMaxSize()) {
-                            FloatingNavBar(
-                                items = bottomNavItems,
-                                currentDestination = currentDestination,
-                                // Pops to Screen.Rules rather than to graph.findStartDestination().
-                                // Rules is always the root of the back stack once tabs are
-                                // reachable - every onboarding exit re-roots onto it - but the
-                                // graph's *nominal* start destination stays OnboardingTitle for the
-                                // rest of a first-run session, and by then it is no longer on the
-                                // back stack at all. A popUpTo that matches nothing silently pops
-                                // nothing, so tab taps would stack up instead of returning to the
-                                // root. PARITY: same anchor as Remember's openMainTab.
-                                onItemClick = { item ->
-                                    navController.navigate(item.screen.route) {
-                                        popUpTo(Screen.Rules.route) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                leadingFab =
-                                    if (alertSummary.count == 0) {
-                                        null
-                                    } else {
-                                        {
-                                            // Phone: the same expandable alert FAB menu as
-                                            // Remember, riding the nav pill's leading slot with
-                                            // the bars centered over the whole chrome strip.
-                                            AlertFloatingActionButtonMenu(
-                                                expanded = alertBarsExpanded,
-                                                onExpandedChange = { expanded -> alertBarsExpanded = expanded },
-                                                summary = alertSummary,
-                                                updateState = updateBarState,
-                                                onUpdateClick = checkUpdateFromAlertBar,
-                                                onDismissUpdateAvailable = updateVm::dismissUpdatePromoBanner,
-                                                onInstallUpdate = installReadyUpdate,
-                                                centerBarsInWindow = true,
-                                            )
-                                        }
+                    CompositionLocalProvider(
+                        LocalLiquidGlassBackdrop provides
+                            if (preferences.liquidGlassEnabled) tabBackdrop else null,
+                    ) {
+                        SharedTransitionLayout(modifier = Modifier.matchParentSize()) {
+                            Box(Modifier.fillMaxSize()) {
+                                FloatingNavBar(
+                                    items = bottomNavItems,
+                                    currentScreen = currentScreen,
+                                    selectionChromeState = activeSelectionChrome,
+                                    onItemClick = { item ->
+                                        navigateToTab(item.screen)
                                     },
-                                fabContent = {
-                                    MainNavFabSlot(
-                                        currentTab = currentTab,
-                                        hasAnyHistory = hasAnyHistory,
-                                        isHistoryFilterActive = isHistoryFilterActive,
-                                        hasAnyVisibleHistory = hasAnyVisibleHistory,
-                                        historySection = historySection,
-                                        hasAnyTrashedRules = hasAnyTrashedRules,
-                                        onAddRule = {
-                                            openNewRuleInPane?.invoke() ?: navController.navigate(Screen.RuleDetail.createRoute())
+                                    leadingFab =
+                                        if (activeSelectionChrome != null || alertSummary.count == 0) {
+                                            null
+                                        } else {
+                                            {
+                                                // Phone: the same expandable alert FAB menu as
+                                                // Remember, riding the nav pill's leading slot with
+                                                // the bars centered over the whole chrome strip.
+                                                AlertFloatingActionButtonMenu(
+                                                    expanded = alertBarsExpanded,
+                                                    onExpandedChange = { expanded -> alertBarsExpanded = expanded },
+                                                    summary = alertSummary,
+                                                    updateState = updateBarState,
+                                                    onUpdateClick = checkUpdateFromAlertBar,
+                                                    onDismissUpdateAvailable = updateVm::dismissUpdatePromoBanner,
+                                                    onInstallUpdate = installReadyUpdate,
+                                                    centerBarsInWindow = true,
+                                                )
+                                            }
                                         },
-                                        onClearHistory = { showClearHistoryDialog = true },
-                                        onEmptyTrash = { showEmptyTrashDialog = true },
-                                        onShareApp = { launchAppShareChooser(hostContext) },
-                                    )
-                                },
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .renderInSharedTransitionScopeOverlay(zIndexInOverlay = 10f),
-                            )
+                                    fabContent = {
+                                        MainNavFabSlot(
+                                            currentTab = currentTab,
+                                            hasAnyHistory = hasAnyHistory,
+                                            isHistoryFilterActive = isHistoryFilterActive,
+                                            hasAnyVisibleHistory = hasAnyVisibleHistory,
+                                            historySection = historySection,
+                                            hasAnyTrashedRules = hasAnyTrashedRules,
+                                            onAddRule = {
+                                                openNewRuleInPane?.invoke() ?: pushSingleTop(Screen.RuleDetail())
+                                            },
+                                            onClearHistory = { showClearHistoryDialog = true },
+                                            onEmptyTrash = { showEmptyTrashDialog = true },
+                                            onShareApp = { launchAppShareChooser(hostContext) },
+                                        )
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .renderInSharedTransitionScopeOverlay(zIndexInOverlay = 10f),
+                                )
+                            }
                         }
                     }
                 }
@@ -1415,21 +1256,12 @@ fun AppNavigation(
                     },
                 ) {
                     bottomNavItems.forEach { navItem ->
-                        val selected =
-                            currentDestination
-                                ?.hierarchy
-                                ?.any { it.route == navItem.screen.route } == true
+                        val selected = currentScreen == navItem.screen
                         WideNavigationRailItem(
                             railExpanded = railExpanded,
                             selected = selected,
                             onClick = {
-                                navController.navigate(navItem.screen.route) {
-                                    popUpTo(Screen.Rules.route) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+                                navigateToTab(navItem.screen)
                             },
                             icon = {
                                 FilePipeMaterialRoundedSymbol(
@@ -1496,22 +1328,8 @@ private fun RulesTwoPaneRoute(
                 onRegisterOpenNewRuleInPane(null)
             }
         }
-        Box(Modifier.fillMaxSize()) {
-            RulesScreen(
-                contentPadding = contentPadding,
-                onEditRule = onOpenRuleDetail,
-                onNavigateToHistoryDetail = onNavigateToHistoryDetail,
-                onNavigateToHistoryList = onNavigateToHistoryList,
-                onNavigateToRuleHistory = onNavigateToRuleHistory,
-                viewModel = viewModel,
-            )
-            Box(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
-            ) {
+        TwoPaneListPaneWithFab(
+            fabContent = {
                 SimpleNavFab(
                     icon = { tint ->
                         FilePipeMaterialRoundedSymbol(
@@ -1524,7 +1342,17 @@ private fun RulesTwoPaneRoute(
                     enabled = true,
                     onClick = onOpenNewRule,
                 )
-            }
+            },
+            constrainWidth = false,
+        ) {
+            RulesScreen(
+                contentPadding = contentPadding,
+                onEditRule = onOpenRuleDetail,
+                onNavigateToHistoryDetail = onNavigateToHistoryDetail,
+                onNavigateToHistoryList = onNavigateToHistoryList,
+                onNavigateToRuleHistory = onNavigateToRuleHistory,
+                viewModel = viewModel,
+            )
         }
         return
     }
@@ -1670,18 +1498,32 @@ private fun RulesTwoPaneRoute(
                 AnimatedPane {
                     TwoPaneListPaneWithFab(
                         fabContent = {
-                            SimpleNavFab(
-                                icon = { tint ->
-                                    FilePipeMaterialRoundedSymbol(
-                                        name = "add",
-                                        contentDescription = null,
-                                        tint = tint,
-                                    )
-                                },
-                                description = stringResource(R.string.rules_add_rule),
-                                enabled = true,
-                                onClick = openNewRuleInPane,
-                            )
+                            AnimatedVisibility(
+                                visible = uiState.selectedRuleIds.isEmpty(),
+                                enter =
+                                    scaleIn(
+                                        initialScale = 0.8f,
+                                        animationSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                                    ) + fadeIn(reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultEffectsSpec())),
+                                exit =
+                                    scaleOut(
+                                        targetScale = 0.8f,
+                                        animationSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.fastSpatialSpec()),
+                                    ) + fadeOut(reducedMotionAwareSpec(MaterialTheme.motionScheme.fastEffectsSpec())),
+                            ) {
+                                SimpleNavFab(
+                                    icon = { tint ->
+                                        FilePipeMaterialRoundedSymbol(
+                                            name = "add",
+                                            contentDescription = null,
+                                            tint = tint,
+                                        )
+                                    },
+                                    description = stringResource(R.string.rules_add_rule),
+                                    enabled = true,
+                                    onClick = openNewRuleInPane,
+                                )
+                            }
                         },
                     ) {
                         RulesScreen(
@@ -2033,11 +1875,17 @@ private fun HistoryTwoPaneRoute(
     contentPadding: PaddingValues,
     onOpenHistoryDetail: (Long) -> Unit,
     onNavigateBack: (() -> Unit)?,
+    filterRuleId: Long? = null,
     onOpenIntro: () -> Unit = {},
     onOpenHelp: () -> Unit = {},
     onOpenDevOptions: () -> Unit = {},
     paneFabContent: (@Composable () -> Unit)? = null,
-    viewModel: HistoryViewModel = hiltViewModel(),
+    viewModel: HistoryViewModel =
+        hiltViewModel(
+            creationCallback = { factory: HistoryViewModel.Factory ->
+                factory.create(filterRuleId)
+            },
+        ),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     updateVm: FilePipeUpdateViewModel = hiltViewModel(),
 ) {
@@ -2053,24 +1901,16 @@ private fun HistoryTwoPaneRoute(
     val isMultiPane = navigator.scaffoldDirective.maxHorizontalPartitions > 1
 
     if (!isMultiPane) {
-        Box(Modifier.fillMaxSize()) {
+        TwoPaneListPaneWithFab(
+            fabContent = paneFabContent,
+            constrainWidth = false,
+        ) {
             HistoryScreen(
                 contentPadding = contentPadding,
                 onHistoryClick = onOpenHistoryDetail,
                 onNavigateBack = onNavigateBack,
                 viewModel = viewModel,
             )
-            if (paneFabContent != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
-                ) {
-                    paneFabContent()
-                }
-            }
         }
         return
     }
@@ -2250,42 +2090,34 @@ private fun RuleDetailPaneHost(
     isReadOnly: Boolean = false,
     compactTopBlur: Boolean = false,
 ) {
-    val detailRoute = Screen.RuleDetail.createRoute(ruleId)
-    key(detailRoute) {
-        HistoryDetailPaneProgressiveBlurProvider(compactTopBlur = compactTopBlur) {
-            val detailNavController = rememberNavController()
-            NavHost(
-                navController = detailNavController,
-                startDestination = detailRoute,
-            ) {
-                composable(
-                    route = Screen.RuleDetail.route,
-                    arguments =
-                        listOf(
-                            navArgument(Screen.RuleDetail.ARG_RULE_ID) {
-                                type = NavType.LongType
-                            },
-                            navArgument(Screen.RuleDetail.ARG_TEMPLATE_INDEX) {
-                                type = NavType.IntType
-                                defaultValue = -1
-                            },
-                            navArgument(Screen.RuleDetail.ARG_SKIP_TEMPLATE_PICKER) {
-                                type = NavType.BoolType
-                                defaultValue = false
-                            },
-                        ),
-                ) {
-                    RuleDetailScreen(
-                        onNavigateBack = onNavigateBack,
-                        onOpenFaq = onOpenFaq,
-                        onSavedRule = onSavedRule,
-                        showNavigateBack = showNavigateBack,
-                        allowInitialRuleNameFocus = false,
-                        isReadOnly = isReadOnly,
-                    )
-                }
-            }
-        }
+    val detailKey = Screen.RuleDetail(ruleId = ruleId)
+    HistoryDetailPaneProgressiveBlurProvider(compactTopBlur = compactTopBlur) {
+        NavDisplay(
+            backStack = listOf(detailKey),
+            onBack = onNavigateBack,
+            entryDecorators =
+                listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+            transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+            popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+            entryProvider =
+                entryProvider {
+                    entry<Screen.RuleDetail> { key ->
+                        RuleDetailScreen(
+                            ruleId = key.ruleId,
+                            templateIndex = key.templateIndex,
+                            onNavigateBack = onNavigateBack,
+                            onOpenFaq = onOpenFaq,
+                            onSavedRule = onSavedRule,
+                            showNavigateBack = showNavigateBack,
+                            allowInitialRuleNameFocus = false,
+                            isReadOnly = isReadOnly,
+                        )
+                    }
+                },
+        )
     }
 }
 
@@ -2295,30 +2127,29 @@ private fun HistoryDetailPaneHost(
     onNavigateBack: () -> Unit,
     showNavigateBack: Boolean,
 ) {
-    val detailRoute = Screen.HistoryDetail.createRoute(historyId)
-    key(detailRoute) {
-        HistoryDetailPaneProgressiveBlurProvider(compactTopBlur = !showNavigateBack) {
-            val detailNavController = rememberNavController()
-            NavHost(
-                navController = detailNavController,
-                startDestination = detailRoute,
-            ) {
-                composable(
-                    route = Screen.HistoryDetail.route,
-                    arguments =
-                        listOf(
-                            navArgument(Screen.HistoryDetail.ARG_HISTORY_ID) {
-                                type = NavType.LongType
-                            },
-                        ),
-                ) {
-                    HistoryDetailScreen(
-                        onNavigateBack = onNavigateBack,
-                        showNavigateBack = showNavigateBack,
-                    )
-                }
-            }
-        }
+    val detailKey = Screen.HistoryDetail(historyId = historyId)
+    HistoryDetailPaneProgressiveBlurProvider(compactTopBlur = !showNavigateBack) {
+        NavDisplay(
+            backStack = listOf(detailKey),
+            onBack = onNavigateBack,
+            entryDecorators =
+                listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+            transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+            popTransitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+            entryProvider =
+                entryProvider {
+                    entry<Screen.HistoryDetail> { key ->
+                        HistoryDetailScreen(
+                            historyId = key.historyId,
+                            onNavigateBack = onNavigateBack,
+                            showNavigateBack = showNavigateBack,
+                        )
+                    }
+                },
+        )
     }
 }
 
@@ -2402,39 +2233,192 @@ private fun TwoPaneEmptyDetail(
 @Composable
 private fun FloatingNavBar(
     items: List<BottomNavItem>,
-    currentDestination: NavDestination?,
+    currentScreen: Screen?,
     onItemClick: (BottomNavItem) -> Unit,
     fabContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     leadingFab: (@Composable () -> Unit)? = null,
+    selectionChromeState: SelectionChromeState? = null,
 ) {
     val isSmallLandscape = isSmallLandscape()
+    val activeSelectionChrome = selectionChromeState?.takeIf { it.barActions.isNotEmpty() }
+    val inSelectionChromeMode = activeSelectionChrome != null
+    val chromeHorizontalPadding = if (inSelectionChromeMode) 16.dp else 24.dp
+    val motionScheme = MaterialTheme.motionScheme
+    val barFadeInSpec = reducedMotionAwareSpec(motionScheme.defaultEffectsSpec<Float>())
+    val barScaleInSpec = reducedMotionAwareSpec(motionScheme.defaultSpatialSpec<Float>())
+    val barFadeOutSpec = reducedMotionAwareSpec(motionScheme.fastEffectsSpec<Float>())
+    val barScaleOutSpec = reducedMotionAwareSpec(motionScheme.fastSpatialSpec<Float>())
+    var lastSelectionBarActions by remember { mutableStateOf(emptyList<SelectionActionItem>()) }
+    if (activeSelectionChrome != null) {
+        lastSelectionBarActions = activeSelectionChrome.barActions
+    }
     // Single-pane chrome keeps full-size controls even on a short landscape window: it is
     // one row of buttons over the content, so it can afford the height, and shrinking them
     // made the same FABs a different size per orientation.
     CompositionLocalProvider(LocalAllowCompactControls provides false) {
         CenteredPillWithSideFab(
             pill = {
-                FilePipeFloatingNavPill(
-                    items = items,
-                    currentDestination = currentDestination,
-                    onItemClick = onItemClick,
-                )
+                AnimatedContent(
+                    targetState = inSelectionChromeMode,
+                    transitionSpec = {
+                        (
+                            fadeIn(barFadeInSpec) +
+                                scaleIn(
+                                    initialScale = 0.94f,
+                                    animationSpec = barScaleInSpec,
+                                )
+                        ) togetherWith (
+                            fadeOut(barFadeOutSpec) +
+                                scaleOut(
+                                    targetScale = 0.94f,
+                                    animationSpec = barScaleOutSpec,
+                                )
+                        )
+                    },
+                    label = "filepipe_bottom_bar_selection_swap",
+                ) { showingSelectionBar ->
+                    if (showingSelectionBar) {
+                        FilePipeBulkActionBar(
+                            actions = activeSelectionChrome?.barActions ?: lastSelectionBarActions,
+                            onActionClick = { action ->
+                                if (activeSelectionChrome != null) {
+                                    action.onClick()
+                                }
+                            },
+                        )
+                    } else {
+                        FilePipeFloatingNavPill(
+                            items = items,
+                            currentScreen = currentScreen,
+                            onItemClick = onItemClick,
+                        )
+                    }
+                }
             },
             leadingFab = leadingFab,
-            fab = fabContent,
+            fab = if (inSelectionChromeMode) null else fabContent,
             fabGap = 12.dp,
             fabCoreSize = 56.dp,
+            centerCombinedRow = inSelectionChromeMode,
             modifier =
                 modifier
                     .fillMaxWidth()
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(
                         bottom = if (isSmallLandscape) 6.dp else 12.dp,
-                        start = 24.dp,
-                        end = 24.dp,
+                        start = chromeHorizontalPadding,
+                        end = chromeHorizontalPadding,
                     ),
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FilePipeBulkActionBar(
+    actions: List<SelectionActionItem>,
+    onActionClick: (SelectionActionItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val liquidGlass = LocalLiquidGlass.current
+    val barShape = FloatingToolbarDefaults.ContainerShape
+    val maxWidth = if (actions.size >= 4) 292.dp else 248.dp
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val barModifier =
+        modifier
+            .fillMaxWidth()
+            .widthIn(max = maxWidth)
+            .height(64.dp)
+
+    val iconSlotHeight = actions.maxOfOrNull { it.iconSize } ?: 22.dp
+    val rowContent: @Composable () -> Unit = {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.forEach { action ->
+                val label = stringResource(action.labelRes)
+                val description = stringResource(action.contentDescriptionRes)
+                val baseContentColor =
+                    if (action.destructive) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+                val itemContentColor =
+                    if (action.enabled) {
+                        baseContentColor
+                    } else {
+                        baseContentColor.copy(alpha = 0.38f)
+                    }
+                Column(
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .clickable(
+                                enabled = action.enabled,
+                                onClickLabel = description,
+                                role = Role.Button,
+                                onClick = { onActionClick(action) },
+                            ).semantics { contentDescription = description },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Box(
+                        modifier = Modifier.height(iconSlotHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        FilePipeMaterialRoundedSymbol(
+                            name = action.symbolName,
+                            size = action.iconSize,
+                            tint = itemContentColor,
+                            weight = FontWeight.Medium,
+                        )
+                    }
+                    Spacer(Modifier.height(1.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = itemContentColor,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+            }
+        }
+    }
+
+    if (liquidGlass) {
+        LiquidGlassBackdropHost(
+            shape = barShape,
+            modifier = barModifier,
+            tintColor = defaultLiquidGlassTint(surfaceColor),
+            blurRadius = 6.dp,
+            refractionHeight = 14.dp,
+            refractionAmount = 28.dp,
+        ) {
+            rowContent()
+        }
+    } else {
+        Surface(
+            modifier = barModifier,
+            shape = barShape,
+            color = surfaceColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 3.dp,
+            shadowElevation = 4.dp,
+        ) {
+            rowContent()
+        }
     }
 }
 
@@ -2446,10 +2430,19 @@ private fun FloatingNavBar(
 @Composable
 private fun FilePipeFloatingNavPill(
     items: List<BottomNavItem>,
-    currentDestination: NavDestination?,
+    currentScreen: Screen?,
     onItemClick: (BottomNavItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLiquidGlass.current) {
+        FilePipeLiquidGlassNavPill(
+            items = items,
+            currentScreen = currentScreen,
+            onItemClick = onItemClick,
+            modifier = modifier,
+        )
+        return
+    }
     HorizontalFloatingToolbar(
         expanded = true,
         modifier = modifier,
@@ -2460,10 +2453,7 @@ private fun FilePipeFloatingNavPill(
             ),
     ) {
         items.forEachIndexed { index, item ->
-            val selected =
-                currentDestination
-                    ?.hierarchy
-                    ?.any { it.route == item.screen.route } == true
+            val selected = currentScreen == item.screen
 
             val labelWidth by animateDpAsState(
                 targetValue = if (selected) 72.dp else 0.dp,
@@ -2529,17 +2519,20 @@ private fun FilePipeFloatingNavPill(
 @Composable
 private fun CenteredPillWithSideFab(
     pill: @Composable () -> Unit,
-    fab: @Composable () -> Unit,
-    fabGap: androidx.compose.ui.unit.Dp,
+    fab: (@Composable () -> Unit)?,
+    fabGap: Dp,
     // Must be the real rendered FAB diameter: a core that disagrees with the buttons is what used to
     // push each tab's FABs to a slightly different spot. Callers that let their FABs shrink on short
     // landscape windows have to pass the shrunken size here too.
-    fabCoreSize: androidx.compose.ui.unit.Dp,
+    fabCoreSize: Dp,
     modifier: Modifier = Modifier,
     leadingFab: (@Composable () -> Unit)? = null,
     // Padding the trailing FAB's own wrapper leaves between its visible button and its placeable's
     // right/bottom edges. Cancelling it is what lets a wrapped FAB and a bare one land identically.
-    fabWrapperInset: androidx.compose.ui.unit.Dp = 0.dp,
+    fabWrapperInset: Dp = 0.dp,
+    // When true (multi-select mode), centers the combined [pill (+ gap + fab)] row without
+    // reserving an empty leading slot, letting a 4-item bar claim full width on narrow phones.
+    centerCombinedRow: Boolean = false,
 ) {
     // Side FABs are measured at their natural width and with infinite height so hosted
     // menus can unfurl above the strip. The strip reports only the scaled FAB core
@@ -2548,7 +2541,9 @@ private fun CenteredPillWithSideFab(
         modifier = modifier,
         content = {
             Box { pill() }
-            Box { fab() }
+            if (fab != null) {
+                Box { fab() }
+            }
             if (leadingFab != null) {
                 Box { leadingFab() }
             }
@@ -2560,30 +2555,50 @@ private fun CenteredPillWithSideFab(
                 minHeight = 0,
                 maxWidth = androidx.compose.ui.unit.Constraints.Infinity,
             )
-        val pillPlaceable = measurables[0].measure(loose)
-        val fabPlaceable =
-            measurables[1].measure(
-                loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity),
-            )
-        val leadingFabPlaceable =
-            measurables
-                .getOrNull(2)
-                ?.measure(loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
         val gapPx = fabGap.roundToPx()
         val fabCorePx = fabCoreSize.roundToPx()
         val fabWrapperInsetPx = fabWrapperInset.roundToPx()
+        val hasFab = fab != null
+        val fabMeasurable = if (hasFab) measurables[1] else null
+        val leadingFabMeasurable =
+            when {
+                leadingFab == null -> null
+                hasFab -> measurables.getOrNull(2)
+                else -> measurables.getOrNull(1)
+            }
+        val pillConstraints =
+            if (centerCombinedRow && constraints.hasBoundedWidth) {
+                val reservedForFabPx = if (hasFab) gapPx + fabCorePx else 0
+                loose.copy(maxWidth = (constraints.maxWidth - reservedForFabPx).coerceAtLeast(0))
+            } else {
+                loose
+            }
+        val pillPlaceable = measurables[0].measure(pillConstraints)
+        val fabPlaceable =
+            fabMeasurable?.measure(
+                loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity),
+            )
+        val leadingFabPlaceable =
+            leadingFabMeasurable?.measure(
+                loose.copy(maxHeight = androidx.compose.ui.unit.Constraints.Infinity),
+            )
 
         val width =
             if (constraints.hasBoundedWidth) {
                 constraints.maxWidth
             } else {
-                pillPlaceable.width + gapPx + fabPlaceable.width
+                pillPlaceable.width + (if (hasFab) gapPx + (fabPlaceable?.width ?: 0) else 0)
             }
-        // Identical slot on both sides keeps the pill centred and the two FABs equidistant from it.
-        // Deliberately ignores the measured FAB widths: an expanded FAB menu is far wider than its
-        // button and must not feed back into the scale or shift the pill.
+        // In nav mode, an identical slot on both sides keeps the pill centred and the two FABs
+        // equidistant from it. In selection mode (centerCombinedRow = true), the pill and optional
+        // trailing FAB are centred together so a 4-item bar fits cleanly at full scale on 360dp phones.
         val sideRoomPx = gapPx + fabCorePx
-        val rowNaturalWidth = pillPlaceable.width + sideRoomPx * 2
+        val rowNaturalWidth =
+            if (centerCombinedRow) {
+                pillPlaceable.width + (if (hasFab) sideRoomPx else 0)
+            } else {
+                pillPlaceable.width + sideRoomPx * 2
+            }
         val chromeScale =
             if (rowNaturalWidth > width && rowNaturalWidth > 0) {
                 width.toFloat() / rowNaturalWidth.toFloat()
@@ -2592,15 +2607,19 @@ private fun CenteredPillWithSideFab(
             }
         val scaledPillWidth = (pillPlaceable.width * chromeScale).roundToInt()
         val scaledPillHeight = (pillPlaceable.height * chromeScale).roundToInt()
-        val scaledFabWidth = (fabPlaceable.width * chromeScale).roundToInt()
-        val scaledFabHeight = (fabPlaceable.height * chromeScale).roundToInt()
         val scaledFabCore = (fabCorePx * chromeScale).roundToInt()
         val scaledGap = (gapPx * chromeScale).roundToInt()
         val scaledFabWrapperInset = (fabWrapperInsetPx * chromeScale).roundToInt()
-        val stripHeight = maxOf(scaledPillHeight, scaledFabCore)
+        val stripHeight = maxOf(scaledPillHeight, if (hasFab) scaledFabCore else 0)
 
         layout(width, stripHeight) {
-            val pillX = (width - scaledPillWidth) / 2
+            val pillX =
+                if (centerCombinedRow) {
+                    val combinedWidth = scaledPillWidth + (if (hasFab) scaledGap + scaledFabCore else 0)
+                    ((width - combinedWidth) / 2).coerceAtLeast(0)
+                } else {
+                    (width - scaledPillWidth) / 2
+                }
             val pillY = (stripHeight - scaledPillHeight) / 2
             pillPlaceable.placeWithLayer(pillX, pillY) {
                 scaleX = chromeScale
@@ -2608,17 +2627,21 @@ private fun CenteredPillWithSideFab(
                 transformOrigin = TransformOrigin(0f, 0f)
             }
 
-            // Anchored by the visible button's bottom-right corner, so the button lands on the pill's
-            // centre line scaledGap away, and an expanded menu grows up and to the left from there.
-            // fabWrapperInset backs the placeable off by whatever padding sits outside the button.
-            val fabCoreRight = (pillX + scaledPillWidth + scaledGap + scaledFabCore).coerceAtMost(width)
-            val fabCoreBottom = (stripHeight + scaledFabCore) / 2
-            val fabX = (fabCoreRight - scaledFabWidth + scaledFabWrapperInset).coerceAtLeast(0)
-            val fabY = fabCoreBottom + scaledFabWrapperInset - scaledFabHeight
-            fabPlaceable.placeWithLayer(fabX, fabY) {
-                scaleX = chromeScale
-                scaleY = chromeScale
-                transformOrigin = TransformOrigin(0f, 0f)
+            fabPlaceable?.let { trailingPlaceable ->
+                val scaledFabWidth = (trailingPlaceable.width * chromeScale).roundToInt()
+                val scaledFabHeight = (trailingPlaceable.height * chromeScale).roundToInt()
+                // Anchored by the visible button's bottom-right corner, so the button lands on the pill's
+                // centre line scaledGap away, and an expanded menu grows up and to the left from there.
+                // fabWrapperInset backs the placeable off by whatever padding sits outside the button.
+                val fabCoreRight = (pillX + scaledPillWidth + scaledGap + scaledFabCore).coerceAtMost(width)
+                val fabCoreBottom = (stripHeight + scaledFabCore) / 2
+                val fabX = (fabCoreRight - scaledFabWidth + scaledFabWrapperInset).coerceAtLeast(0)
+                val fabY = fabCoreBottom + scaledFabWrapperInset - scaledFabHeight
+                trailingPlaceable.placeWithLayer(fabX, fabY) {
+                    scaleX = chromeScale
+                    scaleY = chromeScale
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
             }
 
             leadingFabPlaceable?.let { leadingPlaceable ->
@@ -2763,93 +2786,124 @@ private fun SimpleNavFab(
     // A future FilePipe<->Remember parity sweep must treat this as an INTENTIONAL
     // divergence: leave Remember's FAB untouched, and do NOT "restore parity" by re-adding
     // the animated elevation here.
+    val liquidGlass = LocalLiquidGlass.current
+    val isDark = LocalIsDark.current
     val fabElevation =
-        FloatingActionButtonDefaults.elevation(
-            defaultElevation = 2.dp,
-            pressedElevation = 2.dp,
-            focusedElevation = 2.dp,
-            hoveredElevation = 2.dp,
-        )
+        if (liquidGlass) {
+            FloatingActionButtonDefaults.elevation(
+                defaultElevation = 0.dp,
+                pressedElevation = 0.dp,
+                focusedElevation = 0.dp,
+                hoveredElevation = 0.dp,
+            )
+        } else {
+            FloatingActionButtonDefaults.elevation(
+                defaultElevation = 2.dp,
+                pressedElevation = 2.dp,
+                focusedElevation = 2.dp,
+                hoveredElevation = 2.dp,
+            )
+        }
 
-    FilePipeFloatingActionButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier =
-            Modifier
-                .then(
-                    if (enabled) {
-                        Modifier
-                    } else {
-                        Modifier
-                            .semantics { disabled() }
-                    },
-                ),
+    LiquidGlassBackdropHost(
         shape = fabShape,
-        containerColor = containerColor,
-        contentColor = contentColor,
-        elevation = fabElevation,
-        tooltipLabel = description,
+        tintColor = containerColor.copy(alpha = if (isDark) 0.48f else 0.56f),
+        blurRadius = 6.dp,
+        refractionHeight = 12.dp,
+        refractionAmount = 24.dp,
     ) {
-        Box(modifier = Modifier.semantics { contentDescription = description }) {
-            icon(contentColor)
+        FilePipeFloatingActionButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier =
+                Modifier
+                    .then(
+                        if (enabled) {
+                            Modifier
+                        } else {
+                            Modifier
+                                .semantics { disabled() }
+                        },
+                    ),
+            shape = fabShape,
+            containerColor = if (liquidGlass) Color.Transparent else containerColor,
+            contentColor = contentColor,
+            elevation = fabElevation,
+            tooltipLabel = description,
+        ) {
+            Box(modifier = Modifier.semantics { contentDescription = description }) {
+                icon(contentColor)
+            }
         }
     }
 }
 
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.primaryTabEnterTransition(
+private const val NAV_ENTRY_SCREEN_METADATA_KEY = "filepipe_nav_entry_screen"
+
+private fun AnimatedContentTransitionScope<Scene<NavKey>>.filePipeNavTransition(
+    isPop: Boolean,
     reducedMotion: Boolean,
     verticalMotion: Boolean,
     spatialSpec: FiniteAnimationSpec<IntOffset>,
     fadeInSpec: FiniteAnimationSpec<Float>,
-): EnterTransition? {
-    val initialOrdinal = mainTabRouteOrdinals[initialState.destination.route] ?: return null
-    val targetOrdinal = mainTabRouteOrdinals[targetState.destination.route] ?: return null
-    return if (reducedMotion) {
-        EnterTransition.None
-    } else if (initialOrdinal == targetOrdinal) {
-        // The same tab on both sides means the back stack was rebuilt under us, not that the user
-        // moved between tabs. There is no relative position to convey, so either slide direction
-        // would be a lie about where the screen came from. Fading here rather than returning null
-        // because null defers to the caller's slide fallback.
-        fadeIn(animationSpec = fadeInSpec)
-    } else if (targetOrdinal > initialOrdinal) {
-        if (verticalMotion) {
-            slideInVertically(animationSpec = spatialSpec) { it } + fadeIn(animationSpec = fadeInSpec)
+    fadeOutSpec: FiniteAnimationSpec<Float>,
+    devOptionsFadeSpec: FiniteAnimationSpec<Float>,
+): ContentTransform {
+    val initialScreen =
+        initialState.entries
+            .lastOrNull()
+            ?.metadata
+            ?.get(NAV_ENTRY_SCREEN_METADATA_KEY) as? Screen
+    val targetScreen =
+        targetState.entries
+            .lastOrNull()
+            ?.metadata
+            ?.get(NAV_ENTRY_SCREEN_METADATA_KEY) as? Screen
+    if (initialScreen == Screen.DevOptions || targetScreen == Screen.DevOptions) {
+        return if (reducedMotion) {
+            EnterTransition.None togetherWith ExitTransition.None
         } else {
-            slideInHorizontally(animationSpec = spatialSpec) { it } + fadeIn(animationSpec = fadeInSpec)
-        }
-    } else {
-        if (verticalMotion) {
-            slideInVertically(animationSpec = spatialSpec) { -it } + fadeIn(animationSpec = fadeInSpec)
-        } else {
-            slideInHorizontally(animationSpec = spatialSpec) { -it } + fadeIn(animationSpec = fadeInSpec)
+            fadeIn(animationSpec = devOptionsFadeSpec) togetherWith fadeOut(animationSpec = devOptionsFadeSpec)
         }
     }
-}
-
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.primaryTabExitTransition(
-    reducedMotion: Boolean,
-    verticalMotion: Boolean,
-    spatialSpec: FiniteAnimationSpec<IntOffset>,
-    fadeOutSpec: FiniteAnimationSpec<Float>,
-): ExitTransition? {
-    val initialOrdinal = mainTabRouteOrdinals[initialState.destination.route] ?: return null
-    val targetOrdinal = mainTabRouteOrdinals[targetState.destination.route] ?: return null
+    val initialOrdinal = initialScreen?.let(mainTabOrdinals::get)
+    val targetOrdinal = targetScreen?.let(mainTabOrdinals::get)
+    if (initialOrdinal != null && targetOrdinal != null) {
+        return if (reducedMotion) {
+            EnterTransition.None togetherWith ExitTransition.None
+        } else if (initialOrdinal == targetOrdinal) {
+            fadeIn(animationSpec = fadeInSpec) togetherWith fadeOut(animationSpec = fadeOutSpec)
+        } else if (targetOrdinal > initialOrdinal) {
+            if (verticalMotion) {
+                (slideInVertically(animationSpec = spatialSpec) { it } + fadeIn(animationSpec = fadeInSpec)) togetherWith
+                    (slideOutVertically(animationSpec = spatialSpec) { -it / 3 } + fadeOut(animationSpec = fadeOutSpec))
+            } else {
+                (slideInHorizontally(animationSpec = spatialSpec) { it } + fadeIn(animationSpec = fadeInSpec)) togetherWith
+                    (slideOutHorizontally(animationSpec = spatialSpec) { -it / 3 } + fadeOut(animationSpec = fadeOutSpec))
+            }
+        } else {
+            if (verticalMotion) {
+                (slideInVertically(animationSpec = spatialSpec) { -it } + fadeIn(animationSpec = fadeInSpec)) togetherWith
+                    (slideOutVertically(animationSpec = spatialSpec) { it } + fadeOut(animationSpec = fadeOutSpec))
+            } else {
+                (slideInHorizontally(animationSpec = spatialSpec) { -it } + fadeIn(animationSpec = fadeInSpec)) togetherWith
+                    (slideOutHorizontally(animationSpec = spatialSpec) { it } + fadeOut(animationSpec = fadeOutSpec))
+            }
+        }
+    }
+    val effectiveIsPop =
+        if (initialScreen == Screen.OnboardingRuleWizard && targetScreen != Screen.OnboardingPermissions) {
+            false
+        } else {
+            isPop
+        }
     return if (reducedMotion) {
-        ExitTransition.None
-    } else if (initialOrdinal == targetOrdinal) {
-        fadeOut(animationSpec = fadeOutSpec)
-    } else if (targetOrdinal > initialOrdinal) {
-        if (verticalMotion) {
-            slideOutVertically(animationSpec = spatialSpec) { -it / 3 } + fadeOut(animationSpec = fadeOutSpec)
-        } else {
-            slideOutHorizontally(animationSpec = spatialSpec) { -it / 3 } + fadeOut(animationSpec = fadeOutSpec)
-        }
+        EnterTransition.None togetherWith ExitTransition.None
+    } else if (effectiveIsPop) {
+        (slideInHorizontally(animationSpec = spatialSpec) { -it } + fadeIn(animationSpec = fadeInSpec)) togetherWith
+            (slideOutHorizontally(animationSpec = spatialSpec) { it } + fadeOut(animationSpec = fadeOutSpec))
     } else {
-        if (verticalMotion) {
-            slideOutVertically(animationSpec = spatialSpec) { it } + fadeOut(animationSpec = fadeOutSpec)
-        } else {
-            slideOutHorizontally(animationSpec = spatialSpec) { it } + fadeOut(animationSpec = fadeOutSpec)
-        }
+        (slideInHorizontally(animationSpec = spatialSpec) { it } + fadeIn(animationSpec = fadeInSpec)) togetherWith
+            (slideOutHorizontally(animationSpec = spatialSpec) { -it / 3 } + fadeOut(animationSpec = fadeOutSpec))
     }
 }

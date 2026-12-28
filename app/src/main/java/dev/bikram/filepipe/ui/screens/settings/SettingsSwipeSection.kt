@@ -49,6 +49,7 @@ import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
 import dev.bikram.filepipe.ui.components.FilePipeToggleButton
+import dev.bikram.filepipe.ui.components.filePipeDropdownMenuItemShapes
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.theme.swipeActionAccent
 
@@ -373,7 +374,7 @@ internal fun SwipeExecuteActionPicker(
                                 softWrap = false,
                             )
                         },
-                        shapes = MenuDefaults.itemShape(index = index, count = availableActions.size),
+                        shapes = filePipeDropdownMenuItemShapes(index = index, count = availableActions.size),
                         colors = itemColors,
                         leadingIcon = { SwipeActionIcon(action = itemAction) },
                         selectedLeadingIcon = { SwipeActionIcon(action = itemAction) },

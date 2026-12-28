@@ -3,7 +3,6 @@
 .kotlin/
 .idea/
 build/
-localdocs/
 *.lnk
 app/src/main/assets/HELP.md
 

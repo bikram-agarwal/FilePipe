@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -39,6 +40,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.bikram.filepipe.ui.components.FilePipeBottomSheetDragHandle
+import dev.bikram.filepipe.ui.theme.ApplyDialogWindowLiquidGlassBlur
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassWindowBackdrop
+import dev.bikram.filepipe.ui.theme.filePipeCrossWindowLiquidGlass
+import dev.bikram.filepipe.ui.theme.liquidGlassSheetTint
+import dev.bikram.filepipe.ui.theme.liquidGlassWindowContainerColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,22 +83,78 @@ fun AppBottomSheet(
     // Landscape windows are short; compact the sheet chrome (drag handle, title, action bar) so
     // it doesn't consume most of the height and leave only a sliver for content.
     val landscape = isLandscape()
+    val liquidGlass = LocalLiquidGlass.current
+    val windowBackdrop = LocalLiquidGlassWindowBackdrop.current
+    val useRealLiquidGlass = liquidGlass && windowBackdrop != null
+    val sheetShape = BottomSheetDefaults.ExpandedShape
+    val resolvedContainerColor =
+        when {
+            useRealLiquidGlass -> Color.Transparent
+            liquidGlass -> liquidGlassWindowContainerColor(containerColor)
+            else -> containerColor
+        }
+    val sheetModifier =
+        if (useRealLiquidGlass) {
+            Modifier.filePipeCrossWindowLiquidGlass(
+                shape = sheetShape,
+                tintColor = liquidGlassSheetTint(containerColor),
+                blurRadius = 16.dp,
+                refractionHeight = 18.dp,
+                refractionAmount = 28.dp,
+                windowBackdrop = windowBackdrop,
+                repositionTrigger = {
+                    try {
+                        val _ = sheetState.requireOffset()
+                    } catch (_: IllegalStateException) {
+                        // Sheet offset is not initialized until first layout pass.
+                    }
+                },
+            )
+        } else {
+            Modifier
+        }
     ModalBottomSheet(
         onDismissRequest = dismissSheet,
         sheetState = sheetState,
         sheetGesturesEnabled = sheetGesturesEnabled,
-        containerColor = containerColor,
+        shape = sheetShape,
+        containerColor = resolvedContainerColor,
         contentColor = contentColor,
-        dragHandle = { FilePipeBottomSheetDragHandle(compact = landscape) },
+        tonalElevation = if (liquidGlass) 0.dp else BottomSheetDefaults.Elevation,
+        dragHandle = if (useRealLiquidGlass) null else ({ FilePipeBottomSheetDragHandle(compact = landscape) }),
+        contentWindowInsets =
+            if (useRealLiquidGlass) {
+                { WindowInsets(0, 0, 0, 0) }
+            } else {
+                { BottomSheetDefaults.modalWindowInsets }
+            },
+        properties =
+            ModalBottomSheetProperties(
+                shouldDismissOnBackPress = sheetGesturesEnabled,
+                shouldDismissOnClickOutside = sheetGesturesEnabled,
+            ),
     ) {
+        if (liquidGlass && !useRealLiquidGlass) {
+            ApplyDialogWindowLiquidGlassBlur()
+        }
+        // Let ModalBottomSheet own Back handling so M3E predictive back, confirmValueChange
+        // (unsaved-changes guards), and the animated slide-down hide() all run before onDismiss.
         CompositionLocalProvider(LocalDensity provides cappedDensity) {
-            FilePipePredictiveBackHandler(onBack = dismissSheet)
             // When the keyboard is up in landscape there is almost no room above it; hide the
             // title bar entirely so the field being edited gets that space (the title is least
             // useful precisely when the user is typing into a field).
             val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
             val showTitle = showTitleBar && !(landscape && imeVisible)
-            Column(modifier = Modifier.navigationBarsPadding()) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(sheetModifier)
+                        .navigationBarsPadding(),
+            ) {
+                if (useRealLiquidGlass) {
+                    FilePipeBottomSheetDragHandle(compact = landscape)
+                }
                 if (showTitle) {
                     Column(
                         modifier =

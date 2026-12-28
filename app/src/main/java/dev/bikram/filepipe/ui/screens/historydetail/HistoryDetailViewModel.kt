@@ -2,11 +2,13 @@ package dev.bikram.filepipe.ui.screens.historydetail
 
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.bikram.filepipe.data.repository.RunHistoryRepository
@@ -17,7 +19,6 @@ import dev.bikram.filepipe.domain.usecase.undoCandidates
 import dev.bikram.filepipe.shortcuts.PendingHistoryUndoRequest
 import dev.bikram.filepipe.shortcuts.PendingShortcutRepository
 import dev.bikram.filepipe.ui.feedback.toUserMessage
-import dev.bikram.filepipe.ui.navigation.Screen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -32,19 +33,21 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
-@HiltViewModel
+@HiltViewModel(assistedFactory = HistoryDetailViewModel.Factory::class)
 class HistoryDetailViewModel
-    @Inject
+    @AssistedInject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        @Assisted private val historyId: Long,
         private val runHistoryRepository: RunHistoryRepository,
         private val undoRunUseCase: UndoRunUseCase,
         private val pendingShortcutRepository: PendingShortcutRepository,
         @param:ApplicationContext private val appContext: Context,
     ) : ViewModel() {
-        private val historyId: Long = savedStateHandle[Screen.HistoryDetail.ARG_HISTORY_ID] ?: 0L
+        @AssistedFactory
+        interface Factory {
+            fun create(historyId: Long): HistoryDetailViewModel
+        }
 
         val history: StateFlow<RunHistory?> =
             runHistoryRepository

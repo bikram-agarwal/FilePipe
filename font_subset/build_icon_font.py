@@ -361,9 +361,9 @@ def run_subset() -> int:
             str(variant["instanced"]),
             f"--glyphs-file={GLYPHS_EXPANDED_FILE}",
             f"--output-file={variant['subset']}",
-            # Keep ligature substitution + required transforms so the icon
-            # ligatures (e.g. "search" -> search glyph) actually fire at runtime.
-            "--layout-features+=liga,rlig,clig,calt,ccmp,locl",
+            # Keep ligature substitution + required transforms (including `rclt`, which
+            # swaps Material Symbols glyphs like `delete_sweep` to `.fill` at FILL=1).
+            "--layout-features+=liga,rlig,rclt,clig,calt,ccmp,locl",
             # We already expanded the glyph seed to every ligature *component* for our
             # icons. Leaving layout closure ON would pull in thousands of extra outputs
             # (any ligature whose components are all in a-z once the alphabet is present).

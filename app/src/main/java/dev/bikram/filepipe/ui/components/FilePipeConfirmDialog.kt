@@ -4,14 +4,86 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import dev.bikram.filepipe.R
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassWindowBackdrop
+import dev.bikram.filepipe.ui.theme.filePipeCrossWindowLiquidGlass
+import dev.bikram.filepipe.ui.theme.liquidGlassSheetTint
+import dev.bikram.filepipe.ui.theme.liquidGlassWindowContainerColor
+
+/**
+ * Shared app-wide [AlertDialog] wrapper that applies real cross-window AGSL Liquid Glass
+ * refraction when Liquid Glass is enabled, while preserving standard Material 3 Expressive
+ * dialog styling when off. Kept in parity with Remember's `RememberAlertDialog`.
+ */
+@Composable
+fun FilePipeAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: @Composable (() -> Unit)? = null,
+    icon: @Composable (() -> Unit)? = null,
+    title: @Composable (() -> Unit)? = null,
+    text: @Composable (() -> Unit)? = null,
+    shape: Shape = AlertDialogDefaults.shape,
+    containerColor: Color = AlertDialogDefaults.containerColor,
+    iconContentColor: Color = AlertDialogDefaults.iconContentColor,
+    titleContentColor: Color = AlertDialogDefaults.titleContentColor,
+    textContentColor: Color = AlertDialogDefaults.textContentColor,
+    tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
+    properties: DialogProperties = rememberDialogProperties(),
+) {
+    val liquidGlass = LocalLiquidGlass.current
+    val windowBackdrop = LocalLiquidGlassWindowBackdrop.current
+    val useRealLiquidGlass = liquidGlass && windowBackdrop != null
+    val dialogModifier =
+        if (useRealLiquidGlass) {
+            modifier.filePipeCrossWindowLiquidGlass(
+                shape = shape,
+                tintColor = liquidGlassSheetTint(containerColor),
+                blurRadius = 16.dp,
+                refractionHeight = 16.dp,
+                refractionAmount = 26.dp,
+                windowBackdrop = windowBackdrop,
+            )
+        } else {
+            modifier
+        }
+    val resolvedContainerColor =
+        when {
+            useRealLiquidGlass -> Color.Transparent
+            liquidGlass -> liquidGlassWindowContainerColor(containerColor)
+            else -> containerColor
+        }
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        modifier = dialogModifier,
+        dismissButton = dismissButton,
+        icon = icon,
+        title = title,
+        text = text,
+        shape = shape,
+        containerColor = resolvedContainerColor,
+        iconContentColor = iconContentColor,
+        titleContentColor = titleContentColor,
+        textContentColor = textContentColor,
+        tonalElevation = if (liquidGlass) 0.dp else tonalElevation,
+        properties = properties,
+    )
+}
 
 /**
  * Shared confirmation dialog for the app's two-action confirms.
@@ -32,13 +104,13 @@ fun FilePipeConfirmDialog(
     destructive: Boolean = false,
     dismissLabel: String = stringResource(R.string.cancel),
 ) {
-    AlertDialog(
+    FilePipeAlertDialog(
         onDismissRequest = onDismiss,
         modifier =
             modifier
-                .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .widthIn(max = 420.dp),
+                .widthIn(max = 420.dp)
+                .fillMaxWidth(),
         properties = rememberDialogProperties(usePlatformDefaultWidth = false),
         title = { Text(title) },
         text = { Text(text) },

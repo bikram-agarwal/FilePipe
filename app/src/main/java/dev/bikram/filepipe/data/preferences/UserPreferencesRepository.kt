@@ -78,6 +78,7 @@ private object PrefKeys {
     val HAS_SEEN_INTRO = booleanPreferencesKey("has_seen_intro")
     val HAPTIC_FEEDBACK = booleanPreferencesKey("haptic_feedback_enabled")
     val PROGRESSIVE_BLUR = booleanPreferencesKey("progressive_blur_enabled")
+    val LIQUID_GLASS = booleanPreferencesKey("liquid_glass_enabled")
 
     /** Legacy; migrated into [UPDATE_CHECK_SCHEDULE]. */
     val AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_for_updates")
@@ -246,6 +247,7 @@ class UserPreferencesRepository
                     hasSeenIntro = prefs[PrefKeys.HAS_SEEN_INTRO] ?: false,
                     hapticFeedbackEnabled = prefs[PrefKeys.HAPTIC_FEEDBACK] ?: true,
                     progressiveBlurEnabled = prefs[PrefKeys.PROGRESSIVE_BLUR] ?: true,
+                    liquidGlassEnabled = prefs[PrefKeys.LIQUID_GLASS] ?: false,
                     updateCheckSchedule =
                         prefs[PrefKeys.UPDATE_CHECK_SCHEDULE]?.let { raw ->
                             runCatching { UpdateCheckSchedule.valueOf(raw) }.getOrNull()
@@ -432,6 +434,10 @@ class UserPreferencesRepository
 
         suspend fun setProgressiveBlurEnabled(enabled: Boolean) {
             dataStore.edit { it[PrefKeys.PROGRESSIVE_BLUR] = enabled }
+        }
+
+        suspend fun setLiquidGlassEnabled(enabled: Boolean) {
+            dataStore.edit { it[PrefKeys.LIQUID_GLASS] = enabled }
         }
 
         suspend fun setCustomFont(
@@ -645,6 +651,7 @@ class UserPreferencesRepository
                 prefs.remove(PrefKeys.UI_SCALE)
                 prefs.remove(PrefKeys.ENHANCED_SHADING_LEGACY)
                 prefs.remove(PrefKeys.PROGRESSIVE_BLUR)
+                prefs.remove(PrefKeys.LIQUID_GLASS)
                 prefs.remove(PrefKeys.CUSTOM_FONT_PATH)
                 prefs.remove(PrefKeys.CUSTOM_FONT_NAME)
                 prefs.remove(PrefKeys.HAPTIC_FEEDBACK)
@@ -831,6 +838,7 @@ class UserPreferencesRepository
                 prefs[PrefKeys.HAS_SEEN_INTRO] = dto.hasSeenIntro
                 prefs[PrefKeys.HAPTIC_FEEDBACK] = dto.hapticFeedbackEnabled
                 prefs[PrefKeys.PROGRESSIVE_BLUR] = dto.progressiveBlurEnabled
+                prefs[PrefKeys.LIQUID_GLASS] = dto.liquidGlassEnabled
                 val resolvedSchedule =
                     when {
                         !dto.updateCheckSchedule.isNullOrBlank() -> {

@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
                     activeCustomSeedHex = preferences.activeCustomSeedHex,
                     useGradientBackground = preferences.useGradientBackground,
                     progressiveBlurEnabled = preferences.progressiveBlurEnabled,
+                    liquidGlassEnabled = preferences.liquidGlassEnabled,
                     customFontPath = preferences.customFontPath,
                 ) {
                     if (introSeenAtLaunch == null) {

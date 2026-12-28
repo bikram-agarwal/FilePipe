@@ -42,6 +42,7 @@ import dev.bikram.filepipe.ui.components.FilePipeIconButton
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.components.displayPath
+import dev.bikram.filepipe.ui.components.filePipeDropdownMenuItemShapes
 
 @Composable
 internal fun BackupFolderPickerItem(
@@ -205,7 +206,7 @@ internal fun LogRetentionDropdown(
                             softWrap = false,
                         )
                     },
-                    shapes = MenuDefaults.itemShape(index = index, count = LOG_RETENTION_OPTIONS.size),
+                    shapes = filePipeDropdownMenuItemShapes(index = index, count = LOG_RETENTION_OPTIONS.size),
                     colors = itemColors,
                     leadingIcon = { Spacer(Modifier.size(20.dp)) },
                     selectedLeadingIcon = {

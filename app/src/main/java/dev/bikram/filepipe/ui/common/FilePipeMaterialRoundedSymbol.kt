@@ -93,7 +93,7 @@ fun FilePipeMaterialRoundedSymbol(
                     fontSize = fontSize,
                     lineHeight = fontSize,
                     fontFamily = fontFamily,
-                    fontFeatureSettings = "\"rlig\" 1, \"liga\" 1",
+                    fontFeatureSettings = "\"rlig\" 1, \"liga\" 1, \"rclt\" 1",
                     textAlign = TextAlign.Center,
                     platformStyle = PlatformTextStyle(includeFontPadding = false),
                     lineHeightStyle = FlatLineHeightStyle,

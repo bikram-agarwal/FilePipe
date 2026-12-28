@@ -41,6 +41,7 @@ import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldScope
 import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -64,18 +65,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.EntryPointAccessors
 import dev.bikram.filepipe.di.SettingsDependenciesEntryPoint
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.isSmallLandscape
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.screens.devoptions.DevOptionsScreen
+import dev.bikram.filepipe.ui.screens.help.FaqScreen
 import dev.bikram.filepipe.ui.screens.settings.FilePipeUpdateViewModel
 import dev.bikram.filepipe.ui.screens.settings.SettingsScreen
 import dev.bikram.filepipe.ui.screens.settings.SettingsSectionKey
 import dev.bikram.filepipe.ui.screens.settings.SettingsViewModel
 import dev.bikram.filepipe.ui.screens.settings.settingsPaneSections
 import dev.bikram.filepipe.ui.screens.settings.settingsSectionKeyForHighlight
+import dev.bikram.filepipe.ui.theme.LocalGradientBackgroundColors
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
+import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import kotlinx.coroutines.launch
 
@@ -277,7 +285,10 @@ fun SettingsTwoPaneRoute(
     }
 
     if (!showPaneSelectionState) {
-        Box(Modifier.fillMaxSize()) {
+        TwoPaneListPaneWithFab(
+            fabContent = paneFabContent,
+            constrainWidth = false,
+        ) {
             SettingsScreen(
                 contentPadding = contentPadding,
                 onOpenIntro = onOpenIntro,
@@ -290,17 +301,6 @@ fun SettingsTwoPaneRoute(
                 highlightSectionKey = highlightSectionKey,
                 onHighlightHandled = onHighlightHandled,
             )
-            if (paneFabContent != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
-                ) {
-                    paneFabContent()
-                }
-            }
         }
         return
     }
@@ -329,31 +329,54 @@ fun SettingsTwoPaneRoute(
             },
             detailPane = {
                 AnimatedPane {
-                    if (selectedSectionKey == SettingsSectionKey.DeveloperOptions) {
-                        DevOptionsScreen(
-                            contentPadding = detailPaneContentPadding,
-                            onNavigateBack = { showSettingsSection(SettingsSectionKey.About) },
-                            updateVm = updateVm,
-                            showNavigateBack = showDetailNavigateBack,
-                            suppressBlur = true,
-                        )
-                    } else {
-                        SettingsScreen(
-                            contentPadding = detailPaneContentPadding,
-                            onOpenIntro = onOpenIntro,
-                            onOpenFaqStorageSection = onOpenFaqStorageSection,
-                            onOpenHelp = onOpenHelp,
-                            onOpenDevOptions = { showSettingsSection(SettingsSectionKey.DeveloperOptions) },
-                            viewModel = viewModel,
-                            updateVm = updateVm,
-                            onUpdateCheckStarted = onUpdateCheckStarted,
-                            highlightSectionKey = highlightSectionKey,
-                            onHighlightHandled = onHighlightHandled,
-                            selectedSectionKey = selectedSectionKey,
-                            showTopBar = false,
-                            showSectionHeaders = false,
-                            suppressBlur = true,
-                        )
+                    when (selectedSectionKey) {
+                        SettingsSectionKey.Help -> {
+                            FaqScreen(
+                                initialFocusSectionId = "",
+                                onNavigateBack = { showSettingsSection(SettingsSectionKey.About) },
+                                onOpenFolderAccessInSettings = {
+                                    showSettingsSection(SettingsSectionKey.FolderAccess)
+                                },
+                                onOpenSettingsNotifications = {
+                                    showSettingsSection(SettingsSectionKey.Schedule)
+                                },
+                                onOpenAppNotificationSettings = {
+                                    viewModel.openAppNotificationSettings()
+                                },
+                                showNavigateBack = showDetailNavigateBack,
+                                suppressBlur = true,
+                                drawOwnBackground = false,
+                            )
+                        }
+
+                        SettingsSectionKey.DeveloperOptions -> {
+                            DevOptionsScreen(
+                                contentPadding = detailPaneContentPadding,
+                                onNavigateBack = { showSettingsSection(SettingsSectionKey.About) },
+                                updateVm = updateVm,
+                                showNavigateBack = showDetailNavigateBack,
+                                suppressBlur = true,
+                            )
+                        }
+
+                        else -> {
+                            SettingsScreen(
+                                contentPadding = detailPaneContentPadding,
+                                onOpenIntro = onOpenIntro,
+                                onOpenFaqStorageSection = onOpenFaqStorageSection,
+                                onOpenHelp = { showSettingsSection(SettingsSectionKey.Help) },
+                                onOpenDevOptions = { showSettingsSection(SettingsSectionKey.DeveloperOptions) },
+                                viewModel = viewModel,
+                                updateVm = updateVm,
+                                onUpdateCheckStarted = onUpdateCheckStarted,
+                                highlightSectionKey = highlightSectionKey,
+                                onHighlightHandled = onHighlightHandled,
+                                selectedSectionKey = selectedSectionKey,
+                                showTopBar = false,
+                                showSectionHeaders = false,
+                                suppressBlur = true,
+                            )
+                        }
                     }
                 }
             },
@@ -380,6 +403,7 @@ fun SettingsTwoPaneRoute(
 @Composable
 internal fun TwoPaneListPaneWithFab(
     fabContent: (@Composable () -> Unit)?,
+    constrainWidth: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     BoxWithConstraints(
@@ -387,24 +411,51 @@ internal fun TwoPaneListPaneWithFab(
         contentAlignment = Alignment.TopCenter,
     ) {
         val centeredContentModifier =
-            if (maxWidth > 720.dp) {
+            if (constrainWidth && maxWidth > 720.dp) {
                 Modifier
                     .width(720.dp)
                     .fillMaxHeight()
             } else {
                 Modifier.fillMaxSize()
             }
+        val liquidGlass = LocalLiquidGlass.current
+        val useGradientBg = LocalUseGradientBackground.current
+        val gradientBgColors = LocalGradientBackgroundColors.current
+        val paneBackdropBaseColor =
+            if (useGradientBg) gradientBgColors.gradientBase else MaterialTheme.colorScheme.background
+        val paneBackdrop =
+            rememberLayerBackdrop {
+                drawRect(paneBackdropBaseColor)
+                drawContent()
+            }
         Box(centeredContentModifier) {
-            content()
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (liquidGlass && fabContent != null) {
+                                Modifier.layerBackdrop(paneBackdrop)
+                            } else {
+                                Modifier
+                            },
+                        ),
+            ) {
+                content()
+            }
             if (fabContent != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .windowInsetsPadding(WindowInsets.navigationBars)
-                            .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
+                CompositionLocalProvider(
+                    LocalLiquidGlassBackdrop provides if (liquidGlass) paneBackdrop else null,
                 ) {
-                    fabContent()
+                    Box(
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .windowInsetsPadding(WindowInsets.navigationBars)
+                                .padding(end = 24.dp, bottom = compactLandscapeFabBottomPadding()),
+                    ) {
+                        fabContent()
+                    }
                 }
             }
         }

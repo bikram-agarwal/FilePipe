@@ -337,6 +337,11 @@ class SettingsViewModel
                 userPreferencesRepository.setProgressiveBlurEnabled(enabled)
             }
 
+        fun setLiquidGlassEnabled(enabled: Boolean) =
+            viewModelScope.launch {
+                userPreferencesRepository.setLiquidGlassEnabled(enabled)
+            }
+
         fun setUseGradientBackground(enabled: Boolean) =
             viewModelScope.launch {
                 userPreferencesRepository.setUseGradientBackground(enabled)

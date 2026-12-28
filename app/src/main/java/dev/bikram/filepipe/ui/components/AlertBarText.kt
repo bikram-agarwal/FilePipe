@@ -29,6 +29,7 @@ internal fun AlertBarText(
         Text(
             text = title,
             style = titleStyle.copy(fontSize = titleStyle.fontSize * contentScale),
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

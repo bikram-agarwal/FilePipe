@@ -53,6 +53,38 @@ def build_ligature_sequence_index(font: TTFont) -> dict[tuple[str, ...], str]:
     return index
 
 
+def build_active_single_subst_index(font: TTFont) -> dict[str, set[str]]:
+    """
+    Map glyph name -> SingleSubst target glyph names from lookups actively referenced
+    by GSUB FeatureList (e.g. Material Symbols' `rclt` FILL=1 lookup `delete_sweep` ->
+    `delete_sweep.fill`). Inactive lookups are skipped so FILL=0 subsets stay lean.
+    """
+    gsub = font["GSUB"].table
+    active_lookup_indices: set[int] = set()
+    if gsub.FeatureList:
+        for record in gsub.FeatureList.FeatureRecord:
+            if record.Feature:
+                active_lookup_indices.update(record.Feature.LookupListIndex)
+
+    targets: dict[str, set[str]] = {}
+    lookups = gsub.LookupList.Lookup if gsub.LookupList else []
+    for lookup_index in sorted(active_lookup_indices):
+        if lookup_index >= len(lookups):
+            continue
+        lookup = lookups[lookup_index]
+        if not lookup:
+            continue
+        for sub in lookup.SubTable:
+            if not sub:
+                continue
+            inner = getattr(sub, "ExtSubTable", sub)
+            if not isinstance(inner, otTables.SingleSubst):
+                continue
+            for source_glyph, target_glyph in inner.mapping.items():
+                targets.setdefault(source_glyph, set()).add(target_glyph)
+    return targets
+
+
 def expand_wanted_icon_names(
     font: TTFont,
     wanted_icon_names: set[str],
@@ -63,6 +95,7 @@ def expand_wanted_icon_names(
     """
     glyph_order = set(font.getGlyphOrder())
     ligature_index = build_ligature_sequence_index(font)
+    single_subst_index = build_active_single_subst_index(font)
     expanded: set[str] = set()
     missing: list[str] = []
 
@@ -81,7 +114,7 @@ def expand_wanted_icon_names(
             missing.append(name)
             continue
 
-        needed = {ligature_output, *sequence}
+        needed = {ligature_output, *sequence, *single_subst_index.get(ligature_output, ())}
         unknown = {glyph_name for glyph_name in needed if glyph_name not in glyph_order}
         if unknown:
             missing.append(f"{name}::missing::{sorted(unknown)}")

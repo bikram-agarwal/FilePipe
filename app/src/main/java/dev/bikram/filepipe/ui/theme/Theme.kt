@@ -1,21 +1,27 @@
 package dev.bikram.filepipe.ui.theme
 
 import android.app.Activity
+import android.app.UiModeManager
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.DisplayMetrics
+import android.view.ViewTreeObserver
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
@@ -23,16 +29,16 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,18 +47,27 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.materialkolor.Contrast
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.ktx.blend
 import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
-import com.materialkolor.rememberDynamicColorScheme
+import com.materialkolor.material3.ktx.animateColorScheme
+import com.materialkolor.material3.rememberDynamicColorScheme
 import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppThemeMode
 import dev.bikram.filepipe.data.preferences.CuratedColorTriplet
@@ -82,7 +97,9 @@ internal fun appDisplayDensity(
         systemDensity.coerceAtMost(stableDensity * MAX_APP_DISPLAY_SCALE)
     }
 
-private val FilePipeColorSpecVersion = ColorSpec.SpecVersion.SPEC_2025
+// SPEC_2026 powers PaletteStyle.Cmf; MaterialKolor automatically falls back to SPEC_2025 for
+// TonalSpot/Neutral/Vibrant/Expressive and SPEC_2021 for legacy styles.
+private val FilePipeColorSpecVersion = ColorSpec.SpecVersion.SPEC_2026
 
 // Since material-kolor 5.0.1 the 2025 spec is fully applied to the curated/custom triplet
 // overrides, and those triplets are full-strength seeds (e.g. Ember #F97316): containers - rule-card
@@ -94,6 +111,11 @@ private val FilePipeColorSpecVersion = ColorSpec.SpecVersion.SPEC_2025
 // 0.7 lands back on the pre-5.0.1 look (pale light-theme chips); 0.8 is visibly milder; 1.0 = off.
 // Remember shares this theme scaffolding (RememberColorSpecVersion) - keep the two apps in parity.
 private const val SEED_TRIPLET_CHROMA_SCALE = 0.7
+
+// SchemeCmf (SPEC_2026) already tints neutral surfaces at 0.2x seed chroma and places containers
+// at high chroma, so full-strength surface tinting and container boosting double-stack saturation.
+// Kept in parity with Remember (RememberColorResolution.kt, CMF_SHADING_SCALE).
+private const val CMF_SHADING_SCALE = 0.45f
 
 private fun Color.withScaledChroma(scale: Double): Color {
     val hct = toHct()
@@ -112,54 +134,6 @@ internal fun CuratedColorTriplet.forAppliedScheme(): CuratedColorTriplet =
 // choice, but not so large that sheets/lists balloon far past the (necessarily shrunk)
 // date/time pickers. Kept in parity with Remember.
 private const val MAX_APP_FONT_SCALE = 1.10f
-
-private val LightColors =
-    lightColorScheme(
-        primary = Blue40,
-        secondary = BlueGrey40,
-        tertiary = Teal40,
-        background = Color(0xFFE2E8F0),
-        surface = Color(0xFFF8FAFC),
-        surfaceDim = Color(0xFFE2E8F0),
-        surfaceBright = Color(0xFFFFFFFF),
-        surfaceContainerLowest = Color(0xFFEEF2F7),
-        surfaceContainerLow = Color(0xFFF3F6FA),
-        surfaceContainer = Color(0xFFF6F8FC),
-        surfaceContainerHigh = Color(0xFFFCFDFF),
-        surfaceContainerHighest = Color(0xFFFFFFFF),
-    )
-
-private val DarkColors =
-    darkColorScheme(
-        primary = Blue80,
-        secondary = BlueGrey80,
-        tertiary = Teal80,
-        background = Color(0xFF0D1117),
-        surface = Color(0xFF161B22),
-        surfaceDim = Color(0xFF0D1117),
-        surfaceBright = Color(0xFF2D333B),
-        surfaceContainerLowest = Color(0xFF0D1117),
-        surfaceContainerLow = Color(0xFF1C2128),
-        surfaceContainer = Color(0xFF22272E),
-        surfaceContainerHigh = Color(0xFF2D333B),
-        surfaceContainerHighest = Color(0xFF373E47),
-    )
-
-private val BlackOledColors =
-    darkColorScheme(
-        primary = Blue80,
-        secondary = BlueGrey80,
-        tertiary = Teal80,
-        background = Color.Black,
-        surface = Color(0xFF050505),
-        surfaceDim = Color.Black,
-        surfaceBright = Color(0xFF2E2E2E),
-        surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = Color(0xFF111111),
-        surfaceContainer = Color(0xFF1A1A1A),
-        surfaceContainerHigh = Color(0xFF242424),
-        surfaceContainerHighest = Color(0xFF303030),
-    )
 
 /** Keep BLACK mode OLED-dark while preserving enough surface separation for cards and sheets. */
 private fun ColorScheme.toOled(): ColorScheme =
@@ -295,6 +269,7 @@ fun FilePipeTheme(
     activeCustomSeedHex: String = "",
     useGradientBackground: Boolean = true,
     progressiveBlurEnabled: Boolean = true,
+    liquidGlassEnabled: Boolean = false,
     customFontPath: String = "",
     paintBackground: Boolean = true,
     content: @Composable () -> Unit,
@@ -336,6 +311,19 @@ fun FilePipeTheme(
     val black = blackThemeActive
 
     val useDynamic = colorSource == AppColorSource.MATERIAL_YOU
+    val isCmf = themePaletteStyle == ThemePaletteStyle.CMF
+    val needsMaterialYouSeed = useDynamic && themePaletteStyle != ThemePaletteStyle.TONAL_SPOT
+    val wallpaperSeeds =
+        rememberWallpaperSeedColors(context, enabled = effectiveUseGradientBackground || needsMaterialYouSeed)
+    val materialYouSeeds =
+        rememberMaterialYouSeedColors(
+            context = context,
+            enabled = needsMaterialYouSeed,
+            fallback = wallpaperSeeds,
+        )
+    val systemContrastLevel = rememberSystemContrastLevel(context)
+    val useNativeMaterialYou =
+        useDynamic && (themePaletteStyle == ThemePaletteStyle.TONAL_SPOT || materialYouSeeds == null)
 
     /** Non-wallpaper themes use either curated triplets or a custom seed ramp. */
     val staticTriplet =
@@ -357,12 +345,23 @@ fun FilePipeTheme(
 
     val baseColorScheme =
         when {
-            useDynamic && darkTheme -> {
+            useNativeMaterialYou && darkTheme -> {
                 dynamicDarkColorScheme(context)
             }
 
-            useDynamic && !darkTheme -> {
+            useNativeMaterialYou && !darkTheme -> {
                 dynamicLightColorScheme(context)
+            }
+
+            useDynamic && materialYouSeeds != null -> {
+                rememberDynamicColorScheme(
+                    seedColor = materialYouSeeds.primary,
+                    isDark = darkTheme,
+                    style = themePaletteStyle.toLib(tertiarySeedColor = materialYouSeeds.secondary),
+                    isAmoled = black,
+                    contrastLevel = systemContrastLevel,
+                    specVersion = FilePipeColorSpecVersion,
+                )
             }
 
             staticTriplet != null -> {
@@ -374,48 +373,51 @@ fun FilePipeTheme(
                     primary = tripletOverrides?.primary,
                     secondary = tripletOverrides?.secondary,
                     tertiary = tripletOverrides?.tertiary,
-                    style = themePaletteStyle.toLib(),
+                    style = themePaletteStyle.toLib(tertiarySeedColor = staticTriplet.tertiary),
                     isAmoled = black,
+                    contrastLevel = systemContrastLevel,
                     specVersion = FilePipeColorSpecVersion,
                 )
-            }
-
-            staticSeedColor != null -> {
-                rememberDynamicColorScheme(
-                    seedColor = staticSeedColor,
-                    isDark = darkTheme,
-                    style = themePaletteStyle.toLib(),
-                    isAmoled = black,
-                    specVersion = FilePipeColorSpecVersion,
-                )
-            }
-
-            darkTheme -> {
-                DarkColors
             }
 
             else -> {
-                LightColors
+                rememberDynamicColorScheme(
+                    seedColor = staticSeedColor ?: Blue40,
+                    isDark = darkTheme,
+                    style = themePaletteStyle.toLib(),
+                    isAmoled = black,
+                    contrastLevel = systemContrastLevel,
+                    specVersion = FilePipeColorSpecVersion,
+                )
             }
         }
     val oledAdjusted = if (black) baseColorScheme.toOled() else baseColorScheme
+    val appliedShadingIntensity = effectiveShadingIntensity * if (isCmf) CMF_SHADING_SCALE else 1f
     val colorScheme =
         (
             if (!black) {
                 oledAdjusted.tintSurfacesTowardPrimary(
                     darkTheme = darkTheme,
-                    intensityFactor = effectiveShadingIntensity,
+                    intensityFactor = appliedShadingIntensity,
                 )
             } else {
                 oledAdjusted
             }
         ).let { scheme ->
-            if (useDynamic) {
-                scheme.separateMaterialYouSecondaryContainerWhenNeeded(darkTheme = darkTheme)
-            } else {
-                scheme
-                    .boostOutlineForVisibility(darkTheme = darkTheme)
-                    .boostContainersForSeedThemes(darkTheme = darkTheme)
+            when {
+                useNativeMaterialYou -> {
+                    scheme.separateMaterialYouSecondaryContainerWhenNeeded(darkTheme = darkTheme)
+                }
+
+                isCmf -> {
+                    scheme.boostOutlineForVisibility(darkTheme = darkTheme)
+                }
+
+                else -> {
+                    scheme
+                        .boostOutlineForVisibility(darkTheme = darkTheme)
+                        .boostContainersForSeedThemes(darkTheme = darkTheme)
+                }
             }
         }.let { scheme ->
             if (effectiveUseGradientBackground || black) {
@@ -432,6 +434,21 @@ fun FilePipeTheme(
                 )
             }
         }
+
+    val motionScheme = MotionScheme.expressive()
+    val themeColorAnimationSpec =
+        remember(reducedMotion, motionScheme) {
+            if (reducedMotion) {
+                snap()
+            } else {
+                motionScheme.defaultEffectsSpec<Color>()
+            }
+        }
+    val animatedColorScheme =
+        animateColorScheme(
+            colorScheme = colorScheme,
+            animationSpec = { themeColorAnimationSpec },
+        )
 
     val view = LocalView.current
     SideEffect {
@@ -450,16 +467,38 @@ fun FilePipeTheme(
             isAppearanceLightNavigationBars = !darkTheme
         }
     }
-    val wallpaperTint = rememberWallpaperTintColor(context, enabled = effectiveUseGradientBackground)
-    val gradientTop =
-        wallpaperTint?.let { tint ->
-            blendColors(oledAdjusted.primaryContainer, tint, 0.28f)
-        } ?: oledAdjusted.primaryContainer
+    // CMF primaryContainer sits at mid-bright tone (~47-64) even in dark mode; use its calmer
+    // secondaryContainer for the full-page gradient wash while keeping UI containers intact.
+    val gradientAccent =
+        if (isCmf) {
+            oledAdjusted.secondaryContainer
+        } else {
+            oledAdjusted.primaryContainer
+        }
+    val targetGradientTop =
+        wallpaperSeeds?.primary?.let { tint ->
+            gradientAccent.blend(tint, amount = 0.28f)
+        } ?: gradientAccent
+    val animatedPageBackground by animateColorAsState(
+        targetValue = colorScheme.background,
+        animationSpec = themeColorAnimationSpec,
+        label = "theme_page_background",
+    )
+    val animatedGradientBase by animateColorAsState(
+        targetValue = oledAdjusted.surface,
+        animationSpec = themeColorAnimationSpec,
+        label = "theme_gradient_base",
+    )
+    val animatedGradientTop by animateColorAsState(
+        targetValue = targetGradientTop,
+        animationSpec = themeColorAnimationSpec,
+        label = "theme_gradient_top",
+    )
     val gradientBackgroundColors =
         GradientBackgroundColors(
-            pageBackground = colorScheme.background,
-            gradientBase = oledAdjusted.surface,
-            gradientTop = gradientTop,
+            pageBackground = animatedPageBackground,
+            gradientBase = animatedGradientBase,
+            gradientTop = animatedGradientTop,
         )
     val themeState =
         FilePipeThemeState(
@@ -473,7 +512,56 @@ fun FilePipeTheme(
             shadingIntensity = effectiveShadingIntensity,
             uiScale = uiScale,
             progressiveBlurEnabled = progressiveBlurEnabled,
+            liquidGlassEnabled = liquidGlassEnabled,
         )
+
+    val windowBackdropBaseColor =
+        if (effectiveUseGradientBackground) gradientBackgroundColors.gradientBase else gradientBackgroundColors.pageBackground
+    val windowLayerBackdrop =
+        rememberLayerBackdrop {
+            drawRect(windowBackdropBaseColor)
+            drawContent()
+        }
+    val windowBackdropCoordinates =
+        remember {
+            mutableStateOf<LayoutCoordinates?>(null, policy = neverEqualPolicy())
+        }
+    val windowBackdropActivePopupCount = remember { mutableIntStateOf(0) }
+    val windowBackdropRedrawVersion = remember { mutableIntStateOf(0) }
+    val windowLiquidGlassBackdrop =
+        remember(windowLayerBackdrop) {
+            WindowLiquidGlassBackdrop(
+                layerBackdrop = windowLayerBackdrop,
+                coordinates = windowBackdropCoordinates,
+                activePopupCount = windowBackdropActivePopupCount,
+                redrawVersion = windowBackdropRedrawVersion,
+            )
+        }
+    val captureWindowBackdrop =
+        liquidGlassEnabled && paintBackground && windowBackdropActivePopupCount.intValue > 0
+
+    // While a cross-window glass overlay (menu, sheet, dialog) is open, notify it whenever the
+    // Activity redraws underneath so no surface retains a stale ghost frame. The Activity itself
+    // never reads windowBackdropRedrawVersion, preventing any redraw loop.
+    DisposableEffect(view, captureWindowBackdrop) {
+        if (!captureWindowBackdrop) {
+            return@DisposableEffect onDispose { }
+        }
+        val observer = view.viewTreeObserver
+        val drawListener =
+            ViewTreeObserver.OnDrawListener {
+                windowBackdropRedrawVersion.intValue += 1
+            }
+        if (observer.isAlive) {
+            observer.addOnDrawListener(drawListener)
+        }
+        view.postInvalidateOnAnimation()
+        onDispose {
+            if (view.viewTreeObserver.isAlive) {
+                view.viewTreeObserver.removeOnDrawListener(drawListener)
+            }
+        }
+    }
 
     CompositionLocalProvider(
         LocalIsDark provides darkTheme,
@@ -482,6 +570,8 @@ fun FilePipeTheme(
         LocalShadingIntensity provides effectiveShadingIntensity,
         LocalHeroOnCards provides false,
         LocalBlurBars provides progressiveBlurEnabled,
+        LocalLiquidGlass provides liquidGlassEnabled,
+        LocalLiquidGlassWindowBackdrop provides windowLiquidGlassBackdrop,
         LocalFilePipeThemeState provides themeState,
         LocalGradientBackgroundColors provides gradientBackgroundColors,
         LocalProgressiveBlurEnabled provides progressiveBlurEnabled,
@@ -490,15 +580,32 @@ fun FilePipeTheme(
         LocalDensity provides appDensity,
     ) {
         MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
+            colorScheme = animatedColorScheme,
+            motionScheme = motionScheme,
             shapes = AppShapes,
             typography = typography,
         ) {
             CompositionLocalProvider(
+                LocalContentColor provides animatedColorScheme.onBackground,
                 LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
             ) {
-                Box(Modifier.fillMaxSize()) {
+                Box(
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (captureWindowBackdrop) {
+                                    Modifier
+                                        .onGloballyPositioned { coordinates ->
+                                            if (coordinates.isAttached) {
+                                                windowBackdropCoordinates.value = coordinates
+                                            }
+                                        }.layerBackdrop(windowLayerBackdrop)
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                ) {
                     if (paintBackground) {
                         GradientBackground(
                             colors = gradientBackgroundColors,
@@ -513,7 +620,7 @@ fun FilePipeTheme(
 }
 
 @Composable
-private fun GradientBackground(
+internal fun GradientBackground(
     colors: GradientBackgroundColors,
     useGradient: Boolean,
 ) {
@@ -541,47 +648,95 @@ private fun GradientBackground(
     }
 }
 
-private fun blendColors(
-    base: Color,
-    tint: Color,
-    tintWeight: Float,
-): Color =
-    Color(
-        ColorUtils.blendARGB(
-            base.toArgb(),
-            tint.toArgb(),
-            tintWeight,
-        ),
-    )
-
 @Composable
-private fun rememberWallpaperTintColor(
+private fun rememberSystemContrastLevel(context: Context): Double {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        return Contrast.Default.value
+    }
+    val appContext = context.applicationContext
+    val uiModeManager = remember(appContext) { appContext.getSystemService(UiModeManager::class.java) }
+    if (uiModeManager == null) {
+        return Contrast.Default.value
+    }
+    var contrast by remember(uiModeManager) { mutableStateOf(uiModeManager.contrast.toDouble()) }
+    DisposableEffect(uiModeManager, appContext) {
+        val listener =
+            UiModeManager.ContrastChangeListener { updatedContrast ->
+                contrast = updatedContrast.toDouble()
+            }
+        uiModeManager.addContrastChangeListener(appContext.mainExecutor, listener)
+        onDispose {
+            uiModeManager.removeContrastChangeListener(listener)
+        }
+    }
+    return contrast
+}
+
+private data class WallpaperSeedColors(
+    val primary: Color,
+    val secondary: Color? = null,
+)
+
+/**
+ * Read Android's active Material You accent palette (`system_accent1_500` + `system_accent3_500`)
+ * so non-TonalSpot styles stay aligned with the user's Wallpaper & Style theme rather than a raw
+ * (often muted/gray) wallpaper pixel cluster. Kept in parity with Remember.
+ */
+@Composable
+private fun rememberMaterialYouSeedColors(
     context: Context,
     enabled: Boolean,
-): Color? {
+    fallback: WallpaperSeedColors?,
+): WallpaperSeedColors? {
+    if (!enabled) return null
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration, fallback) {
+        runCatching {
+            val primary = Color(ContextCompat.getColor(context, android.R.color.system_accent1_500))
+            val tertiary = Color(ContextCompat.getColor(context, android.R.color.system_accent3_500))
+            WallpaperSeedColors(
+                primary = primary,
+                secondary = tertiary.takeIf { color -> color != primary },
+            )
+        }.getOrNull() ?: fallback
+    }
+}
+
+@Composable
+private fun rememberWallpaperSeedColors(
+    context: Context,
+    enabled: Boolean,
+): WallpaperSeedColors? {
     if (!enabled) {
         return null
     }
     val appContext = context.applicationContext
     val wallpaperManager = remember(appContext) { WallpaperManager.getInstance(appContext) }
 
-    fun extractTint(colors: WallpaperColors?): Color? = colors?.primaryColor?.toArgb()?.let(::Color)
+    fun extractSeeds(colors: WallpaperColors?): WallpaperSeedColors? {
+        val primary = colors?.primaryColor?.toArgb()?.let(::Color) ?: return null
+        val secondaryCandidate = (colors.secondaryColor ?: colors.tertiaryColor)?.toArgb()?.let(::Color)
+        return WallpaperSeedColors(
+            primary = primary,
+            secondary = secondaryCandidate?.takeIf { color -> color != primary },
+        )
+    }
 
-    fun readWallpaperTint(): Color? =
+    fun readWallpaperSeeds(): WallpaperSeedColors? =
         runCatching {
-            extractTint(wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM))
+            extractSeeds(wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM))
         }.getOrNull()
 
-    var tint by remember(appContext, enabled) { mutableStateOf(readWallpaperTint()) }
+    var seeds by remember(appContext, enabled) { mutableStateOf(readWallpaperSeeds()) }
     DisposableEffect(appContext, enabled) {
         if (!enabled) {
-            tint = null
+            seeds = null
             onDispose { }
         } else {
             val listener =
                 WallpaperManager.OnColorsChangedListener { colors, which ->
                     if (which and WallpaperManager.FLAG_SYSTEM != 0) {
-                        tint = extractTint(colors)
+                        seeds = extractSeeds(colors)
                     }
                 }
             wallpaperManager.addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
@@ -590,15 +745,16 @@ private fun rememberWallpaperTintColor(
             }
         }
     }
-    return tint
+    return seeds
 }
 
-private fun ThemePaletteStyle.toLib(): PaletteStyle =
+private fun ThemePaletteStyle.toLib(tertiarySeedColor: Color? = null): PaletteStyle =
     when (this) {
         ThemePaletteStyle.TONAL_SPOT -> PaletteStyle.TonalSpot
         ThemePaletteStyle.NEUTRAL -> PaletteStyle.Neutral
         ThemePaletteStyle.VIBRANT -> PaletteStyle.Vibrant
         ThemePaletteStyle.EXPRESSIVE -> PaletteStyle.Expressive
+        ThemePaletteStyle.CMF -> PaletteStyle.Cmf(tertiarySeedColor = tertiarySeedColor)
         ThemePaletteStyle.RAINBOW -> PaletteStyle.Rainbow
         ThemePaletteStyle.FRUIT_SALAD -> PaletteStyle.FruitSalad
         ThemePaletteStyle.MONOCHROME -> PaletteStyle.Monochrome

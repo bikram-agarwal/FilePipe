@@ -145,7 +145,7 @@ private fun AddExtensionDialog(
 ) {
     val textFieldState = rememberTextFieldState()
 
-    AlertDialog(
+    FilePipeAlertDialog(
         onDismissRequest = onDismiss,
         properties = rememberDialogProperties(),
         title = {

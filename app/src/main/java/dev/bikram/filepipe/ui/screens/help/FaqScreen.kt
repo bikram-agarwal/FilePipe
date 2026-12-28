@@ -97,7 +97,7 @@ private const val ITEM_REGEX_FILTERS = "regex_filters"
 private const val ITEM_PATTERNS = "include_exclude_patterns"
 
 /**
- * What opening the FAQ at a focus key ([Screen.Faq.createRoute]) shows: the items to expand, and the
+ * What opening the FAQ at a focus key ([Screen.Faq]) shows: the items to expand, and the
  * row to bring to the top - an item, or a whole section by its header. One entry per deep-link
  * target, the same shape as Remember's `helpFocusSubsectionTitles`, so a new link is a table row
  * rather than another branch in the screen.
@@ -378,6 +378,9 @@ fun FaqScreen(
     onOpenFolderAccessInSettings: () -> Unit,
     onOpenSettingsNotifications: () -> Unit,
     onOpenAppNotificationSettings: () -> Unit,
+    showNavigateBack: Boolean = true,
+    suppressBlur: Boolean = false,
+    drawOwnBackground: Boolean = true,
 ) {
     val latestFolderAccess by rememberUpdatedState(onOpenFolderAccessInSettings)
     val latestNotifications by rememberUpdatedState(onOpenSettingsNotifications)
@@ -404,9 +407,13 @@ fun FaqScreen(
         }
     }
     val fullBleedBlurModifier =
-        LocalProgressiveBlurStyle.current?.let { blurStyle ->
-            Modifier.progressiveBlurFullBleedLayer(blurStyle, topAlphaMultiplier = topAlphaMultiplier)
-        } ?: Modifier
+        if (suppressBlur) {
+            Modifier
+        } else {
+            LocalProgressiveBlurStyle.current?.let { blurStyle ->
+                Modifier.progressiveBlurFullBleedLayer(blurStyle, topAlphaMultiplier = topAlphaMultiplier)
+            } ?: Modifier
+        }
     val spatialSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.slowSpatialSpec<IntSize>())
     val fadeInSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultEffectsSpec<Float>())
     val fadeOutSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.fastEffectsSpec<Float>())
@@ -490,7 +497,9 @@ fun FaqScreen(
             Modifier
                 .fillMaxSize()
                 .then(
-                    if (LocalUseGradientBackground.current) {
+                    if (!drawOwnBackground) {
+                        Modifier
+                    } else if (LocalUseGradientBackground.current) {
                         Modifier
                             .background(scheme.surface)
                             .background(
@@ -513,23 +522,25 @@ fun FaqScreen(
                     .fillMaxSize()
                     .then(fullBleedBlurModifier),
         ) {
-            if (LocalUseGradientBackground.current) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(scheme.surface)
-                        .background(
-                            Brush.verticalGradient(
-                                colorStops =
-                                    arrayOf(
-                                        0f to scheme.primaryContainer.copy(alpha = 0.45f),
-                                        0.55f to scheme.surface.copy(alpha = 0f),
-                                    ),
+            if (drawOwnBackground) {
+                if (LocalUseGradientBackground.current) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(scheme.surface)
+                            .background(
+                                Brush.verticalGradient(
+                                    colorStops =
+                                        arrayOf(
+                                            0f to scheme.primaryContainer.copy(alpha = 0.45f),
+                                            0.55f to scheme.surface.copy(alpha = 0f),
+                                        ),
+                                ),
                             ),
-                        ),
-                )
-            } else {
-                Box(Modifier.fillMaxSize().background(scheme.background))
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize().background(scheme.background))
+                }
             }
             LazyColumn(
                 state = listState,
@@ -718,12 +729,14 @@ fun FaqScreen(
             modifier = Modifier.align(Alignment.TopCenter),
             title = { Text(stringResource(R.string.faq_title)) },
             navigationIcon = {
-                FilePipeIconButton(onClick = onNavigateBack) {
-                    FilePipeMaterialRoundedSymbol(
-                        name = "arrow_back",
-                        contentDescription = stringResource(R.string.nav_back),
-                        autoMirror = true,
-                    )
+                if (showNavigateBack) {
+                    FilePipeIconButton(onClick = onNavigateBack) {
+                        FilePipeMaterialRoundedSymbol(
+                            name = "arrow_back",
+                            contentDescription = stringResource(R.string.nav_back),
+                            autoMirror = true,
+                        )
+                    }
                 }
             },
             actions = {

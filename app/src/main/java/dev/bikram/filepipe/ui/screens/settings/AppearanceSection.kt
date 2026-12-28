@@ -73,7 +73,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -100,7 +99,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.ColorUtils
+import com.materialkolor.ktx.isLight
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppColorSource
 import dev.bikram.filepipe.data.preferences.AppPreferences
@@ -145,6 +144,7 @@ fun themePaletteStyleLabel(style: ThemePaletteStyle): String =
             ThemePaletteStyle.NEUTRAL -> R.string.theme_palette_neutral
             ThemePaletteStyle.VIBRANT -> R.string.theme_palette_vibrant
             ThemePaletteStyle.EXPRESSIVE -> R.string.theme_palette_expressive
+            ThemePaletteStyle.CMF -> R.string.theme_palette_cmf
             ThemePaletteStyle.RAINBOW -> R.string.theme_palette_rainbow
             ThemePaletteStyle.FRUIT_SALAD -> R.string.theme_palette_fruit_salad
             ThemePaletteStyle.MONOCHROME -> R.string.theme_palette_monochrome
@@ -418,6 +418,7 @@ fun AppearanceSection(
     shadingIntensity: Float,
     uiScale: Float,
     progressiveBlurEnabled: Boolean,
+    liquidGlassEnabled: Boolean,
     customFontPath: String,
     customFontName: String,
     onThemeMode: (AppThemeMode) -> Unit,
@@ -432,6 +433,7 @@ fun AppearanceSection(
     onShadingIntensity: (Float) -> Unit,
     onUiScale: (Float) -> Unit,
     onProgressiveBlurEnabled: (Boolean) -> Unit,
+    onLiquidGlassEnabled: (Boolean) -> Unit,
     onCustomFontImported: (Uri) -> Unit,
     onCustomFontClear: () -> Unit,
     onBlackThemeEffectClick: () -> Unit,
@@ -583,6 +585,14 @@ fun AppearanceSection(
             checked = progressiveBlurEnabled,
             leadingIconName = "blur_on",
             onCheckedChange = onProgressiveBlurEnabled,
+        )
+        AppearanceToggleItem(
+            position = GroupPosition.MIDDLE,
+            title = stringResource(R.string.settings_liquid_glass),
+            subtitle = stringResource(R.string.settings_liquid_glass_desc),
+            checked = liquidGlassEnabled,
+            leadingIconName = "water_drop",
+            onCheckedChange = onLiquidGlassEnabled,
         )
         CustomFontSettingsRow(
             position = GroupPosition.LAST,
@@ -1778,7 +1788,7 @@ private fun AccentChip(
 }
 
 private fun contrastingTextColor(background: Color): Color =
-    if (ColorUtils.calculateLuminance(background.toArgb()) > 0.5) {
+    if (background.isLight()) {
         Color.Black.copy(alpha = 0.82f)
     } else {
         Color.White.copy(alpha = 0.9f)

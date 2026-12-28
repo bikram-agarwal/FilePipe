@@ -107,7 +107,12 @@ import dev.bikram.filepipe.domain.model.ScheduleType
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.rememberHoistedStringTextFieldState
 import dev.bikram.filepipe.ui.feedback.LocalHapticEnabled
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassWindowBackdrop
 import dev.bikram.filepipe.ui.theme.compactControlShape
+import dev.bikram.filepipe.ui.theme.filePipeCrossWindowLiquidGlass
+import dev.bikram.filepipe.ui.theme.liquidGlassSheetTint
+import dev.bikram.filepipe.ui.theme.liquidGlassWindowContainerColor
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.text.DateFormatSymbols
@@ -184,14 +189,40 @@ fun ScheduleDialog(
         onDismissRequest = onDismiss,
         properties = rememberDialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val liquidGlass = LocalLiquidGlass.current
+        val windowBackdrop = LocalLiquidGlassWindowBackdrop.current
+        val useRealLiquidGlass = liquidGlass && windowBackdrop != null
+        val dialogShape = MaterialTheme.shapes.extraLarge
+        val baseContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 6.dp,
+            shape = dialogShape,
+            color =
+                when {
+                    useRealLiquidGlass -> Color.Transparent
+                    liquidGlass -> liquidGlassWindowContainerColor(baseContainerColor)
+                    else -> baseContainerColor
+                },
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = if (liquidGlass) 0.dp else 6.dp,
             modifier =
                 Modifier
+                    .padding(16.dp)
                     .widthIn(max = 400.dp)
                     .heightIn(max = screenHeight - 32.dp)
-                    .padding(16.dp),
+                    .then(
+                        if (useRealLiquidGlass) {
+                            Modifier.filePipeCrossWindowLiquidGlass(
+                                shape = dialogShape,
+                                tintColor = liquidGlassSheetTint(baseContainerColor),
+                                blurRadius = 16.dp,
+                                refractionHeight = 16.dp,
+                                refractionAmount = 26.dp,
+                                windowBackdrop = windowBackdrop,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
         ) {
             Column(
                 modifier =
@@ -407,7 +438,7 @@ fun ScheduleDialog(
                                                     softWrap = false,
                                                 )
                                             },
-                                            shapes = MenuDefaults.itemShape(index = index, count = scheduleOptions.size),
+                                            shapes = filePipeDropdownMenuItemShapes(index = index, count = scheduleOptions.size),
                                             colors = itemColors,
                                             leadingIcon = { Spacer(Modifier.size(20.dp)) },
                                             selectedLeadingIcon = {
@@ -641,6 +672,24 @@ private fun ScheduleTimePickerDialog(
         cachedTimePickerMode = persisted
         displayMode = persisted
     }
+    val liquidGlass = LocalLiquidGlass.current
+    val windowBackdrop = LocalLiquidGlassWindowBackdrop.current
+    val useRealLiquidGlass = liquidGlass && windowBackdrop != null
+    val timePickerShape = MaterialTheme.shapes.extraLarge
+    val baseTimeContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val timeDialogGlassModifier =
+        if (useRealLiquidGlass) {
+            Modifier.filePipeCrossWindowLiquidGlass(
+                shape = timePickerShape,
+                tintColor = liquidGlassSheetTint(baseTimeContainerColor),
+                blurRadius = 16.dp,
+                refractionHeight = 16.dp,
+                refractionAmount = 26.dp,
+                windowBackdrop = windowBackdrop,
+            )
+        } else {
+            Modifier
+        }
     key(initialHour, initialMinute) {
         val timePickerState =
             rememberTimePickerState(
@@ -650,6 +699,14 @@ private fun ScheduleTimePickerDialog(
             )
         VibrantTimePickerDialog(
             onDismissRequest = onDismiss,
+            modifier = timeDialogGlassModifier,
+            shape = timePickerShape,
+            containerColor =
+                when {
+                    useRealLiquidGlass -> Color.Transparent
+                    liquidGlass -> liquidGlassWindowContainerColor(baseTimeContainerColor)
+                    else -> baseTimeContainerColor
+                },
             properties = rememberDialogProperties(usePlatformDefaultWidth = false),
             confirmButton = {
                 CompositionLocalProvider(LocalDensity provides baseDensity) {
@@ -668,7 +725,10 @@ private fun ScheduleTimePickerDialog(
                 }
             },
             modeToggleButton = {
-                CompositionLocalProvider(LocalDensity provides baseDensity) {
+                CompositionLocalProvider(
+                    LocalDensity provides baseDensity,
+                    androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
                     val nextMode =
                         when (displayMode) {
                             TimePickerInputMode.DIAL -> TimePickerInputMode.SCROLL
@@ -705,6 +765,7 @@ private fun ScheduleTimePickerDialog(
                             FilePipeMaterialRoundedSymbol(
                                 name = nextModeIcon,
                                 contentDescription = nextModeLabel,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 weight = FontWeight.Medium,
                             )
                         }
@@ -712,7 +773,10 @@ private fun ScheduleTimePickerDialog(
                 }
             },
         ) {
-            CompositionLocalProvider(LocalDensity provides baseDensity) {
+            CompositionLocalProvider(
+                LocalDensity provides baseDensity,
+                androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+            ) {
                 val pickerShapes = TimePickerDefaults.shapes()
                 val dialColors = TimePickerDefaults.vibrantColors()
                 val inputColors = TimeInputDefaults.vibrantColors()

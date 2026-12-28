@@ -160,6 +160,7 @@ data class SettingsBackupDto(
     val hasSeenIntro: Boolean = false,
     val hapticFeedbackEnabled: Boolean = true,
     val progressiveBlurEnabled: Boolean = true,
+    val liquidGlassEnabled: Boolean = false,
     /** Legacy import only; prefer [updateCheckSchedule]. */
     val autoCheckForUpdates: Boolean? = null,
     val updateCheckSchedule: String? = null,
@@ -288,6 +289,7 @@ fun AppPreferences.toBackupDto(): SettingsBackupDto =
         hasSeenIntro = hasSeenIntro,
         hapticFeedbackEnabled = hapticFeedbackEnabled,
         progressiveBlurEnabled = progressiveBlurEnabled,
+        liquidGlassEnabled = liquidGlassEnabled,
         autoCheckForUpdates = null,
         updateCheckSchedule = updateCheckSchedule.name,
         notifyOnNewUpdates = notifyOnNewUpdates,
