@@ -19,13 +19,12 @@ fun rememberContentOverflowScrollEnabled(
     val ignoredBottomPaddingPx = with(density) { ignoredBottomPadding.roundToPx() }
     val scrollEnabled by remember(listState, additionalScrollEnabled, ignoredBottomPaddingPx) {
         derivedStateOf {
+            // Check before reading listState.layoutInfo so callers that always enable scrolling
+            // don't subscribe this derivedStateOf to every scroll frame.
+            if (additionalScrollEnabled) return@derivedStateOf true
             val layoutInfo = listState.layoutInfo
             val visibleItems = layoutInfo.visibleItemsInfo
             when {
-                additionalScrollEnabled -> {
-                    true
-                }
-
                 layoutInfo.totalItemsCount == 0 || visibleItems.isEmpty() -> {
                     false
                 }

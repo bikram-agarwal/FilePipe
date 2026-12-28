@@ -34,7 +34,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -343,14 +343,17 @@ fun FilePipeTheme(
             colorSource.seedPrimary() ?: Blue40
         }
 
+    val configuration = LocalConfiguration.current
     val baseColorScheme =
         when {
-            useNativeMaterialYou && darkTheme -> {
-                dynamicDarkColorScheme(context)
-            }
-
-            useNativeMaterialYou && !darkTheme -> {
-                dynamicLightColorScheme(context)
+            useNativeMaterialYou -> {
+                remember(context, configuration, darkTheme) {
+                    if (darkTheme) {
+                        dynamicDarkColorScheme(context)
+                    } else {
+                        dynamicLightColorScheme(context)
+                    }
+                }
             }
 
             useDynamic && materialYouSeeds != null -> {
@@ -391,51 +394,66 @@ fun FilePipeTheme(
                 )
             }
         }
-    val oledAdjusted = if (black) baseColorScheme.toOled() else baseColorScheme
     val appliedShadingIntensity = effectiveShadingIntensity * if (isCmf) CMF_SHADING_SCALE else 1f
+    val oledAdjusted =
+        remember(baseColorScheme, black) {
+            if (black) baseColorScheme.toOled() else baseColorScheme
+        }
+    // Memoize the derived ColorScheme so animateColorScheme's updateTransition sees the same
+    // ColorScheme reference across recompositions (ColorScheme uses reference equality).
     val colorScheme =
-        (
-            if (!black) {
-                oledAdjusted.tintSurfacesTowardPrimary(
-                    darkTheme = darkTheme,
-                    intensityFactor = appliedShadingIntensity,
-                )
-            } else {
-                oledAdjusted
-            }
-        ).let { scheme ->
-            when {
-                useNativeMaterialYou -> {
-                    scheme.separateMaterialYouSecondaryContainerWhenNeeded(darkTheme = darkTheme)
+        remember(
+            oledAdjusted,
+            darkTheme,
+            black,
+            appliedShadingIntensity,
+            useNativeMaterialYou,
+            isCmf,
+            effectiveUseGradientBackground,
+        ) {
+            (
+                if (!black) {
+                    oledAdjusted.tintSurfacesTowardPrimary(
+                        darkTheme = darkTheme,
+                        intensityFactor = appliedShadingIntensity,
+                    )
+                } else {
+                    oledAdjusted
                 }
+            ).let { scheme ->
+                when {
+                    useNativeMaterialYou -> {
+                        scheme.separateMaterialYouSecondaryContainerWhenNeeded(darkTheme = darkTheme)
+                    }
 
-                isCmf -> {
-                    scheme.boostOutlineForVisibility(darkTheme = darkTheme)
+                    isCmf -> {
+                        scheme.boostOutlineForVisibility(darkTheme = darkTheme)
+                    }
+
+                    else -> {
+                        scheme
+                            .boostOutlineForVisibility(darkTheme = darkTheme)
+                            .boostContainersForSeedThemes(darkTheme = darkTheme)
+                    }
                 }
-
-                else -> {
+            }.let { scheme ->
+                if (effectiveUseGradientBackground || black) {
                     scheme
-                        .boostOutlineForVisibility(darkTheme = darkTheme)
-                        .boostContainersForSeedThemes(darkTheme = darkTheme)
+                } else {
+                    scheme.copy(
+                        background =
+                            pageBackgroundWithThemeHint(
+                                background = scheme.background,
+                                primary = scheme.primary,
+                                primaryContainer = scheme.primaryContainer,
+                                darkTheme = darkTheme,
+                            ),
+                    )
                 }
-            }
-        }.let { scheme ->
-            if (effectiveUseGradientBackground || black) {
-                scheme
-            } else {
-                scheme.copy(
-                    background =
-                        pageBackgroundWithThemeHint(
-                            background = scheme.background,
-                            primary = scheme.primary,
-                            primaryContainer = scheme.primaryContainer,
-                            darkTheme = darkTheme,
-                        ),
-                )
             }
         }
 
-    val motionScheme = MotionScheme.expressive()
+    val motionScheme = remember { MotionScheme.expressive() }
     val themeColorAnimationSpec =
         remember(reducedMotion, motionScheme) {
             if (reducedMotion) {
@@ -451,17 +469,18 @@ fun FilePipeTheme(
         )
 
     val view = LocalView.current
-    SideEffect {
-        var context: Context? = view.context
+    LaunchedEffect(view, darkTheme) {
+        if (view.isInEditMode) return@LaunchedEffect
+        var currentContext: Context? = view.context
         var hostingActivity: Activity? = null
-        while (context != null) {
-            if (context is Activity) {
-                hostingActivity = context
+        while (currentContext != null) {
+            if (currentContext is Activity) {
+                hostingActivity = currentContext
                 break
             }
-            context = (context as? ContextWrapper)?.baseContext
+            currentContext = (currentContext as? ContextWrapper)?.baseContext
         }
-        val window = hostingActivity?.window ?: return@SideEffect
+        val window = hostingActivity?.window ?: return@LaunchedEffect
         WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = !darkTheme
             isAppearanceLightNavigationBars = !darkTheme

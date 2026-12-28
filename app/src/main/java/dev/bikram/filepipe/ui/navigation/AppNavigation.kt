@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +57,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -199,6 +201,7 @@ import dev.bikram.filepipe.ui.screens.settings.SettingsSectionKey
 import dev.bikram.filepipe.ui.screens.settings.SettingsViewModel
 import dev.bikram.filepipe.ui.screens.settings.launchAppShareChooser
 import dev.bikram.filepipe.ui.screens.settings.settingsSectionKeyForHighlight
+import dev.bikram.filepipe.ui.theme.GradientBackground
 import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
 import dev.bikram.filepipe.ui.theme.LocalGradientBackgroundColors
 import dev.bikram.filepipe.ui.theme.LocalIsDark
@@ -1211,13 +1214,6 @@ fun AppNavigation(
             }
         }
         if (showNavigationSuiteScaffold) {
-            val railState = rememberWideNavigationRailState()
-            val railScope = rememberCoroutineScope()
-            val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
-            val railToggleLabel =
-                stringResource(
-                    if (railExpanded) R.string.nav_rail_collapse_cd else R.string.nav_rail_expand_cd,
-                )
             Row(
                 modifier =
                     Modifier
@@ -1227,57 +1223,74 @@ fun AppNavigation(
                         // the theme background bleeding under the bar.
                         .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal)),
             ) {
-                WideNavigationRail(
-                    state = railState,
-                    colors =
-                        WideNavigationRailDefaults.colors(
-                            containerColor = Color.Transparent,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    // Vertical only: with full systemBars the rail also absorbed the opposite edge's
-                    // horizontal inset, widening itself and pushing the list pane off-centre.
-                    windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Vertical),
-                    modifier = Modifier.widthIn(max = 172.dp),
-                    header = {
-                        FilePipeIconButton(
-                            onClick = { railScope.launch { railState.toggle() } },
-                            tooltipLabel = railToggleLabel,
-                            modifier =
-                                Modifier
-                                    .padding(start = 24.dp)
-                                    .semantics { contentDescription = railToggleLabel },
-                        ) {
-                            FilePipeMaterialRoundedSymbol(
-                                name = if (railExpanded) "menu_open" else "menu",
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (preferences.liquidGlassEnabled) {
+                    FilePipeLiquidGlassNavRail(
+                        items = bottomNavItems,
+                        currentScreen = currentScreen,
+                        onItemClick = { navItem ->
+                            navigateToTab(navItem.screen)
+                        },
+                    )
+                } else {
+                    val railState = rememberWideNavigationRailState()
+                    val railScope = rememberCoroutineScope()
+                    val railExpanded = railState.targetValue == WideNavigationRailValue.Expanded
+                    val railToggleLabel =
+                        stringResource(
+                            if (railExpanded) R.string.nav_rail_collapse_cd else R.string.nav_rail_expand_cd,
+                        )
+                    WideNavigationRail(
+                        state = railState,
+                        colors =
+                            WideNavigationRailDefaults.colors(
+                                containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                            ),
+                        // Vertical only: with full systemBars the rail also absorbed the opposite edge's
+                        // horizontal inset, widening itself and pushing the list pane off-centre.
+                        windowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Vertical),
+                        modifier = Modifier.widthIn(max = 172.dp),
+                        header = {
+                            FilePipeIconButton(
+                                onClick = { railScope.launch { railState.toggle() } },
+                                tooltipLabel = railToggleLabel,
+                                modifier =
+                                    Modifier
+                                        .padding(start = 24.dp)
+                                        .semantics { contentDescription = railToggleLabel },
+                            ) {
+                                FilePipeMaterialRoundedSymbol(
+                                    name = if (railExpanded) "menu_open" else "menu",
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        },
+                    ) {
+                        bottomNavItems.forEach { navItem ->
+                            val selected = currentScreen == navItem.screen
+                            WideNavigationRailItem(
+                                railExpanded = railExpanded,
+                                selected = selected,
+                                onClick = {
+                                    navigateToTab(navItem.screen)
+                                },
+                                icon = {
+                                    FilePipeMaterialRoundedSymbol(
+                                        name = navItem.symbolName,
+                                        contentDescription = null,
+                                        filled = selected,
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = stringResource(navItem.label),
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                },
                             )
                         }
-                    },
-                ) {
-                    bottomNavItems.forEach { navItem ->
-                        val selected = currentScreen == navItem.screen
-                        WideNavigationRailItem(
-                            railExpanded = railExpanded,
-                            selected = selected,
-                            onClick = {
-                                navigateToTab(navItem.screen)
-                            },
-                            icon = {
-                                FilePipeMaterialRoundedSymbol(
-                                    name = navItem.symbolName,
-                                    contentDescription = null,
-                                    filled = selected,
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = stringResource(navItem.label),
-                                    style = MaterialTheme.typography.labelLargeEmphasized,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            },
-                        )
                     }
                 }
                 Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -2418,6 +2431,61 @@ private fun FilePipeBulkActionBar(
             shadowElevation = 4.dp,
         ) {
             rowContent()
+        }
+    }
+}
+
+@Composable
+private fun FilePipeLiquidGlassNavRail(
+    items: List<BottomNavItem>,
+    currentScreen: Screen?,
+    onItemClick: (BottomNavItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val useGradient = LocalUseGradientBackground.current
+    val gradientColors = LocalGradientBackgroundColors.current
+    val backdropBaseColor =
+        if (useGradient) {
+            gradientColors.gradientBase
+        } else {
+            gradientColors.pageBackground
+        }
+    val railBackdrop =
+        rememberLayerBackdrop {
+            drawRect(backdropBaseColor)
+            drawContent()
+        }
+    Box(modifier = modifier.fillMaxHeight()) {
+        Box(
+            modifier =
+                Modifier
+                    .matchParentSize()
+                    .layerBackdrop(railBackdrop),
+        ) {
+            GradientBackground(
+                colors = gradientColors,
+                useGradient = useGradient,
+            )
+        }
+        CompositionLocalProvider(LocalLiquidGlassBackdrop provides railBackdrop) {
+            Box(
+                modifier =
+                    Modifier
+                        .fillMaxHeight()
+                        .windowInsetsPadding(
+                            WindowInsets.systemBars
+                                .only(WindowInsetsSides.Vertical)
+                                .union(WindowInsets.displayCutout.only(WindowInsetsSides.Start)),
+                        ).padding(start = 10.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                FilePipeLiquidGlassNavPill(
+                    items = items,
+                    currentScreen = currentScreen,
+                    onItemClick = onItemClick,
+                    orientation = LiquidGlassNavOrientation.Vertical,
+                )
+            }
         }
     }
 }
