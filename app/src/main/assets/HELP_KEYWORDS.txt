@@ -81,7 +81,7 @@ no internet -> offline_flavor_differences
 without internet -> offline_flavor_differences
 internet permission -> offline_flavor_differences
 
-# ---- 简体中文关键词 ----
+# ---- Simplified Chinese keywords ----
 下载 -> cant_add_downloads_folder|storage_all_files|why_storage_access
 下载文件夹 -> cant_add_downloads_folder|storage_all_files|why_storage_access
 文件夹访问 -> folder_access_denied|storage_all_files|storage_selective|why_storage_access

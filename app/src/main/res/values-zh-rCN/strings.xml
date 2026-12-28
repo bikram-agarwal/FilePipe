@@ -6,6 +6,8 @@
     <string name="nav_rules">规则</string>
     <string name="nav_history">历史</string>
     <string name="nav_settings">设置</string>
+    <string name="nav_rail_expand_cd">展开导航栏</string>
+    <string name="nav_rail_collapse_cd">收起导航栏</string>
 
     <!-- Rules screen -->
     <string name="rules_empty_title">暂无规则</string>
@@ -26,15 +28,12 @@
     <string name="rule_card_progress_copying_file">正在复制 %1$s（%2$d / %3$d）</string>
     <string name="rule_card_progress_deleting_file">正在删除 %1$s（%2$d / %3$d）</string>
     <plurals name="rule_card_progress_files_moved_summary">
-        <item quantity="one">已移动 %1$d/%2$d 个文件</item>
         <item quantity="other">已移动 %1$d/%2$d 个文件</item>
     </plurals>
     <plurals name="rule_card_progress_files_copied_summary">
-        <item quantity="one">已复制 %1$d/%2$d 个文件</item>
         <item quantity="other">已复制 %1$d/%2$d 个文件</item>
     </plurals>
     <plurals name="rule_card_progress_files_deleted_summary">
-        <item quantity="one">已删除 %1$d/%2$d 个文件</item>
         <item quantity="other">已删除 %1$d/%2$d 个文件</item>
     </plurals>
     <string name="rule_card_progress_error">错误：%1$s</string>
@@ -126,9 +125,13 @@
     <string name="day_thu">周四</string>
     <string name="day_fri">周五</string>
     <string name="day_sat">周六</string>
-    <string name="schedule_time_picker_title">选择时间</string>
-    <string name="schedule_time_input_mode_cd">用键盘输入时间</string>
-    <string name="schedule_time_dial_mode_cd">用时钟表盘选择时间</string>
+    <string name="schedule_time_switch_to_scroll">切换为滚轮</string>
+    <string name="schedule_time_switch_to_keyboard">用键盘输入时间</string>
+    <string name="schedule_time_switch_to_dial">切换为时钟表盘</string>
+    <string name="schedule_time_hour_scroll_cd">小时</string>
+    <string name="schedule_time_minute_scroll_cd">分钟</string>
+    <string name="schedule_time_am">上午</string>
+    <string name="schedule_time_pm">下午</string>
     <string name="rule_icon_sheet_title">规则图标</string>
     <string name="rule_icon_emoji_section">表情符号</string>
     <string name="rule_icon_preset_section">预设图标</string>
@@ -193,7 +196,6 @@
     <string name="history_trash_restore_rule">恢复规则</string>
     <string name="history_expires_today">今天到期</string>
     <plurals name="history_days_left">
-        <item quantity="one">剩余 %1$d 天</item>
         <item quantity="other">剩余 %1$d 天</item>
     </plurals>
     <string name="history_trash_delete_forever_confirm_title">永久删除规则？</string>
@@ -204,38 +206,30 @@
     <string name="rule_moved_to_trash">“%1$s”已移到回收站</string>
     <string name="rule_duplicated">已创建“%1$s”</string>
     <plurals name="rules_moved_to_trash">
-        <item quantity="one">已移动 %1$d 条规则到回收站</item>
         <item quantity="other">已移动 %1$d 条规则到回收站</item>
     </plurals>
     <plurals name="rules_move_to_trash_confirm_title">
-        <item quantity="one">移动 %1$d 条规则到回收站？</item>
         <item quantity="other">移动 %1$d 条规则到回收站？</item>
     </plurals>
     <plurals name="rules_selection_count">
-        <item quantity="one">已选 %1$d 条规则</item>
         <item quantity="other">已选 %1$d 条规则</item>
     </plurals>
     <string name="rules_move_to_trash_confirm_message">所选规则的计划运行将被暂停。你可以在 30 天内从“历史 → 回收站”中恢复它们。</string>
     <string name="history_triggered_manual">手动</string>
     <string name="history_triggered_scheduled">定时</string>
     <plurals name="history_files_moved">
-        <item quantity="one">已移动 %d 个文件</item>
         <item quantity="other">已移动 %d 个文件</item>
     </plurals>
     <plurals name="history_files_copied">
-        <item quantity="one">已复制 %d 个文件</item>
         <item quantity="other">已复制 %d 个文件</item>
     </plurals>
     <plurals name="history_files_deleted">
-        <item quantity="one">已删除 %d 个文件</item>
         <item quantity="other">已删除 %d 个文件</item>
     </plurals>
     <plurals name="history_files_failed">
-        <item quantity="one">%d 个失败</item>
         <item quantity="other">%d 个失败</item>
     </plurals>
     <plurals name="history_files_cancelled_remaining">
-        <item quantity="one">%d 个未处理（已取消）</item>
         <item quantity="other">%d 个未处理（已取消）</item>
     </plurals>
     <string name="history_clear">清空历史</string>
@@ -258,19 +252,15 @@
     <string name="status_no_changes">无更改</string>
 
     <plurals name="undo_success_restored">
-        <item quantity="one">已恢复 %d 个文件到原文件夹</item>
         <item quantity="other">已恢复 %d 个文件到原文件夹</item>
     </plurals>
     <plurals name="undo_success_deleted_destination">
-        <item quantity="one">已在目标位置删除 %d 个文件</item>
         <item quantity="other">已在目标位置删除 %d 个文件</item>
     </plurals>
     <plurals name="undo_partial_restored">
-        <item quantity="one">部分撤销：%1$d 个已恢复，%2$d 个失败</item>
         <item quantity="other">部分撤销：%1$d 个已恢复，%2$d 个失败</item>
     </plurals>
     <plurals name="undo_partial_deleted_destination">
-        <item quantity="one">部分撤销：%1$d 个已在目标位置删除，%2$d 个失败</item>
         <item quantity="other">部分撤销：%1$d 个已在目标位置删除，%2$d 个失败</item>
     </plurals>
     <string name="undo_failed_prefix">撤销失败：%s</string>
@@ -287,7 +277,6 @@
     <string name="notification_channel_desc">整理文件时显示进度</string>
     <string name="notification_running">正在运行：%s</string>
     <plurals name="notification_running_batch">
-        <item quantity="one">正在运行 %d 条规则…</item>
         <item quantity="other">正在运行 %d 条规则…</item>
     </plurals>
     <string name="notification_preparing">正在准备…</string>
@@ -368,8 +357,6 @@
     <string name="settings_folder_access_all_files_status_not_granted_idle">所有文件访问权限：已关闭</string>
     <string name="settings_folder_access_switched_selective_zero_rules">已切换到“选择性访问”模式</string>
     <plurals name="settings_folder_access_switched_selective_snackbar">
-        <item quantity="one">已切换到“选择性访问”模式。
-%1$d 条规则需要更新文件夹访问权限</item>
         <item quantity="other">已切换到“选择性访问”模式。
 %1$d 条规则需要更新文件夹访问权限</item>
     </plurals>
@@ -421,21 +408,17 @@
 恢复会用文件内容替换应用中的所有内容：所有规则、运行历史和设置。适合在换新设备时使用。</string>
     <string name="settings_backup_help_icon_cd">说明导入与恢复</string>
     <plurals name="settings_import_merge_success">
-        <item quantity="one">规则已导入：新增 %1$d 条，更新 %2$d 条</item>
         <item quantity="other">规则已导入：新增 %1$d 条，更新 %2$d 条</item>
     </plurals>
     <string name="settings_restore_success">备份已恢复（%1$s）</string>
     <plurals name="settings_restore_part_rules">
-        <item quantity="one">%1$d 条规则</item>
         <item quantity="other">%1$d 条规则</item>
     </plurals>
     <plurals name="settings_restore_part_history_runs">
-        <item quantity="one">%1$d 条历史记录</item>
         <item quantity="other">%1$d 条历史记录</item>
     </plurals>
     <string name="settings_restore_part_settings">设置</string>
     <plurals name="settings_restore_folders_need_reselection">
-        <item quantity="one">有 %1$d 个恢复的文件夹无法访问。请在设置中重新选择。</item>
         <item quantity="other">有 %1$d 个恢复的文件夹无法访问。请在设置中重新选择。</item>
     </plurals>
     <string name="settings_restore_automation_disabled_no_folder">自动备份已关闭，因为未恢复任何可访问的备份文件夹。</string>
@@ -444,7 +427,6 @@
     <string name="settings_scheduled_export">每日定时备份</string>
     <string name="settings_scheduled_export_hint">每天自动备份一次到已配置的备份文件夹</string>
     <plurals name="settings_backup_exported_to_destinations">
-        <item quantity="one">备份已导出到 %1$d 个文件夹</item>
         <item quantity="other">备份已导出到 %1$d 个文件夹</item>
     </plurals>
     <string name="theme_light">浅色</string>
@@ -483,6 +465,7 @@
     <string name="theme_palette_neutral">中性</string>
     <string name="theme_palette_vibrant">鲜艳</string>
     <string name="theme_palette_expressive">表现力</string>
+    <string name="theme_palette_cmf">CMF</string>
     <string name="theme_palette_rainbow">彩虹</string>
     <string name="theme_palette_fruit_salad">水果沙拉</string>
     <string name="theme_palette_monochrome">单色</string>
@@ -512,13 +495,6 @@
     <string name="settings_about_website">网站</string>
     <string name="settings_about_privacy_policy">隐私政策</string>
     <string name="settings_about_terms">条款</string>
-    <string name="settings_about_filepipe_website_url" translatable="false">https://bikram-agarwal.github.io/filepipe/</string>
-    <string name="settings_about_filepipe_privacy_url" translatable="false">https://bikram-agarwal.github.io/filepipe/privacy/</string>
-    <string name="settings_about_filepipe_terms_url" translatable="false">https://bikram-agarwal.github.io/filepipe/terms/</string>
-    <string name="settings_about_remember_play_store_url" translatable="false">https://play.google.com/store/apps/details?id=dev.bikram.remember</string>
-    <string name="settings_about_remember_website_url" translatable="false">https://bikram-agarwal.github.io/remember/</string>
-    <string name="settings_about_obtainx_website_url" translatable="false">https://bikram-agarwal.github.io/obtainx/</string>
-    <string name="settings_about_tagshelf_website_url" translatable="false">https://bikram-agarwal.github.io/tagshelf/</string>
     <string name="settings_share_diagnostics">分享诊断日志</string>
     <string name="settings_share_diagnostics_chooser">分享诊断日志</string>
     <string name="settings_share_diagnostics_subject">FilePipe 诊断日志</string>
@@ -527,7 +503,6 @@
     <string name="settings_developer_options_unlocked">开发者选项已启用</string>
     <string name="settings_developer_options_disabled">开发者选项已禁用</string>
     <plurals name="settings_developer_options_taps_remaining">
-        <item quantity="one">还需点击 %1$d 次</item>
         <item quantity="other">还需点击 %1$d 次</item>
     </plurals>
     <string name="dev_options_title">开发者选项</string>
@@ -623,20 +598,16 @@
     <string name="dev_options_value_android_format">%1$s（SDK %2$d）</string>
     <string name="dev_options_value_database_format">%1$s / v%2$d</string>
     <plurals name="dev_options_value_configured_count_format">
-        <item quantity="one">已配置 %1$d 个</item>
         <item quantity="other">已配置 %1$d 个</item>
     </plurals>
     <plurals name="dev_options_value_total_count_format">
-        <item quantity="one">共 %1$d 个</item>
         <item quantity="other">共 %1$d 个</item>
     </plurals>
     <string name="dev_options_value_worker_state_count_format">%1$s：%2$d</string>
     <plurals name="dev_options_value_no_per_rule_workers_format">
-        <item quantity="one">已配置 %1$d 个，未找到逐规则后台任务</item>
         <item quantity="other">已配置 %1$d 个，未找到逐规则后台任务</item>
     </plurals>
     <plurals name="dev_options_value_configured_worker_states_format">
-        <item quantity="one">已配置 %1$d 个；%2$s</item>
         <item quantity="other">已配置 %1$d 个；%2$s</item>
     </plurals>
     <string name="dev_options_saf_access_empty">没有规则或持久化的 SAF 访问授权</string>
@@ -726,11 +697,9 @@
     <string name="diagnostics_installer_format">安装来源：%1$s</string>
     <string name="diagnostics_launcher_package_format">启动器包名：%1$s</string>
     <plurals name="diagnostics_files_dir_space_format">
-        <item quantity="one">文件目录可用空间：%1$d 字节</item>
         <item quantity="other">文件目录可用空间：%1$d 字节</item>
     </plurals>
     <plurals name="diagnostics_cache_dir_space_format">
-        <item quantity="one">缓存目录可用空间：%1$d 字节</item>
         <item quantity="other">缓存目录可用空间：%1$d 字节</item>
     </plurals>
     <string name="diagnostics_external_storage_state_format">外部存储状态：%1$s</string>
@@ -787,7 +756,6 @@
     <string name="diagnostics_value_configured_reference_format">已配置：%1$s 引用</string>
     <string name="about_share_text">终于找到一款能自动整理手机存储的好应用。%1$s。快来看看：%2$s</string>
     <string name="toast_about_link_copied">链接已复制</string>
-    <string name="about_author_github_profile_url" translatable="false">https://bikram-agarwal.github.io/</string>
 
     <!-- Onboarding -->
     <string name="app_tagline">自动整理你的文件</string>
@@ -806,7 +774,9 @@
     <string name="settings_haptic_feedback">触感反馈</string>
     <string name="settings_haptic_feedback_desc">长按和滑动时振动</string>
     <string name="settings_progressive_blur">渐进模糊</string>
-    <string name="settings_progressive_blur_desc">部分位置的毛玻璃模糊效果</string>
+    <string name="settings_progressive_blur_desc">顶部和底部边缘的渐进模糊效果</string>
+    <string name="settings_liquid_glass">液态玻璃</string>
+    <string name="settings_liquid_glass_desc">用于悬浮栏、面板和菜单</string>
     <string name="settings_custom_font_title">当前字体</string>
     <string name="settings_custom_font_default">默认系统字体</string>
     <string name="settings_custom_font_choose">导入字体</string>
@@ -912,7 +882,6 @@
     <string name="delete_run_confirm_title">永久删除文件？</string>
     <string name="delete_run_confirm_button">永久删除</string>
     <plurals name="delete_run_confirm_message">
-        <item quantity="one">将永久删除 %1$d 个文件。此操作无法撤销。</item>
         <item quantity="other">将永久删除 %1$d 个文件。此操作无法撤销。</item>
     </plurals>
     <string name="delete_run_confirm_more" tools:ignore="PluralsCandidate">…以及另外 %1$d 个</string>
@@ -926,11 +895,9 @@
     <string name="preview_run">运行</string>
     <!-- Preview sheet: the run shown in place once Run is tapped -->
     <plurals name="preview_run_status_failed">
-        <item quantity="one">%1$d 个失败</item>
         <item quantity="other">%1$d 个失败</item>
     </plurals>
     <plurals name="preview_run_status_cancelled">
-        <item quantity="one">%1$d 个已取消</item>
         <item quantity="other">%1$d 个已取消</item>
     </plurals>
     <!-- A rule line in the preview sheet plus how its run ended, e.g. "6/10 files moved • 4 cancelled" -->
@@ -943,19 +910,15 @@
     <string name="preview_would_overwrite">将覆盖</string>
     <string name="preview_destination_path">目标：%1$s</string>
     <plurals name="preview_files_would_move">
-        <item quantity="one">将移动 %1$d 个文件</item>
         <item quantity="other">将移动 %1$d 个文件</item>
     </plurals>
     <plurals name="preview_files_would_copy">
-        <item quantity="one">将复制 %1$d 个文件</item>
         <item quantity="other">将复制 %1$d 个文件</item>
     </plurals>
     <plurals name="preview_files_would_delete">
-        <item quantity="one">将永久删除 %1$d 个文件</item>
         <item quantity="other">将永久删除 %1$d 个文件</item>
     </plurals>
     <plurals name="preview_files_skipped_only">
-        <item quantity="one">将跳过 %1$d 个文件</item>
         <item quantity="other">将跳过 %1$d 个文件</item>
     </plurals>
     <string name="preview_files_summary_with_skipped">%1$s，跳过 %2$d 个</string>
@@ -983,11 +946,9 @@
     <string name="notification_summary_channel_desc">每条规则运行完成后显示摘要</string>
     <string name="notification_summary_title">%s 已完成</string>
     <plurals name="notification_summary_body_partial">
-        <item quantity="one">已移动 %1$d 个，失败 %2$d 个</item>
         <item quantity="other">已移动 %1$d 个，失败 %2$d 个</item>
     </plurals>
     <plurals name="notification_summary_body_partial_copied">
-        <item quantity="one">已复制 %1$d 个，失败 %2$d 个</item>
         <item quantity="other">已复制 %1$d 个，失败 %2$d 个</item>
     </plurals>
 
@@ -1016,7 +977,6 @@
     <string name="pattern_wildcard_switch_title">切换到通配符？</string>
     <string name="pattern_wildcard_switch_confirm">仍然切换</string>
     <plurals name="pattern_wildcard_switch_message">
-        <item quantity="one">第 %1$s 行是无法用通配符表示的正则表达式。它会保持原样，作为通配符时只匹配名称完全相同的文件。</item>
         <item quantity="other">第 %1$s 行是无法用通配符表示的正则表达式。它们会保持原样，作为通配符时只匹配名称完全相同的文件。</item>
     </plurals>
     <string name="advanced_orientation_label">方向</string>

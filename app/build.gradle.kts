@@ -214,7 +214,7 @@ extensions.configure<ApplicationExtension>("android") {
     }
 
     androidResources {
-        // 保留简体中文资源（新增 values-zh-rCN/strings.xml）
+        // Keep English and Simplified Chinese resources (values-zh-rCN/strings.xml)
         localeFilters += setOf("en", "zh-rCN")
     }
 

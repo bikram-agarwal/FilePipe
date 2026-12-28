@@ -58,8 +58,8 @@ private val sectionOptionsByTitle =
         "Backup & restore" to SectionOptions("backup_restore"),
         "Customization" to SectionOptions("customization"),
         "Offline flavor" to SectionOptions("offline_flavor"),
-        // 简体中文标题（对应 docs/HELP.zh-CN.md）。id 与英文版保持一致，
-        // 以免破坏深链、展开状态与搜索关键词映射。
+        // Simplified Chinese headings (matching docs/HELP.zh-CN.md). Keep the same IDs as English
+        // so deep links, expand state, and search keyword mappings continue to work.
         "常见问题排查" to SectionOptions("fix_common_issues"),
         "快速入门" to SectionOptions("getting_started"),
         "存储访问模式" to SectionOptions("storage_access_modes", showNotSureBanner = true),
@@ -117,7 +117,7 @@ private val itemOptionsByTitle =
         "Colors" to ItemOptions("colors"),
         "Visual effects" to ItemOptions("visual_effects"),
         "What's different in the Offline flavor" to ItemOptions("offline_flavor_differences"),
-        // 简体中文标题（对应 docs/HELP.zh-CN.md）。id 与英文版保持一致。
+        // Simplified Chinese headings (matching docs/HELP.zh-CN.md) with matching English IDs.
         "修复无法正常工作的规则" to ItemOptions("rule_not_working", actions = folderAccessAction),
         "修复“文件夹需要注意”错误" to ItemOptions("folder_access_denied", actions = folderAccessAction),
         "无法添加下载文件夹？" to ItemOptions("cant_add_downloads_folder", actions = folderAccessAction),
