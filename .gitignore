@@ -5,6 +5,7 @@
 build/
 *.lnk
 app/src/main/assets/HELP.md
+app/src/main/assets/HELP.zh-CN.md
 
 # Fastlane generated output (store metadata lives in fastlane/metadata and is committed)
 fastlane/report.xml

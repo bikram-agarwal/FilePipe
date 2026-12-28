@@ -26,9 +26,28 @@ class FaqViewModel
         private val uiStateStore: FaqUiStateStore,
     ) : ViewModel() {
         val sections: List<FaqSectionContent> =
-            context.assets.open("HELP.md").bufferedReader().use { reader ->
-                parseHelpContent(reader.readText())
-            }
+            // Load Simplified Chinese help only when the resolved app locale is Simplified Chinese
+            // (matching values-zh-rCN); other locales (including zh-TW/zh-HK) fall back to English.
+            // Both documents map to the same section/item IDs so deep links and expand state stay intact.
+            context.assets
+                .open(
+                    run {
+                        val locale =
+                            context.resources.configuration.locales
+                                .takeUnless { it.isEmpty }
+                                ?.get(0)
+                        val isSimplifiedChinese =
+                            locale?.language == "zh" &&
+                                (
+                                    locale.script == "Hans" ||
+                                        (locale.script.isEmpty() && locale.country in setOf("CN", "SG"))
+                                )
+                        if (isSimplifiedChinese) "HELP.zh-CN.md" else "HELP.md"
+                    },
+                ).bufferedReader()
+                .use { reader ->
+                    parseHelpContent(reader.readText())
+                }
 
         private val keywordMap: Map<String, Set<String>> =
             context.assets.open("HELP_KEYWORDS.txt").bufferedReader().use { reader ->
