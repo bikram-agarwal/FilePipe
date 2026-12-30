@@ -4,8 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,23 +19,36 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CardElevation
+import androidx.compose.material3.CheckableDropdownMenuItem
+import androidx.compose.material3.ChipColors
+import androidx.compose.material3.ChipElevation
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingActionButtonElevation
@@ -43,6 +56,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuGroupShapes
@@ -51,7 +67,11 @@ import androidx.compose.material3.MenuItemShapes
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.SelectableChipColors
+import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.SelectableMenuItemColors
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -64,6 +84,7 @@ import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -91,6 +112,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -104,12 +128,12 @@ import dev.bikram.filepipe.ui.common.LocalAllowCompactControls
 import dev.bikram.filepipe.ui.common.isSmallLandscape
 import dev.bikram.filepipe.ui.feedback.LocalHapticEnabled
 import dev.bikram.filepipe.ui.feedback.performLongPressHaptic
+import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
 import dev.bikram.filepipe.ui.theme.LocalIsDark
 import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
 import dev.bikram.filepipe.ui.theme.LocalLiquidGlassWindowBackdrop
 import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 import dev.bikram.filepipe.ui.theme.filePipeCrossWindowLiquidGlass
-import dev.bikram.filepipe.ui.theme.liquidGlassRimBorder
 import dev.bikram.filepipe.ui.theme.liquidGlassWindowContainerColor
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import kotlinx.coroutines.launch
@@ -306,8 +330,66 @@ fun FilePipeFilledTonalIconButton(
     colors: IconButtonColors = IconButtonDefaults.filledTonalIconButtonColors(),
     interactionSource: MutableInteractionSource? = null,
     tooltipLabel: String? = null,
+    liquidGlassSurface: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    val useLiquidGlass = liquidGlassSurface && LocalLiquidGlass.current
+    val buttonContent: @Composable (MutableInteractionSource?) -> Unit = { resolvedInteractionSource ->
+        if (useLiquidGlass) {
+            val baseContainerColor =
+                if (enabled) colors.containerColor else colors.disabledContainerColor
+            val glassTint =
+                if (enabled) {
+                    defaultLiquidGlassTint(baseContainerColor)
+                } else {
+                    baseContainerColor.copy(alpha = if (LocalIsDark.current) 0.16f else 0.22f)
+                }
+            val glassButtonColors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = colors.contentColor,
+                    disabledContainerColor = Color.Transparent,
+                    disabledContentColor = colors.disabledContentColor,
+                )
+            // Keep the 48.dp touch target outside while sizing the glass circle strictly to
+            // FilledTonalIconButton's 40.dp visual container (matching Remember's 40.dp circles
+            // and preserving the 8.dp visual gap between adjacent TopAppBar action buttons).
+            Box(
+                modifier = modifier.minimumInteractiveComponentSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                    LiquidGlassBackdropHost(
+                        shape = shape,
+                        tintColor = glassTint,
+                        blurRadius = 4.dp,
+                        refractionHeight = 8.dp,
+                        refractionAmount = 8.dp,
+                        propagateMinConstraints = true,
+                    ) {
+                        FilledTonalIconButton(
+                            onClick = onClick,
+                            enabled = enabled,
+                            shape = shape,
+                            colors = glassButtonColors,
+                            interactionSource = resolvedInteractionSource,
+                            content = content,
+                        )
+                    }
+                }
+            }
+        } else {
+            FilledTonalIconButton(
+                onClick = onClick,
+                modifier = modifier,
+                enabled = enabled,
+                shape = shape,
+                colors = colors,
+                interactionSource = resolvedInteractionSource,
+                content = content,
+            )
+        }
+    }
     if (tooltipLabel != null) {
         val tooltipState = rememberTooltipState()
         val hapticEnabled = LocalHapticEnabled.current
@@ -331,15 +413,7 @@ fun FilePipeFilledTonalIconButton(
             },
             state = tooltipState,
         ) {
-            FilledTonalIconButton(
-                onClick = onClick,
-                modifier = modifier,
-                enabled = enabled,
-                shape = shape,
-                colors = colors,
-                interactionSource = tooltipInteractionSource,
-                content = content,
-            )
+            buttonContent(tooltipInteractionSource)
         }
         LaunchedEffect(tooltipState.isVisible) {
             if (tooltipState.isVisible && hapticEnabled) {
@@ -347,15 +421,7 @@ fun FilePipeFilledTonalIconButton(
             }
         }
     } else {
-        FilledTonalIconButton(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-            shape = shape,
-            colors = colors,
-            interactionSource = interactionSource,
-            content = content,
-        )
+        buttonContent(interactionSource)
     }
 }
 
@@ -500,6 +566,96 @@ fun FilePipeToggleButton(
         interactionSource = interactionSource,
         content = content,
     )
+}
+
+/**
+ * Shared connected horizontal segmented toggle group built on Material 3 Expressive [ButtonGroup]
+ * + [FilePipeToggleButton]. Single source of truth for connected shapes, colors, overflow menu,
+ * radio semantics, and Liquid Glass translucency across Settings and History.
+ * Kept in parity with Remember's `RememberSegmentedToggleGroup`.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun <OptionValue> FilePipeSegmentedToggleGroup(
+    options: List<Pair<OptionValue, String>>,
+    selectedValue: OptionValue,
+    onSelect: (OptionValue) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = ToggleButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight),
+    textStyle: TextStyle = MaterialTheme.typography.labelMedium,
+) {
+    val liquidGlass = LocalLiquidGlass.current
+    val isDark = LocalIsDark.current
+    val colorScheme = MaterialTheme.colorScheme
+    val colors =
+        ToggleButtonDefaults.colors(
+            containerColor =
+                if (liquidGlass) {
+                    colorScheme.surfaceContainerHighest.copy(alpha = if (isDark) 0.48f else 0.56f)
+                } else {
+                    colorScheme.surfaceContainerHighest
+                },
+            contentColor = colorScheme.onSurface,
+            checkedContainerColor =
+                if (liquidGlass) {
+                    colorScheme.primaryContainer.copy(alpha = if (isDark) 0.76f else 0.82f)
+                } else {
+                    colorScheme.primaryContainer
+                },
+            checkedContentColor = colorScheme.onPrimaryContainer,
+        )
+    val shapes =
+        options.mapIndexed { index, _ ->
+            when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            }
+        }
+    ButtonGroup(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+    ) {
+        options.forEachIndexed { index, (optionValue, label) ->
+            customItem(
+                buttonGroupContent = {
+                    FilePipeToggleButton(
+                        checked = selectedValue == optionValue,
+                        onCheckedChange = { checked -> if (checked) onSelect(optionValue) },
+                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                        enabled = enabled,
+                        shapes = shapes[index],
+                        colors = colors,
+                        contentPadding = contentPadding,
+                    ) {
+                        Text(
+                            text = label,
+                            style = textStyle,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                },
+                menuContent = { menuState ->
+                    FilePipeDropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            onSelect(optionValue)
+                            menuState.dismiss()
+                        },
+                        enabled = enabled,
+                    )
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -706,6 +862,88 @@ fun FilePipeOutlinedCard(
     )
 }
 
+/**
+ * Shared selectable-chip colors for [FilePipeFilterChip] and [FilePipeInputChip]: borderless
+ * translucent pills when Liquid Glass is active and standard Material 3 colors when off.
+ * Kept in parity with Remember's `rememberRememberFilterChipColors`.
+ */
+@Composable
+fun rememberFilePipeFilterChipColors(
+    selectedContainerColor: Color = Color.Unspecified,
+    selectedLabelColor: Color = Color.Unspecified,
+    disabledContainerColor: Color = Color.Unspecified,
+    disabledLabelColor: Color = Color.Unspecified,
+): SelectableChipColors {
+    val liquidGlass = LocalLiquidGlass.current
+    val isDark = LocalIsDark.current
+    val colorScheme = MaterialTheme.colorScheme
+    if (!liquidGlass) {
+        return FilterChipDefaults.filterChipColors(
+            selectedContainerColor = selectedContainerColor,
+            selectedLabelColor = selectedLabelColor,
+            disabledContainerColor = disabledContainerColor,
+            disabledLabelColor = disabledLabelColor,
+        )
+    }
+    return FilterChipDefaults.filterChipColors(
+        containerColor = colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.42f else 0.52f),
+        labelColor = colorScheme.onSurface,
+        iconColor = colorScheme.onSurfaceVariant,
+        selectedContainerColor =
+            if (selectedContainerColor != Color.Unspecified) {
+                selectedContainerColor
+            } else {
+                colorScheme.primaryContainer.copy(alpha = if (isDark) 0.54f else 0.62f)
+            },
+        selectedLabelColor =
+            if (selectedLabelColor != Color.Unspecified) {
+                selectedLabelColor
+            } else {
+                colorScheme.onPrimaryContainer
+            },
+        selectedLeadingIconColor =
+            if (selectedLabelColor != Color.Unspecified) {
+                selectedLabelColor
+            } else {
+                colorScheme.onPrimaryContainer
+            },
+        selectedTrailingIconColor =
+            if (selectedLabelColor != Color.Unspecified) {
+                selectedLabelColor
+            } else {
+                colorScheme.onPrimaryContainer
+            },
+        disabledContainerColor =
+            if (disabledContainerColor != Color.Unspecified) {
+                disabledContainerColor
+            } else {
+                colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.18f else 0.24f)
+            },
+        disabledLabelColor =
+            if (disabledLabelColor != Color.Unspecified) {
+                disabledLabelColor
+            } else {
+                colorScheme.onSurface.copy(alpha = 0.38f)
+            },
+        disabledLeadingIconColor = colorScheme.onSurface.copy(alpha = 0.38f),
+        disabledTrailingIconColor = colorScheme.onSurface.copy(alpha = 0.38f),
+    )
+}
+
+/**
+ * Shared border for [FilePipeFilterChip]: borderless in Liquid Glass mode, standard M3 border when off.
+ */
+@Composable
+fun rememberFilePipeFilterChipBorder(
+    enabled: Boolean,
+    selected: Boolean,
+): BorderStroke? =
+    if (LocalLiquidGlass.current) {
+        null
+    } else {
+        FilterChipDefaults.filterChipBorder(enabled = enabled, selected = selected)
+    }
+
 @Composable
 fun FilePipeFilterChip(
     selected: Boolean,
@@ -715,16 +953,10 @@ fun FilePipeFilterChip(
     enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    shape: Shape = androidx.compose.material3.FilterChipDefaults.shape,
-    colors: androidx.compose.material3.SelectableChipColors =
-        androidx.compose.material3.FilterChipDefaults
-            .filterChipColors(),
-    elevation: androidx.compose.material3.SelectableChipElevation? =
-        androidx.compose.material3.FilterChipDefaults
-            .filterChipElevation(),
-    border: BorderStroke? =
-        androidx.compose.material3.FilterChipDefaults
-            .filterChipBorder(enabled, selected),
+    shape: Shape = if (LocalLiquidGlass.current) CircleShape else FilterChipDefaults.shape,
+    colors: SelectableChipColors = rememberFilePipeFilterChipColors(),
+    elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+    border: BorderStroke? = rememberFilePipeFilterChipBorder(enabled = enabled, selected = selected),
     interactionSource: MutableInteractionSource? = null,
 ) {
     FilterChip(
@@ -753,16 +985,35 @@ fun FilePipeInputChip(
     leadingIcon: @Composable (() -> Unit)? = null,
     avatar: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    shape: Shape = androidx.compose.material3.InputChipDefaults.shape,
-    colors: androidx.compose.material3.SelectableChipColors =
-        androidx.compose.material3.InputChipDefaults
-            .inputChipColors(),
-    elevation: androidx.compose.material3.SelectableChipElevation? =
-        androidx.compose.material3.InputChipDefaults
-            .inputChipElevation(),
+    shape: Shape = if (LocalLiquidGlass.current) CircleShape else InputChipDefaults.shape,
+    colors: SelectableChipColors =
+        if (LocalLiquidGlass.current) {
+            val isDark = LocalIsDark.current
+            val colorScheme = MaterialTheme.colorScheme
+            InputChipDefaults.inputChipColors(
+                containerColor = colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.42f else 0.52f),
+                labelColor = colorScheme.onSurface,
+                leadingIconColor = colorScheme.onSurfaceVariant,
+                trailingIconColor = colorScheme.onSurfaceVariant,
+                selectedContainerColor = colorScheme.primaryContainer.copy(alpha = if (isDark) 0.54f else 0.62f),
+                selectedLabelColor = colorScheme.onPrimaryContainer,
+                selectedLeadingIconColor = colorScheme.onPrimaryContainer,
+                selectedTrailingIconColor = colorScheme.onPrimaryContainer,
+                disabledContainerColor = colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.18f else 0.24f),
+                disabledLabelColor = colorScheme.onSurface.copy(alpha = 0.38f),
+                disabledLeadingIconColor = colorScheme.onSurface.copy(alpha = 0.38f),
+                disabledTrailingIconColor = colorScheme.onSurface.copy(alpha = 0.38f),
+            )
+        } else {
+            InputChipDefaults.inputChipColors()
+        },
+    elevation: SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
     border: BorderStroke? =
-        androidx.compose.material3.InputChipDefaults
-            .inputChipBorder(enabled, selected),
+        if (LocalLiquidGlass.current) {
+            null
+        } else {
+            InputChipDefaults.inputChipBorder(enabled = enabled, selected = selected)
+        },
     interactionSource: MutableInteractionSource? = null,
 ) {
     InputChip(
@@ -773,6 +1024,54 @@ fun FilePipeInputChip(
         enabled = enabled,
         leadingIcon = leadingIcon,
         avatar = avatar,
+        trailingIcon = trailingIcon,
+        shape = shape,
+        colors = colors,
+        elevation = elevation,
+        border = border,
+        interactionSource = interactionSource,
+    )
+}
+
+@Composable
+fun FilePipeAssistChip(
+    onClick: () -> Unit,
+    label: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    shape: Shape = if (LocalLiquidGlass.current) CircleShape else AssistChipDefaults.shape,
+    colors: ChipColors =
+        if (LocalLiquidGlass.current) {
+            val isDark = LocalIsDark.current
+            val colorScheme = MaterialTheme.colorScheme
+            AssistChipDefaults.assistChipColors(
+                containerColor = colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.42f else 0.52f),
+                labelColor = colorScheme.onSurface,
+                leadingIconContentColor = colorScheme.primary,
+                trailingIconContentColor = colorScheme.onSurfaceVariant,
+                disabledContainerColor = colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.18f else 0.24f),
+                disabledLabelColor = colorScheme.onSurface.copy(alpha = 0.38f),
+            )
+        } else {
+            AssistChipDefaults.assistChipColors()
+        },
+    elevation: ChipElevation? = AssistChipDefaults.assistChipElevation(),
+    border: BorderStroke? =
+        if (LocalLiquidGlass.current) {
+            null
+        } else {
+            AssistChipDefaults.assistChipBorder(enabled = enabled)
+        },
+    interactionSource: MutableInteractionSource? = null,
+) {
+    AssistChip(
+        onClick = onClick,
+        label = label,
+        modifier = modifier,
+        enabled = enabled,
+        leadingIcon = leadingIcon,
         trailingIcon = trailingIcon,
         shape = shape,
         colors = colors,
@@ -834,7 +1133,7 @@ fun filePipeDropdownMenuItemShapes(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePipeDropdownMenuGroup(
     shapes: MenuGroupShapes,
@@ -849,16 +1148,17 @@ fun FilePipeDropdownMenuGroup(
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val hasWindowBackdrop = LocalLiquidGlassWindowBackdrop.current != null
+    val isDark = LocalIsDark.current
     val menuModifier =
         if (liquidGlass && hasWindowBackdrop) {
             modifier
                 .fillMaxWidth()
                 .filePipeCrossWindowLiquidGlass(
                     shape = shapes.shape,
-                    tintColor = defaultLiquidGlassTint(containerColor),
+                    tintColor = containerColor.copy(alpha = if (isDark) 0.30f else 0.38f),
                     blurRadius = 10.dp,
-                    refractionHeight = 14.dp,
-                    refractionAmount = 26.dp,
+                    refractionHeight = 12.dp,
+                    refractionAmount = 14.dp,
                 )
         } else {
             modifier.fillMaxWidth()
@@ -869,15 +1169,21 @@ fun FilePipeDropdownMenuGroup(
             liquidGlass -> liquidGlassWindowContainerColor(containerColor)
             else -> containerColor
         }
-    val resolvedBorder =
-        border ?: if (liquidGlass && !hasWindowBackdrop) liquidGlassRimBorder() else null
+    val resolvedRippleConfiguration =
+        if (liquidGlass) {
+            RippleConfiguration(
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+            )
+        } else {
+            LocalRippleConfiguration.current
+        }
     DropdownMenuGroup(
         shapes = shapes,
         modifier = menuModifier,
         containerColor = resolvedContainerColor,
         tonalElevation = if (liquidGlass) 0.dp else tonalElevation,
         shadowElevation = if (liquidGlass && hasWindowBackdrop) 0.dp else shadowElevation,
-        border = resolvedBorder,
+        border = border,
         contentPadding = contentPadding,
         interactionSource = interactionSource,
     ) {
@@ -885,6 +1191,7 @@ fun FilePipeDropdownMenuGroup(
             androidx.compose.material3.LocalContentColor provides
                 androidx.compose.material3.contentColorFor(containerColor),
             LocalDropdownMenuGroupShapes provides shapes,
+            LocalRippleConfiguration provides resolvedRippleConfiguration,
         ) {
             content()
         }
@@ -892,18 +1199,47 @@ fun FilePipeDropdownMenuGroup(
 }
 
 /**
+ * Shared item colors for checkable/multi-select dropdown menus inside [FilePipeDropdownMenuGroup].
+ * Kept in parity with Remember's `rememberDropdownSelectableItemColors`.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun rememberDropdownSelectableItemColors(): SelectableMenuItemColors {
+    val liquidGlass = LocalLiquidGlass.current
+    if (!liquidGlass) {
+        return MenuDefaults.selectableItemColors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
+        )
+    }
+    val isDark = LocalIsDark.current
+    val baseTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.80f else 0.76f)
+    return MenuDefaults.selectableItemColors(
+        containerColor = Color.Transparent,
+        selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.24f else 0.18f),
+        disabledContainerColor = Color.Transparent,
+        textColor = baseTextColor,
+        leadingIconColor = baseTextColor,
+        selectedTextColor = MaterialTheme.colorScheme.onSurface,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.primary,
+    )
+}
+
+/**
  * Single-select dropdown menu group whose active highlight pill glides smoothly to the newly
  * tapped option using M3 Expressive spatial spring motion when Liquid Glass is active (falling
  * back to standard static M3E item highlights when Liquid Glass is off).
- * Kept in parity with Remember's `SlidingSelectableDropdownMenuGroup`.
+ * Kept in parity with Remember's `RememberSlidingSelectableDropdownMenuGroup`.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
-    shapes: MenuGroupShapes,
+    shapes: MenuGroupShapes = MenuDefaults.groupShape(index = 0, count = 1),
     options: List<Pair<OptionValue, String>>,
     selectedValue: OptionValue,
     onSelect: (OptionValue) -> Unit,
+    leadingIcon: (@Composable (OptionValue) -> Unit)? = null,
+    trailingCheck: Boolean = false,
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val baseColors =
@@ -914,26 +1250,57 @@ fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
     if (!liquidGlass) {
         FilePipeDropdownMenuGroup(shapes = shapes) {
             options.forEachIndexed { index, (optionValue, label) ->
+                val isSelected = selectedValue == optionValue
+                val resolvedLeadingIcon: @Composable () -> Unit =
+                    if (leadingIcon != null) {
+                        { leadingIcon(optionValue) }
+                    } else {
+                        { Spacer(Modifier.size(20.dp)) }
+                    }
+                val resolvedSelectedLeadingIcon: @Composable () -> Unit =
+                    if (leadingIcon != null) {
+                        { leadingIcon(optionValue) }
+                    } else {
+                        {
+                            FilePipeMaterialRoundedSymbol(
+                                name = "check",
+                                size = 20.dp,
+                                weight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                val resolvedTrailingContent: (@Composable () -> Unit)? =
+                    if (trailingCheck) {
+                        {
+                            if (isSelected) {
+                                FilePipeMaterialRoundedSymbol(
+                                    name = "check",
+                                    size = 18.dp,
+                                    weight = FontWeight.Medium,
+                                )
+                            } else {
+                                Spacer(Modifier.size(18.dp))
+                            }
+                        }
+                    } else {
+                        null
+                    }
                 SelectableDropdownMenuItem(
-                    selected = selectedValue == optionValue,
+                    selected = isSelected,
                     onClick = { onSelect(optionValue) },
                     text = {
                         Text(
                             text = label,
                             maxLines = 1,
                             softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     shapes = filePipeDropdownMenuItemShapes(index = index, count = options.size),
                     colors = baseColors,
-                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
-                    selectedLeadingIcon = {
-                        FilePipeMaterialRoundedSymbol(
-                            name = "check",
-                            size = 20.dp,
-                            weight = FontWeight.Medium,
-                        )
-                    },
+                    leadingIcon = resolvedLeadingIcon,
+                    selectedLeadingIcon = resolvedSelectedLeadingIcon,
+                    trailingContent = resolvedTrailingContent,
                 )
             }
         }
@@ -1014,7 +1381,6 @@ fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
                 ),
             )
         }
-    val pillBorder = liquidGlassRimBorder(width = 0.75.dp)
     val unselectedContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.80f else 0.76f)
     val selectedTextColor = MaterialTheme.colorScheme.onSurface
     val selectedIconColor = MaterialTheme.colorScheme.primary
@@ -1037,8 +1403,7 @@ fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
                             .height(with(density) { indicatorHeight.value.toDp() })
                             .padding(horizontal = pillHorizontalInset, vertical = pillVerticalInset)
                             .clip(selectedPillShape)
-                            .background(selectedPillBrush)
-                            .border(pillBorder, selectedPillShape),
+                            .background(selectedPillBrush),
                 )
             }
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -1069,7 +1434,7 @@ fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
                     val checkmarkSlot: @Composable () -> Unit = {
                         FilePipeMaterialRoundedSymbol(
                             name = "check",
-                            size = 20.dp,
+                            size = if (trailingCheck) 18.dp else 20.dp,
                             tint = rowIconColor,
                             weight = FontWeight.Medium,
                             modifier =
@@ -1081,6 +1446,12 @@ fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
                                 },
                         )
                     }
+                    val resolvedLeadingIcon: @Composable () -> Unit =
+                        if (leadingIcon != null) {
+                            { leadingIcon(optionValue) }
+                        } else {
+                            checkmarkSlot
+                        }
                     SelectableDropdownMenuItem(
                         selected = selectedValue == optionValue,
                         onClick = { onSelect(optionValue) },
@@ -1096,12 +1467,14 @@ fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
                                 fontWeight = if (selectionProgress > 0.5f) FontWeight.SemiBold else FontWeight.Normal,
                                 maxLines = 1,
                                 softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         },
                         shapes = filePipeDropdownMenuItemShapes(index = index, count = options.size),
                         colors = rowColors,
-                        leadingIcon = checkmarkSlot,
-                        selectedLeadingIcon = checkmarkSlot,
+                        leadingIcon = resolvedLeadingIcon,
+                        selectedLeadingIcon = resolvedLeadingIcon,
+                        trailingContent = if (trailingCheck) checkmarkSlot else null,
                     )
                 }
             }
@@ -1109,11 +1482,68 @@ fun <OptionValue> FilePipeSlidingSelectableDropdownMenuGroup(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun FilePipeDropdownMenuPopup(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    scrollable: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val popupModifier =
+        if (scrollable) {
+            modifier.verticalScroll(rememberScrollState())
+        } else {
+            modifier
+        }
+    DropdownMenuPopup(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        modifier = popupModifier,
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun FilePipeCheckableDropdownMenuItem(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    text: @Composable () -> Unit,
+    shapes: MenuItemShapes,
+    modifier: Modifier = Modifier,
+    leadingIcon: @Composable (() -> Unit)? = null,
+    checkedLeadingIcon: @Composable (() -> Unit)? = null,
+    trailingContent: @Composable (() -> Unit)? = null,
+    enabled: Boolean = true,
+    colors: SelectableMenuItemColors = rememberDropdownSelectableItemColors(),
+    contentPadding: PaddingValues = MenuDefaults.DropdownMenuItemContentPadding,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    CheckableDropdownMenuItem(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        text = text,
+        shapes = shapes,
+        modifier = modifier,
+        leadingIcon = leadingIcon,
+        checkedLeadingIcon = checkedLeadingIcon,
+        trailingContent = trailingContent,
+        enabled = enabled,
+        colors = colors,
+        contentPadding = contentPadding,
+        interactionSource = interactionSource,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FilePipeDropdownMenuItem(
     text: @Composable () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape? = null,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
     enabled: Boolean = true,
@@ -1123,17 +1553,32 @@ fun FilePipeDropdownMenuItem(
     contentPadding: PaddingValues = androidx.compose.material3.MenuDefaults.DropdownMenuItemContentPadding,
     interactionSource: MutableInteractionSource? = null,
 ) {
-    DropdownMenuItem(
-        text = text,
-        onClick = onClick,
-        modifier = modifier,
-        leadingIcon = leadingIcon,
-        trailingIcon = trailingIcon,
-        enabled = enabled,
-        colors = colors,
-        contentPadding = contentPadding,
-        interactionSource = interactionSource,
-    )
+    if (shape != null) {
+        DropdownMenuItem(
+            onClick = onClick,
+            text = text,
+            shape = shape,
+            modifier = modifier,
+            leadingIcon = leadingIcon,
+            trailingContent = trailingIcon,
+            enabled = enabled,
+            colors = colors,
+            contentPadding = contentPadding,
+            interactionSource = interactionSource,
+        )
+    } else {
+        DropdownMenuItem(
+            text = text,
+            onClick = onClick,
+            modifier = modifier,
+            leadingIcon = leadingIcon,
+            trailingIcon = trailingIcon,
+            enabled = enabled,
+            colors = colors,
+            contentPadding = contentPadding,
+            interactionSource = interactionSource,
+        )
+    }
 }
 
 @Composable

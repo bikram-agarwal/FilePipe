@@ -1,16 +1,17 @@
-## v3.15.0 — Material 3 Expressive Refresh
+## v3.15.0 — Liquid Glass & Material 3 Refresh
 
 ### ✨ New Features
-- **Resizable split view:** On tablets and unfolded foldables, drag the vertical divider handle between the list and detail panes to resize them freely.
+- **Liquid Glass:** Turn on **Liquid Glass** in Settings → Appearance for refractive glass styling throughout the app.
 
 ### 🛠 Improved Features
-- **New scroll-wheel time picker:** Alongside the refreshed clock dial and keyboard input, you can now quickly tap and drag a scroll wheel when scheduling times. FilePipe remembers whichever style you used last.
-- **Expandable side menu:** On tablets, foldables, and landscape screens, use the menu button to expand or collapse the side navigation bar so you can see full labels alongside icons.
-- **Cleaner pop-up menus:** Dropdown and pop-up menus now feature rounded, grouped styling that makes the selected option easier to spot.
-- **Frosted glass dialogs:** On Android 12+, confirmation and scheduling pop-ups now softly blur the background when blur effects are turned on.
-- **Smoother scrolling:** Improved the blur effect behind the top and bottom bars so scrolling feels smoother and uses less battery.
-- **Better keyboard & controller navigation:** Using a physical keyboard, Chromebook, DeX, or controller now clearly highlights whichever button or control is selected.
-- **More consistent look & feel:** Updated fonts, rounded shapes, and subtle button animations across the app to match the latest Material 3 design.
+- **Multi-select bar:** Selecting rules replaces the bottom nav bar with bulk actions (**Group**, **Preview**, **Run**, **Delete**).
+- **Tablet & landscape layout:** Drag to resize split-view panes, expand or collapse the side rail, and open **Help** inside Settings.
+- **Scroll-wheel time picker:** Pick schedule times with a scroll wheel, clock dial, or keyboard; your last-used style is saved.
+- **Material 3 Expressive polish:** Refreshed typography, **CMF** palette style, shapes, dialogs, progressive blur, and keyboard/controller focus across the app.
+- **Smoother scrolling & swiping:** Reduced list scroll stutter and improved rule card swipe responsiveness.
+
+### 📦 Others
+- Added Simplified Chinese (`zh-CN`) translation for the app and built-in Help.
 
 ---
 

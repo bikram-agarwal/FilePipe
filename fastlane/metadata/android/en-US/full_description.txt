@@ -1,6 +1,5 @@
-🏆 Featured in “The Best Android Apps of 2026!”
-
-By Sam Beckman - https://youtu.be/9q1yhqX2DD4?t=543
+🏆 Featured in “The Best Android Apps of 2026!” by Sam Beckman — https://youtu.be/9q1yhqX2DD4?t=543
+💬 “FilePipe is the most straightforward automation app I've used.” — Android Police
 
 ---
 
@@ -61,14 +60,11 @@ Scheduled runs post a summary notification showing the files that were moved. Ta
 Export your rules, run history, and settings to a JSON file and restore them at any time. Auto-export on rule change and scheduled exports are available in Settings.
 
 <b>━━ 🎨 LOOK AND FEEL ━━</b>
-• Light, dark, black (OLED), or system-default theme
-• Material You (wallpaper colors on Android 12+)
-• 8 fixed accent presets and option to set your own color
-• 9 palette algorithms: Tonal Spot, Vibrant, Expressive, Rainbow, Monochrome, and more
-• Optional gradient background
-• Optional progressive blur behind the nav bar (Android 12+)
-• Use your own custom font
-• UI scale from 75% to 125% to make text, icons, and spacing smaller or larger
+• Material 3 Expressive UI with Light, Dark, OLED Black, or System theme
+• Material You wallpaper colors, 8 presets, or custom colors
+• 10 palette styles (Tonal Spot, Vibrant, Expressive, CMF, Monochrome, and more)
+• Optional Liquid Glass theme, progressive blur, and gradients
+• Custom imported fonts and UI scaling (75%–125%)
 
 <b>━━ 🛡️ PRIVACY ━━</b>
-Works entirely on-device. No accounts, no cloud sync, no data collection. You control how folders are accessed - either one at a time or grant once & access everything.
+Works entirely on-device. No accounts, no cloud sync, no data collection. You control how folders are accessed — either one at a time or grant once & access everything.

@@ -24,6 +24,54 @@ import dev.bikram.filepipe.ui.theme.liquidGlassSheetTint
 import dev.bikram.filepipe.ui.theme.liquidGlassWindowContainerColor
 
 /**
+ * Resolved Liquid Glass container surface for card-style dialog windows ([FilePipeAlertDialog] and
+ * any custom card dialogs). Centralizes cross-window AGSL glass backdrop sampling, container
+ * color, and tonal elevation so every card dialog stays visually identical.
+ * Kept in parity with Remember's `rememberDialogLiquidGlassChrome`.
+ */
+internal data class DialogLiquidGlassChrome(
+    val modifier: Modifier,
+    val containerColor: Color,
+    val tonalElevation: Dp,
+)
+
+@Composable
+internal fun rememberDialogLiquidGlassChrome(
+    shape: Shape,
+    containerColor: Color = AlertDialogDefaults.containerColor,
+    tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
+    modifier: Modifier = Modifier,
+): DialogLiquidGlassChrome {
+    val liquidGlass = LocalLiquidGlass.current
+    val windowBackdrop = LocalLiquidGlassWindowBackdrop.current
+    val useRealLiquidGlass = liquidGlass && windowBackdrop != null
+    val resolvedModifier =
+        if (useRealLiquidGlass) {
+            modifier.filePipeCrossWindowLiquidGlass(
+                shape = shape,
+                tintColor = liquidGlassSheetTint(containerColor),
+                blurRadius = 16.dp,
+                refractionHeight = 16.dp,
+                refractionAmount = 26.dp,
+                windowBackdrop = windowBackdrop,
+            )
+        } else {
+            modifier
+        }
+    val resolvedContainerColor =
+        when {
+            useRealLiquidGlass -> Color.Transparent
+            liquidGlass -> liquidGlassWindowContainerColor(containerColor)
+            else -> containerColor
+        }
+    return DialogLiquidGlassChrome(
+        modifier = resolvedModifier,
+        containerColor = resolvedContainerColor,
+        tonalElevation = if (liquidGlass) 0.dp else tonalElevation,
+    )
+}
+
+/**
  * Shared app-wide [AlertDialog] wrapper that applies real cross-window AGSL Liquid Glass
  * refraction when Liquid Glass is enabled, while preserving standard Material 3 Expressive
  * dialog styling when off. Kept in parity with Remember's `RememberAlertDialog`.
@@ -45,42 +93,27 @@ fun FilePipeAlertDialog(
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
     properties: DialogProperties = rememberDialogProperties(),
 ) {
-    val liquidGlass = LocalLiquidGlass.current
-    val windowBackdrop = LocalLiquidGlassWindowBackdrop.current
-    val useRealLiquidGlass = liquidGlass && windowBackdrop != null
-    val dialogModifier =
-        if (useRealLiquidGlass) {
-            modifier.filePipeCrossWindowLiquidGlass(
-                shape = shape,
-                tintColor = liquidGlassSheetTint(containerColor),
-                blurRadius = 16.dp,
-                refractionHeight = 16.dp,
-                refractionAmount = 26.dp,
-                windowBackdrop = windowBackdrop,
-            )
-        } else {
-            modifier
-        }
-    val resolvedContainerColor =
-        when {
-            useRealLiquidGlass -> Color.Transparent
-            liquidGlass -> liquidGlassWindowContainerColor(containerColor)
-            else -> containerColor
-        }
+    val glassChrome =
+        rememberDialogLiquidGlassChrome(
+            shape = shape,
+            containerColor = containerColor,
+            tonalElevation = tonalElevation,
+            modifier = modifier,
+        )
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = dialogModifier,
+        modifier = glassChrome.modifier,
         dismissButton = dismissButton,
         icon = icon,
         title = title,
         text = text,
         shape = shape,
-        containerColor = resolvedContainerColor,
+        containerColor = glassChrome.containerColor,
         iconContentColor = iconContentColor,
         titleContentColor = titleContentColor,
         textContentColor = textContentColor,
-        tonalElevation = if (liquidGlass) 0.dp else tonalElevation,
+        tonalElevation = glassChrome.tonalElevation,
         properties = properties,
     )
 }

@@ -2,15 +2,14 @@ package dev.bikram.filepipe.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -52,13 +51,19 @@ internal fun FilePipeExpandableSectionHeader(
     val interactionSource = remember { MutableInteractionSource() }
     val spatialSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultSpatialSpec<Dp>())
     val colorSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultEffectsSpec<Color>())
+    val collapsedGlassAlpha by animateFloatAsState(
+        targetValue = if (collapsed) 1f else 0f,
+        animationSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        label = "expandable_section_collapsed_glass_alpha",
+    )
+    val collapsedHeaderColor = rememberCollapsedSectionContainerColor()
     val headerCorner by animateDpAsState(
         targetValue = if (collapsed) 28.dp else 4.dp,
         animationSpec = spatialSpec,
         label = "expandable_section_header_corner",
     )
     val headerColor by animateColorAsState(
-        targetValue = if (collapsed) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+        targetValue = if (collapsed) collapsedHeaderColor else Color.Transparent,
         animationSpec = colorSpec,
         label = "expandable_section_header_color",
     )
@@ -127,13 +132,11 @@ internal fun FilePipeExpandableSectionHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(iconContainerSize)
-                    .clip(MaterialTheme.shapes.extraExtraLarge)
-                    .background(iconContainerColor),
-            contentAlignment = Alignment.Center,
+        FilePipeCircleBadge(
+            size = iconContainerSize,
+            containerColor = iconContainerColor,
+            glassTintBaseColor = MaterialTheme.colorScheme.primaryContainer,
+            glassBackgroundAlpha = collapsedGlassAlpha,
         ) {
             FilePipeMaterialRoundedSymbol(
                 name = iconName,
@@ -150,13 +153,11 @@ internal fun FilePipeExpandableSectionHeader(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Box(
-            modifier =
-                Modifier
-                    .size(chevronContainerSize)
-                    .clip(MaterialTheme.shapes.extraExtraLarge)
-                    .background(chevronContainerColor),
-            contentAlignment = Alignment.Center,
+        FilePipeCircleBadge(
+            size = chevronContainerSize,
+            containerColor = chevronContainerColor,
+            glassTintBaseColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            glassBackgroundAlpha = collapsedGlassAlpha,
         ) {
             FilePipeMaterialRoundedSymbol(
                 name = "chevron_right",

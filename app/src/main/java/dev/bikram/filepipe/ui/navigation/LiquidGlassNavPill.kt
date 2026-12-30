@@ -6,7 +6,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +63,6 @@ import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
 import dev.bikram.filepipe.ui.theme.LocalIsDark
 import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 import dev.bikram.filepipe.ui.theme.filePipeLiquidGlass
-import dev.bikram.filepipe.ui.theme.liquidGlassRimBorder
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -248,9 +246,9 @@ private fun FilePipeLiquidGlassNavPillBody(
         shape = FloatingToolbarDefaults.ContainerShape,
         modifier = modifier,
         tintColor = defaultLiquidGlassTint(),
-        blurRadius = 6.dp,
-        refractionHeight = 14.dp,
-        refractionAmount = 28.dp,
+        blurRadius = 4.5.dp,
+        refractionHeight = 10.dp,
+        refractionAmount = 10.dp,
     ) {
         Box(
             modifier =
@@ -273,8 +271,7 @@ private fun FilePipeLiquidGlassNavPillBody(
                                 return (directionalMain - measuredThumbMain * 0.5f) / measuredSlotStride
                             }
 
-                            fun positionToTabIndex(pointerMain: Float): Int =
-                                positionToFraction(pointerMain).roundToInt().coerceIn(0, tabCount - 1)
+                            fun positionToTabIndex(pointerMain: Float): Int = positionToFraction(pointerMain).roundToInt().coerceIn(0, tabCount - 1)
 
                             val downMain = if (isVertical) downChange.position.y else downChange.position.x
                             val downTabIndex = positionToTabIndex(downMain)
@@ -369,7 +366,6 @@ private fun FilePipeLiquidGlassNavPillBody(
                         ),
                     )
                 }
-            val thumbBorder = liquidGlassRimBorder(width = 1.dp)
 
             // Sliding active highlight pill (inflates into a live refractive glass lens while dragging or sliding).
             Box(
@@ -394,8 +390,7 @@ private fun FilePipeLiquidGlassNavPillBody(
                             .fillMaxSize()
                             .graphicsLayer { alpha = thumbRestingAlpha }
                             .clip(CircleShape)
-                            .background(restingFillBrush)
-                            .border(thumbBorder, CircleShape),
+                            .background(restingFillBrush),
                 )
                 Box(
                     modifier =
@@ -403,10 +398,10 @@ private fun FilePipeLiquidGlassNavPillBody(
                             .fillMaxSize()
                             .filePipeLiquidGlass(
                                 shape = CircleShape,
-                                tintColor = activeTintBase.copy(alpha = if (isDark) 0.22f else 0.28f),
+                                tintColor = activeTintBase.copy(alpha = if (isDark) 0.16f else 0.20f),
                                 blurRadius = 2.dp,
-                                refractionHeight = 16.dp,
-                                refractionAmount = 32.dp,
+                                refractionHeight = 12.dp,
+                                refractionAmount = 14.dp,
                                 chromaticAberration = true,
                                 enabled = isGlassLensActive,
                                 repositionTrigger = {

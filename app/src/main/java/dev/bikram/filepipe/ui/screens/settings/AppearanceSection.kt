@@ -36,11 +36,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Label
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -51,7 +48,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -110,17 +106,17 @@ import dev.bikram.filepipe.data.preferences.UI_SCALE_MIN
 import dev.bikram.filepipe.data.preferences.generateTripletForSeed
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeFilterChip
+import dev.bikram.filepipe.ui.components.FilePipeSegmentedToggleGroup
 import dev.bikram.filepipe.ui.components.FilePipeSwitch
-import dev.bikram.filepipe.ui.components.FilePipeToggleButton
 import dev.bikram.filepipe.ui.components.HueColorSlider
 import dev.bikram.filepipe.ui.components.colorHexFromHue
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListColumn
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.components.hueFromHexColor
+import dev.bikram.filepipe.ui.components.rememberFilePipeFilterChipColors
 import dev.bikram.filepipe.ui.feedback.LocalHapticEnabled
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.feedback.appCombinedClickable
@@ -397,7 +393,7 @@ fun ThemePaletteStyleRow(
                     )
                 },
                 colors =
-                    FilterChipDefaults.filterChipColors(
+                    rememberFilePipeFilterChipColors(
                         disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                     ),
@@ -1453,76 +1449,23 @@ private fun ThemeModeSegmentedRow(
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val compact = maxWidth < 340.dp
         val ultraCompact = maxWidth < 300.dp
-        val colors =
-            ToggleButtonDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        val labels = themePickerOrder.map { mode -> themeModeLabel(mode) }
-        val shapes =
-            themePickerOrder.mapIndexed { index, _ ->
-                when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    themePickerOrder.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                }
-            }
-        ButtonGroup(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            overflowIndicator = { menuState ->
-                ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-            },
-        ) {
-            themePickerOrder.forEachIndexed { index, mode ->
-                val label = labels[index]
-                customItem(
-                    buttonGroupContent = {
-                        FilePipeToggleButton(
-                            checked = selected == mode,
-                            onCheckedChange = { checked -> if (checked) onSelect(mode) },
-                            modifier =
-                                Modifier
-                                    .weight(1f)
-                                    .semantics { role = Role.RadioButton },
-                            shapes = shapes[index],
-                            colors = colors,
-                            contentPadding =
-                                androidx.compose.foundation.layout.PaddingValues(
-                                    horizontal = if (compact) 4.dp else 8.dp,
-                                    vertical = 8.dp,
-                                ),
-                        ) {
-                            Text(
-                                text = label,
-                                style =
-                                    if (ultraCompact) {
-                                        MaterialTheme.typography.labelSmall
-                                    } else {
-                                        MaterialTheme.typography.labelMedium
-                                    },
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                    },
-                    menuContent = { menuState ->
-                        FilePipeDropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                onSelect(mode)
-                                menuState.dismiss()
-                            },
-                        )
-                    },
-                )
-            }
-        }
+        val options = themePickerOrder.map { mode -> mode to themeModeLabel(mode) }
+        FilePipeSegmentedToggleGroup(
+            options = options,
+            selectedValue = selected,
+            onSelect = onSelect,
+            contentPadding =
+                androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = if (compact) 4.dp else 8.dp,
+                    vertical = 8.dp,
+                ),
+            textStyle =
+                if (ultraCompact) {
+                    MaterialTheme.typography.labelSmall
+                } else {
+                    MaterialTheme.typography.labelMedium
+                },
+        )
     }
 }
 

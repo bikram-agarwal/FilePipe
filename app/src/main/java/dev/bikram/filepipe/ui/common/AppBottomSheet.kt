@@ -18,9 +18,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
@@ -139,7 +141,18 @@ fun AppBottomSheet(
         }
         // Let ModalBottomSheet own Back handling so M3E predictive back, confirmValueChange
         // (unsaved-changes guards), and the animated slide-down hide() all run before onDismiss.
-        CompositionLocalProvider(LocalDensity provides cappedDensity) {
+        val sheetRippleConfiguration =
+            if (liquidGlass) {
+                RippleConfiguration(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
+                )
+            } else {
+                LocalRippleConfiguration.current
+            }
+        CompositionLocalProvider(
+            LocalDensity provides cappedDensity,
+            LocalRippleConfiguration provides sheetRippleConfiguration,
+        ) {
             // When the keyboard is up in landscape there is almost no room above it; hide the
             // title bar entirely so the field being edited gets that space (the title is least
             // useful precisely when the user is typing into a field).

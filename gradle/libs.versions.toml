@@ -1,6 +1,6 @@
 [versions]
 activityCompose = "1.13.1"
-agp = "9.7.0-alpha01"
+agp = "9.7.0-alpha02"
 backdrop = "2.0.2"
 composeBom = "2026.12.01"
 coreKtx = "1.20.0"

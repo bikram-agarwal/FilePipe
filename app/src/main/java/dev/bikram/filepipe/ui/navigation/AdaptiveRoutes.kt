@@ -66,11 +66,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.EntryPointAccessors
 import dev.bikram.filepipe.di.SettingsDependenciesEntryPoint
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.isSmallLandscape
+import dev.bikram.filepipe.ui.components.FilePipeCircleBadge
+import dev.bikram.filepipe.ui.components.rememberCollapsedSectionContainerColor
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.screens.devoptions.DevOptionsScreen
 import dev.bikram.filepipe.ui.screens.help.FaqScreen
@@ -80,11 +81,10 @@ import dev.bikram.filepipe.ui.screens.settings.SettingsSectionKey
 import dev.bikram.filepipe.ui.screens.settings.SettingsViewModel
 import dev.bikram.filepipe.ui.screens.settings.settingsPaneSections
 import dev.bikram.filepipe.ui.screens.settings.settingsSectionKeyForHighlight
-import dev.bikram.filepipe.ui.theme.LocalGradientBackgroundColors
 import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
 import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
-import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
+import dev.bikram.filepipe.ui.theme.rememberScreenLiquidGlassBackdrop
 import kotlinx.coroutines.launch
 
 @Composable
@@ -145,12 +145,13 @@ private fun SettingsSectionListRow(
 ) {
     val title = stringResource(titleRes)
     val colorSpec = reducedMotionAwareSpec(MaterialTheme.motionScheme.defaultEffectsSpec<androidx.compose.ui.graphics.Color>())
+    val unselectedContainerColor = rememberCollapsedSectionContainerColor()
     val containerColor by animateColorAsState(
         targetValue =
             if (selected) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceContainerHigh
+                unselectedContainerColor
             },
         animationSpec = colorSpec,
         label = "settings_section_list_container",
@@ -179,19 +180,20 @@ private fun SettingsSectionListRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier =
-                    Modifier
-                        .size(36.dp)
-                        .clip(MaterialTheme.shapes.extraExtraLarge)
-                        .background(
-                            if (selected) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                            } else {
-                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
-                            },
-                        ),
-                contentAlignment = Alignment.Center,
+            FilePipeCircleBadge(
+                size = 36.dp,
+                containerColor =
+                    if (selected) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)
+                    },
+                glassTintBaseColor =
+                    if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer
+                    },
             ) {
                 FilePipeMaterialRoundedSymbol(
                     name = iconName,
@@ -419,15 +421,7 @@ internal fun TwoPaneListPaneWithFab(
                 Modifier.fillMaxSize()
             }
         val liquidGlass = LocalLiquidGlass.current
-        val useGradientBg = LocalUseGradientBackground.current
-        val gradientBgColors = LocalGradientBackgroundColors.current
-        val paneBackdropBaseColor =
-            if (useGradientBg) gradientBgColors.gradientBase else MaterialTheme.colorScheme.background
-        val paneBackdrop =
-            rememberLayerBackdrop {
-                drawRect(paneBackdropBaseColor)
-                drawContent()
-            }
+        val paneBackdrop = rememberScreenLiquidGlassBackdrop()
         Box(centeredContentModifier) {
             Box(
                 modifier =

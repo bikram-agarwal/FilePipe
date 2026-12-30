@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,11 +36,12 @@ import androidx.documentfile.provider.DocumentFile
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuPopup
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
+import dev.bikram.filepipe.ui.components.FilePipeSlidingSelectableDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.components.displayPath
-import dev.bikram.filepipe.ui.components.filePipeDropdownMenuItemShapes
 
 @Composable
 internal fun BackupFolderPickerItem(
@@ -186,39 +185,16 @@ internal fun LogRetentionDropdown(
         expanded = expanded,
         onExpandedChange = onExpandedChange,
     ) {
-        val itemColors =
-            MenuDefaults.selectableItemColors(
-                containerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-            )
-        FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-            LOG_RETENTION_OPTIONS.forEachIndexed { index, option ->
-                SelectableDropdownMenuItem(
-                    selected = option == currentDays,
-                    onClick = {
-                        onSelect(option)
-                        onExpandedChange(false)
-                    },
-                    text = {
-                        Text(
-                            text = logRetentionLabel(option),
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    },
-                    shapes = filePipeDropdownMenuItemShapes(index = index, count = LOG_RETENTION_OPTIONS.size),
-                    colors = itemColors,
-                    leadingIcon = { Spacer(Modifier.size(20.dp)) },
-                    selectedLeadingIcon = {
-                        FilePipeMaterialRoundedSymbol(
-                            name = "check",
-                            size = 20.dp,
-                            weight = FontWeight.Medium,
-                        )
-                    },
-                )
-            }
-        }
+        val retentionOptions = LOG_RETENTION_OPTIONS.map { option -> option to logRetentionLabel(option) }
+        FilePipeSlidingSelectableDropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(index = 0, count = 1),
+            options = retentionOptions,
+            selectedValue = currentDays,
+            onSelect = { option ->
+                onSelect(option)
+                onExpandedChange(false)
+            },
+        )
     }
 }
 
@@ -250,7 +226,7 @@ internal fun SettingsInfoDropdown(
                 modifier = Modifier.semantics { this.contentDescription = contentDescription },
             )
         }
-        DropdownMenuPopup(
+        FilePipeDropdownMenuPopup(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
             modifier = Modifier.widthIn(max = 260.dp),

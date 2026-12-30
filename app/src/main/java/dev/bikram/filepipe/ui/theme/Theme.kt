@@ -117,9 +117,22 @@ private const val SEED_TRIPLET_CHROMA_SCALE = 0.7
 // Kept in parity with Remember (RememberColorResolution.kt, CMF_SHADING_SCALE).
 private const val CMF_SHADING_SCALE = 0.45f
 
+// SchemeCmf (SPEC_2026) preserves 100% of input seed chroma without clamping, whereas Android's
+// Material You accent1_500 sits around HCT chroma 32–42. Curated/custom triplets (after
+// forAppliedScheme) still reach chroma 53–69 on vivid presets (Ember, Honey, Iris, Berry), making
+// CMF presets look neon compared to wallpaper mode. Cap non-wallpaper CMF seeds to match Material
+// You's balanced saturation. Kept in parity with Remember (RememberColorResolution.kt,
+// MAX_CMF_SEED_CHROMA).
+private const val MAX_CMF_SEED_CHROMA = 38.0
+
 private fun Color.withScaledChroma(scale: Double): Color {
     val hct = toHct()
     return hct.withChroma(hct.chroma * scale).toColor()
+}
+
+private fun Color.withCappedChroma(maxChroma: Double): Color {
+    val hct = toHct()
+    return if (hct.chroma > maxChroma) hct.withChroma(maxChroma).toColor() else this
 }
 
 /** The triplet as it actually seeds the theme; the Settings swatches draw this too. */
@@ -368,15 +381,23 @@ fun FilePipeTheme(
             }
 
             staticTriplet != null -> {
+                val resolvedPrimary =
+                    remember(staticTriplet.primary, isCmf) {
+                        if (isCmf) staticTriplet.primary.withCappedChroma(MAX_CMF_SEED_CHROMA) else staticTriplet.primary
+                    }
+                val resolvedTertiary =
+                    remember(staticTriplet.tertiary, isCmf) {
+                        if (isCmf) staticTriplet.tertiary.withCappedChroma(MAX_CMF_SEED_CHROMA) else staticTriplet.tertiary
+                    }
                 val tripletOverrides =
                     staticTriplet.takeIf { themePaletteStyle == ThemePaletteStyle.TONAL_SPOT }
                 rememberDynamicColorScheme(
-                    seedColor = staticTriplet.primary,
+                    seedColor = resolvedPrimary,
                     isDark = darkTheme,
                     primary = tripletOverrides?.primary,
                     secondary = tripletOverrides?.secondary,
                     tertiary = tripletOverrides?.tertiary,
-                    style = themePaletteStyle.toLib(tertiarySeedColor = staticTriplet.tertiary),
+                    style = themePaletteStyle.toLib(tertiarySeedColor = resolvedTertiary),
                     isAmoled = black,
                     contrastLevel = systemContrastLevel,
                     specVersion = FilePipeColorSpecVersion,
@@ -384,8 +405,13 @@ fun FilePipeTheme(
             }
 
             else -> {
+                val rawSeed = staticSeedColor ?: Blue40
+                val resolvedSeed =
+                    remember(rawSeed, isCmf) {
+                        if (isCmf) rawSeed.withCappedChroma(MAX_CMF_SEED_CHROMA) else rawSeed
+                    }
                 rememberDynamicColorScheme(
-                    seedColor = staticSeedColor ?: Blue40,
+                    seedColor = resolvedSeed,
                     isDark = darkTheme,
                     style = themePaletteStyle.toLib(),
                     isAmoled = black,

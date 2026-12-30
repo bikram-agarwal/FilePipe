@@ -37,7 +37,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButtonDefaults
@@ -48,7 +47,6 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
@@ -100,7 +98,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
@@ -116,7 +113,7 @@ import dev.bikram.filepipe.ui.common.isLandscape
 import dev.bikram.filepipe.ui.components.DeliberateSwipeRevealCard
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuPopup
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeFilterChip
@@ -141,8 +138,8 @@ import dev.bikram.filepipe.ui.modifiers.progressiveBlurScrollableList
 import dev.bikram.filepipe.ui.modifiers.rememberContentOverflowScrollEnabled
 import dev.bikram.filepipe.ui.navigation.Screen
 import dev.bikram.filepipe.ui.theme.LiquidGlassBackdropHost
-import dev.bikram.filepipe.ui.theme.LocalGradientBackgroundColors
 import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.LocalReducedMotion
 import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
@@ -151,6 +148,7 @@ import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
+import dev.bikram.filepipe.ui.theme.rememberScreenLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.semanticSwipeBackground
 import dev.bikram.filepipe.ui.theme.semanticSwipeIconTint
 import kotlinx.coroutines.flow.first
@@ -377,14 +375,7 @@ fun RulesScreen(
 
     val liquidGlass = LocalLiquidGlass.current
     val useGradientBg = LocalUseGradientBackground.current
-    val gradientBgColors = LocalGradientBackgroundColors.current
-    val selectionBarBackdropBaseColor =
-        if (useGradientBg) gradientBgColors.gradientBase else MaterialTheme.colorScheme.background
-    val selectionBarBackdrop =
-        rememberLayerBackdrop {
-            drawRect(selectionBarBackdropBaseColor)
-            drawContent()
-        }
+    val selectionBarBackdrop = rememberScreenLiquidGlassBackdrop()
     val captureSelectionBarBackdrop =
         liquidGlass &&
             showSelectionActionBar &&
@@ -403,10 +394,33 @@ fun RulesScreen(
             selectedRuleIds.size,
             selectedSupportsDirectRun,
             canRunSelectedNow,
+            primaryRuleAction,
         ) {
             if (!showSelectionActionBar || !hasSelection || isRunning) {
                 null
             } else {
+                val previewAction =
+                    SelectionActionItem(
+                        key = "rules_preview",
+                        symbolName = "visibility",
+                        labelRes = R.string.preview_title,
+                        contentDescriptionRes = R.string.preview_rule,
+                        onClick = { viewModel.startPreviewSelected() },
+                    )
+                val runAction =
+                    if (selectedSupportsDirectRun) {
+                        SelectionActionItem(
+                            key = "rules_run",
+                            symbolName = "play_arrow",
+                            labelRes = R.string.preview_run,
+                            contentDescriptionRes = R.string.run_now_rule,
+                            enabled = canRunSelectedNow,
+                            onClick = { viewModel.runSelectedNow() },
+                        )
+                    } else {
+                        null
+                    }
+                val runIsPrimary = primaryRuleAction == PrimaryRuleAction.RUN_NOW
                 SelectionChromeState(
                     selectedCount = selectedRuleIds.size,
                     barActions =
@@ -419,26 +433,12 @@ fun RulesScreen(
                                     onClick = { groupPickerTarget = latestUiState.selectionGroupPickerTarget() },
                                 ),
                             )
-                            add(
-                                SelectionActionItem(
-                                    key = "rules_preview",
-                                    symbolName = "visibility",
-                                    labelRes = R.string.preview_title,
-                                    contentDescriptionRes = R.string.preview_rule,
-                                    onClick = { viewModel.startPreviewSelected() },
-                                ),
-                            )
-                            if (selectedSupportsDirectRun) {
-                                add(
-                                    SelectionActionItem(
-                                        key = "rules_run",
-                                        symbolName = "play_arrow",
-                                        labelRes = R.string.preview_run,
-                                        contentDescriptionRes = R.string.run_now_rule,
-                                        enabled = canRunSelectedNow,
-                                        onClick = { viewModel.runSelectedNow() },
-                                    ),
-                                )
+                            if (runIsPrimary) {
+                                add(previewAction)
+                                runAction?.let(::add)
+                            } else {
+                                runAction?.let(::add)
+                                add(previewAction)
                             }
                             add(
                                 SelectionActionItem(
@@ -463,98 +463,102 @@ fun RulesScreen(
     Scaffold(
         containerColor = if (useGradientBg) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            Column(Modifier.fillMaxWidth()) {
-                TopAppBar(
-                    title = {},
-                    colors = gradientOverlayTopAppBarColors(),
-                    actions = {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            if (showSelectionActionBar && hasSelection && !isRunning) {
-                                Box(modifier = Modifier.size(48.dp)) {
-                                    val selectAllLabel = stringResource(R.string.run_select_all)
+            CompositionLocalProvider(
+                LocalLiquidGlassBackdrop provides if (liquidGlass) selectionBarBackdrop else null,
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    TopAppBar(
+                        title = {},
+                        colors = gradientOverlayTopAppBarColors(),
+                        actions = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                if (showSelectionActionBar && hasSelection && !isRunning) {
+                                    Box(modifier = Modifier.size(48.dp)) {
+                                        val selectAllLabel = stringResource(R.string.run_select_all)
+                                        FilePipeFilledTonalIconButton(
+                                            onClick = { viewModel.selectAll() },
+                                            modifier = Modifier.align(Alignment.Center),
+                                            tooltipLabel = selectAllLabel,
+                                        ) {
+                                            FilePipeMaterialRoundedSymbol(
+                                                name = "select_all",
+                                                contentDescription = selectAllLabel,
+                                            )
+                                        }
+                                        Badge(
+                                            modifier =
+                                                Modifier
+                                                    .align(Alignment.BottomStart)
+                                                    .offset(x = 2.dp, y = (-2).dp),
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        ) {
+                                            Text(
+                                                text = selectedRuleIds.size.toString(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                            )
+                                        }
+                                    }
+                                    val deselectAllLabel = stringResource(R.string.run_deselect_all)
                                     FilePipeFilledTonalIconButton(
-                                        onClick = { viewModel.selectAll() },
-                                        modifier = Modifier.align(Alignment.Center),
-                                        tooltipLabel = selectAllLabel,
+                                        onClick = { viewModel.clearSelection() },
+                                        tooltipLabel = deselectAllLabel,
+                                        colors =
+                                            IconButtonDefaults.filledTonalIconButtonColors(
+                                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            ),
+                                    ) {
+                                        FilePipeMaterialRoundedSymbol(name = "deselect", contentDescription = deselectAllLabel)
+                                    }
+                                } else {
+                                    Box(modifier = Modifier.size(48.dp)) {
+                                        val sortLabel = stringResource(R.string.history_sort_menu)
+                                        FilePipeFilledTonalIconButton(
+                                            onClick = { sortMenuExpanded = true },
+                                            modifier = Modifier.align(Alignment.Center),
+                                            tooltipLabel = sortLabel,
+                                        ) {
+                                            FilePipeMaterialRoundedSymbol(
+                                                name = "sort",
+                                                contentDescription = sortLabel,
+                                                autoMirror = true,
+                                            )
+                                        }
+                                        RulesSortDropdown(
+                                            expanded = sortMenuExpanded,
+                                            onDismiss = { sortMenuExpanded = false },
+                                            sortKey = sortKey,
+                                            sortDirection = sortDirection,
+                                            onSelect = { key, direction ->
+                                                viewModel.setSort(key, direction)
+                                                sortMenuExpanded = false
+                                            },
+                                        )
+                                    }
+                                    val expandCollapseLabel =
+                                        if (isCompactMode) {
+                                            stringResource(R.string.rules_expand_all)
+                                        } else {
+                                            stringResource(R.string.rules_collapse_all)
+                                        }
+                                    FilePipeFilledTonalIconButton(
+                                        onClick = { viewModel.toggleGlobalViewMode() },
+                                        tooltipLabel = expandCollapseLabel,
                                     ) {
                                         FilePipeMaterialRoundedSymbol(
-                                            name = "select_all",
-                                            contentDescription = selectAllLabel,
+                                            name = if (isCompactMode) "unfold_more" else "unfold_less",
+                                            contentDescription = expandCollapseLabel,
                                         )
                                     }
-                                    Badge(
-                                        modifier =
-                                            Modifier
-                                                .align(Alignment.BottomStart)
-                                                .offset(x = 2.dp, y = (-2).dp),
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    ) {
-                                        Text(
-                                            text = selectedRuleIds.size.toString(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
-                                    }
-                                }
-                                val deselectAllLabel = stringResource(R.string.run_deselect_all)
-                                FilePipeFilledTonalIconButton(
-                                    onClick = { viewModel.clearSelection() },
-                                    tooltipLabel = deselectAllLabel,
-                                    colors =
-                                        IconButtonDefaults.filledTonalIconButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        ),
-                                ) {
-                                    FilePipeMaterialRoundedSymbol(name = "deselect", contentDescription = deselectAllLabel)
-                                }
-                            } else {
-                                Box(modifier = Modifier.size(48.dp)) {
-                                    val sortLabel = stringResource(R.string.history_sort_menu)
-                                    FilePipeFilledTonalIconButton(
-                                        onClick = { sortMenuExpanded = true },
-                                        modifier = Modifier.align(Alignment.Center),
-                                        tooltipLabel = sortLabel,
-                                    ) {
-                                        FilePipeMaterialRoundedSymbol(
-                                            name = "sort",
-                                            contentDescription = sortLabel,
-                                            autoMirror = true,
-                                        )
-                                    }
-                                    RulesSortDropdown(
-                                        expanded = sortMenuExpanded,
-                                        onDismiss = { sortMenuExpanded = false },
-                                        sortKey = sortKey,
-                                        sortDirection = sortDirection,
-                                        onSelect = { key, direction ->
-                                            viewModel.setSort(key, direction)
-                                            sortMenuExpanded = false
-                                        },
-                                    )
-                                }
-                                val expandCollapseLabel =
-                                    if (isCompactMode) {
-                                        stringResource(R.string.rules_expand_all)
-                                    } else {
-                                        stringResource(R.string.rules_collapse_all)
-                                    }
-                                FilePipeFilledTonalIconButton(
-                                    onClick = { viewModel.toggleGlobalViewMode() },
-                                    tooltipLabel = expandCollapseLabel,
-                                ) {
-                                    FilePipeMaterialRoundedSymbol(
-                                        name = if (isCompactMode) "unfold_more" else "unfold_less",
-                                        contentDescription = expandCollapseLabel,
-                                    )
                                 }
                             }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
         },
         bottomBar = {
@@ -575,9 +579,9 @@ fun RulesScreen(
                     LiquidGlassBackdropHost(
                         shape = MaterialTheme.shapes.full,
                         tintColor = defaultLiquidGlassTint(surfaceColor),
-                        blurRadius = 8.dp,
-                        refractionHeight = 12.dp,
-                        refractionAmount = 24.dp,
+                        blurRadius = 4.5.dp,
+                        refractionHeight = 10.dp,
+                        refractionAmount = 10.dp,
                         backdrop = selectionBarBackdrop,
                     ) {
                         Surface(
@@ -640,7 +644,7 @@ fun RulesScreen(
                     .wrapContentWidth(Alignment.CenterHorizontally)
                     .widthIn(max = 720.dp)
                     .then(
-                        if (captureSelectionBarBackdrop) {
+                        if (liquidGlass) {
                             Modifier.layerBackdrop(selectionBarBackdrop)
                         } else {
                             Modifier
@@ -1166,7 +1170,7 @@ private fun RulesSortDropdown(
             SortOption(R.string.history_sort_rule_name_za, HistorySortKey.RULE_NAME, HistorySortDirection.DESCENDING),
             SortOption(R.string.rules_sort_my_order, HistorySortKey.MY_ORDER, HistorySortDirection.ASCENDING),
         )
-    DropdownMenuPopup(
+    FilePipeDropdownMenuPopup(
         expanded = expanded,
         onDismissRequest = onDismiss,
     ) {

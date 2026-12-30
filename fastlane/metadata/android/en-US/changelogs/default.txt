@@ -1,7 +1,8 @@
-v3.15.0 - Material 3 Expressive upgrades
+v3.15.0 - Liquid Glass & Material 3 Refresh
 
-- 3-mode time picker (dial, scroll wheel, keyboard) plus tap-to-type inline interval wheel
-- Draggable divider handle in tablet/foldable two-pane view
-- Expandable side navigation rail on large screens
-- Shape-morphing settings lists, expressive grouped menus, and frosted dialog blur (Android 12+)
-- Smoother 2-pass progressive blur and crisp inset keyboard/controller focus rings
+- Liquid Glass UI in Settings → Appearance
+- CMF palette style and wallpaper-seeded palette styles
+- Multi-select actions moved to the bottom nav bar
+- Scroll-wheel time picker (plus clock dial and keyboard)
+- Resizable tablet split view, expandable rail, and M3 Expressive polish
+- Added Simplified Chinese translation

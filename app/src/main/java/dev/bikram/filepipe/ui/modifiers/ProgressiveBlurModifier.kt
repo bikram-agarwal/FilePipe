@@ -7,7 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -177,11 +177,10 @@ fun Modifier.progressiveBlur(
 
         val gradientModifier =
             if (showGradientOverlay) {
-                Modifier.drawWithContent {
-                    drawContent()
+                Modifier.drawWithCache {
                     val activeTopHeight = topHeight * topAlphaMultiplier
-                    if (activeTopHeight > 0f) {
-                        val brush =
+                    val topBrush =
+                        if (activeTopHeight > 0f) {
                             if (blurRadius <= 0f) {
                                 Brush.verticalGradient(
                                     colorStops =
@@ -198,11 +197,12 @@ fun Modifier.progressiveBlur(
                                     endY = activeTopHeight,
                                 )
                             }
-                        drawRect(brush = brush)
-                    }
+                        } else {
+                            null
+                        }
                     val activeBottomHeight = bottomHeight * bottomAlphaMultiplier
-                    if (activeBottomHeight > 0f) {
-                        val brush =
+                    val bottomBrush =
+                        if (activeBottomHeight > 0f) {
                             if (blurRadius <= 0f) {
                                 Brush.verticalGradient(
                                     colorStops =
@@ -220,7 +220,17 @@ fun Modifier.progressiveBlur(
                                     startY = size.height - activeBottomHeight,
                                 )
                             }
-                        drawRect(brush = brush)
+                        } else {
+                            null
+                        }
+                    onDrawWithContent {
+                        drawContent()
+                        if (topBrush != null) {
+                            drawRect(brush = topBrush)
+                        }
+                        if (bottomBrush != null) {
+                            drawRect(brush = bottomBrush)
+                        }
                     }
                 }
             } else {

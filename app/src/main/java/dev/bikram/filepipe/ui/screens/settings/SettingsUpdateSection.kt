@@ -31,7 +31,6 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,13 +62,12 @@ import dev.bikram.filepipe.data.preferences.UpdateCheckSchedule
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.isLandscape
 import dev.bikram.filepipe.ui.components.FilePipeButton
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
+import dev.bikram.filepipe.ui.components.FilePipeSlidingSelectableDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeTextButton
 import dev.bikram.filepipe.ui.components.ToggleLabelHelpDropdown
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListColumn
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
-import dev.bikram.filepipe.ui.components.filePipeDropdownMenuItemShapes
 import dev.bikram.filepipe.ui.components.text.SimpleMarkdown
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.theme.compactControlShape
@@ -112,39 +110,16 @@ internal fun UpdateCheckScheduleDropdown(
                 expanded = expanded,
                 onExpandedChange = { isOpen -> expanded = isOpen },
             ) {
-                val itemColors =
-                    MenuDefaults.selectableItemColors(
-                        containerColor = Color.Transparent,
-                        disabledContainerColor = Color.Transparent,
-                    )
-                FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-                    options.forEachIndexed { index, option ->
-                        SelectableDropdownMenuItem(
-                            selected = option == selected,
-                            onClick = {
-                                onSelect(option)
-                                expanded = false
-                            },
-                            text = {
-                                Text(
-                                    text = updateScheduleLabel(option),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            },
-                            shapes = filePipeDropdownMenuItemShapes(index = index, count = options.size),
-                            colors = itemColors,
-                            leadingIcon = { Spacer(Modifier.size(20.dp)) },
-                            selectedLeadingIcon = {
-                                FilePipeMaterialRoundedSymbol(
-                                    name = "check",
-                                    size = 20.dp,
-                                    weight = FontWeight.Medium,
-                                )
-                            },
-                        )
-                    }
-                }
+                val scheduleOptions = options.map { option -> option to updateScheduleLabel(option) }
+                FilePipeSlidingSelectableDropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                    options = scheduleOptions,
+                    selectedValue = selected,
+                    onSelect = { option ->
+                        onSelect(option)
+                        expanded = false
+                    },
+                )
             }
         }
     }

@@ -74,10 +74,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kyant.backdrop.backdrops.layerBackdrop
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.rememberHoistedStringTextFieldState
 import dev.bikram.filepipe.ui.components.FilePipeButton
+import dev.bikram.filepipe.ui.components.FilePipeCircleBadge
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
@@ -85,10 +87,13 @@ import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.modifiers.progressiveBlurFullBleedLayer
 import dev.bikram.filepipe.ui.navigation.Screen
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
+import dev.bikram.filepipe.ui.theme.rememberScreenLiquidGlassBackdrop
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -221,13 +226,11 @@ private fun FaqTopicListItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Box(
-                    modifier =
-                        Modifier
-                            .size(chevronContainerSize)
-                            .clip(MaterialTheme.shapes.extraExtraLarge)
-                            .background(chevronContainerColor),
-                    contentAlignment = Alignment.Center,
+                FilePipeCircleBadge(
+                    size = chevronContainerSize,
+                    containerColor = chevronContainerColor,
+                    glassTintBaseColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    glassBackgroundAlpha = if (isExpanded) 0f else 1f,
                 ) {
                     FilePipeMaterialRoundedSymbol(
                         name = "chevron_right",
@@ -516,10 +519,13 @@ fun FaqScreen(
                     },
                 ),
     ) {
+        val liquidGlass = LocalLiquidGlass.current
+        val faqTopBarBackdrop = rememberScreenLiquidGlassBackdrop()
         Box(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .then(if (liquidGlass) Modifier.layerBackdrop(faqTopBarBackdrop) else Modifier)
                     .then(fullBleedBlurModifier),
         ) {
             if (drawOwnBackground) {
@@ -725,42 +731,46 @@ fun FaqScreen(
             }
         }
 
-        TopAppBar(
-            modifier = Modifier.align(Alignment.TopCenter),
-            title = { Text(stringResource(R.string.faq_title)) },
-            navigationIcon = {
-                if (showNavigateBack) {
-                    FilePipeIconButton(onClick = onNavigateBack) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalLiquidGlassBackdrop provides if (liquidGlass) faqTopBarBackdrop else null,
+        ) {
+            TopAppBar(
+                modifier = Modifier.align(Alignment.TopCenter),
+                title = { Text(stringResource(R.string.faq_title)) },
+                navigationIcon = {
+                    if (showNavigateBack) {
+                        FilePipeIconButton(onClick = onNavigateBack) {
+                            FilePipeMaterialRoundedSymbol(
+                                name = "arrow_back",
+                                contentDescription = stringResource(R.string.nav_back),
+                                autoMirror = true,
+                            )
+                        }
+                    }
+                },
+                actions = {
+                    FilePipeFilledTonalIconButton(
+                        onClick = {
+                            if (allItemsExpanded) {
+                                faqViewModel.collapseAll()
+                            } else {
+                                faqViewModel.expandAll(allExpandableItemIds)
+                            }
+                        },
+                    ) {
                         FilePipeMaterialRoundedSymbol(
-                            name = "arrow_back",
-                            contentDescription = stringResource(R.string.nav_back),
-                            autoMirror = true,
+                            name = if (allItemsExpanded) "unfold_less" else "unfold_more",
+                            contentDescription =
+                                if (allItemsExpanded) {
+                                    stringResource(R.string.faq_collapse_all_cd)
+                                } else {
+                                    stringResource(R.string.faq_expand_all_cd)
+                                },
                         )
                     }
-                }
-            },
-            actions = {
-                FilePipeFilledTonalIconButton(
-                    onClick = {
-                        if (allItemsExpanded) {
-                            faqViewModel.collapseAll()
-                        } else {
-                            faqViewModel.expandAll(allExpandableItemIds)
-                        }
-                    },
-                ) {
-                    FilePipeMaterialRoundedSymbol(
-                        name = if (allItemsExpanded) "unfold_less" else "unfold_more",
-                        contentDescription =
-                            if (allItemsExpanded) {
-                                stringResource(R.string.faq_collapse_all_cd)
-                            } else {
-                                stringResource(R.string.faq_expand_all_cd)
-                            },
-                    )
-                }
-            },
-            colors = gradientOverlayTopAppBarColors(),
-        )
+                },
+                colors = gradientOverlayTopAppBarColors(),
+            )
+        }
     }
 }

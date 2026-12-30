@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -45,11 +44,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
+import dev.bikram.filepipe.ui.components.FilePipeCircleBadge
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuPopup
 import dev.bikram.filepipe.ui.components.FilePipeExpandableSectionHeader
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeSwitch
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
+import dev.bikram.filepipe.ui.components.rememberCollapsedSectionContainerColor
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.navigation.DEV_OPTIONS_SHARED_BOUNDS_KEY
 import dev.bikram.filepipe.ui.navigation.LocalNavAnimatedVisibilityScope
@@ -151,7 +153,7 @@ internal fun SettingsRowDropdownButton(
                 modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
             )
         }
-        DropdownMenuPopup(
+        FilePipeDropdownMenuPopup(
             expanded = expanded,
             onDismissRequest = { onExpandedChange(false) },
             content = menuContent,
@@ -260,13 +262,14 @@ internal fun SettingsStandaloneNavigationRow(
         } else {
             Modifier
         }
+    val rowBackgroundColor = rememberCollapsedSectionContainerColor()
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .then(sharedBoundsModifier)
                 .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(rowBackgroundColor)
                 .appClickable(
                     onClick = onClick,
                     indication = null,
@@ -274,13 +277,10 @@ internal fun SettingsStandaloneNavigationRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(36.dp)
-                    .clip(MaterialTheme.shapes.extraExtraLarge)
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f)),
-            contentAlignment = Alignment.Center,
+        FilePipeCircleBadge(
+            size = 36.dp,
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.48f),
+            glassTintBaseColor = MaterialTheme.colorScheme.primaryContainer,
         ) {
             FilePipeMaterialRoundedSymbol(
                 name = iconName,
@@ -304,13 +304,10 @@ internal fun SettingsStandaloneNavigationRow(
 /** Trailing badge for settings rows that leave the settings list (Developer options, ObtainX). */
 @Composable
 internal fun SettingsArrowOutwardBadge(modifier: Modifier = Modifier) {
-    Box(
-        modifier =
-            modifier
-                .size(32.dp)
-                .clip(MaterialTheme.shapes.extraExtraLarge)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        contentAlignment = Alignment.Center,
+    FilePipeCircleBadge(
+        size = 32.dp,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = modifier,
     ) {
         FilePipeMaterialRoundedSymbol(
             name = "arrow_outward",

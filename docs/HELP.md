@@ -57,11 +57,11 @@
 - If every file include pattern requires a specific extension (such as `*.pdf`) but your file types do not include it — or you only selected **No extension** — the rule editor shows a warning because no files would match.
 
 ### How do I run a rule manually?
-- By default, **Preview** is the primary button on rule cards and the multi-select bar. Tapping **Preview** opens a sheet listing the files the rule would act on.
+- By default, **Preview** is the primary button on rule cards. Tapping **Preview** opens a sheet listing the files the rule would act on.
 - Tap the sheet's **Move**, **Copy**, or **Delete** button to run it. Progress is shown in the sheet file by file, and you can **Cancel** it there. When it ends, tap **Done**, or **View in History** to see what happened.
-- For **Move** and **Copy** rules, you can also run directly with **Run now** — either from its secondary button on an expanded card or multi-select bar, or by choosing **Run now** as the primary button in **Settings → Interaction**.
+- For **Move** and **Copy** rules, you can also run directly with **Run now** — either from its secondary button on an expanded card, or by choosing **Run now** as the primary button in **Settings → Interaction**.
 - **Delete** rules always show **Preview** only (never a direct Run now button), so you always see and confirm which files will be permanently deleted.
-- To act on several rules at once, long-press a rule card to start selecting, pick the others, then tap **Preview** or **Run now** on the selection bar. If a previewed batch mixes different actions, the sheet's button reads **Run**.
+- To act on several rules at once, long-press a rule card to enter multi-select mode, pick the others, then tap **Preview** or **Run** on the bottom selection bar (or the side action pane on tablets). Use the top-bar buttons to **Select all** or **Deselect all**. If a previewed batch mixes different actions, the sheet's button reads **Run**.
 - A run started from the preview sheet acts on exactly the files the sheet listed. A listed file that changed since then is left alone, and a file that appeared since then waits for the next run.
 - If you close the sheet while it runs (or start a direct **Run now**), the run keeps going and its progress shows on the rule card.
 
@@ -245,12 +245,14 @@ Each pattern box has a **RegEx Off** button next to its label. Tap it to switch 
 - **Material You** pulls colors from your wallpaper on Android 12 and above, and updates automatically when the wallpaper changes.
 - **Presets** offer hand-tuned color schemes to choose from.
 - **Custom color** lets you enter any hex value. You can save multiple custom colors and switch between them.
-- **Palette style** controls how Material 3 expands your seed color into a full palette — the same color can feel very different across styles.
+- **Palette style** controls how Material 3 expands your seed color into a full palette (10 styles including **CMF**) — it works with Material You wallpaper colors as well as presets and custom colors.
 
 ### Visual effects
+- **Liquid Glass** applies refractive glass styling across floating navigation bars, top-bar buttons, menus, sheets, dialogs, and controls.
+- **Blur bars** apply a progressive frosted-glass blur behind the top and bottom bars.
 - **Gradient background** blends your primary color into the screen background for depth.
 - **UI scale** makes the whole interface smaller or larger (75% to 125%). Text, icons, and spacing change together.
-- **Blur bars** apply a frosted-glass effect behind the top and bottom bars.
+- **Custom font** lets you import a `.ttf` or `.otf` font file to use throughout the app.
 - Effects can be combined or turned off individually in Settings.
 
 ---

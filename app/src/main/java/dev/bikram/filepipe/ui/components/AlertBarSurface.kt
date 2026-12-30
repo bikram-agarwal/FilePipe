@@ -34,9 +34,9 @@ internal fun AlertBarSurface(
             shape = barShape,
             modifier = Modifier.graphicsLayer { alpha = contentAlpha },
             tintColor = defaultLiquidGlassTint(surfaceColor),
-            blurRadius = 10.dp,
-            refractionHeight = 12.dp,
-            refractionAmount = 24.dp,
+            blurRadius = 4.5.dp,
+            refractionHeight = 10.dp,
+            refractionAmount = 10.dp,
         ) {
             Surface(
                 shape = barShape,

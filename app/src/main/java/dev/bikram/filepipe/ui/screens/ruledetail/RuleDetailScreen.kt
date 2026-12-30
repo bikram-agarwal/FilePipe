@@ -55,8 +55,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -71,7 +69,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -175,12 +172,15 @@ import dev.bikram.filepipe.ui.components.FilePipeAlertDialog
 import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuPopup
 import dev.bikram.filepipe.ui.components.FilePipeElevatedCard
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalButton
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeFilterChip
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
 import dev.bikram.filepipe.ui.components.FilePipeOutlinedButton
+import dev.bikram.filepipe.ui.components.FilePipeSlidingSelectableDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeSurface
 import dev.bikram.filepipe.ui.components.FilePipeSwitch
 import dev.bikram.filepipe.ui.components.FilePipeTextButton
@@ -1261,10 +1261,10 @@ fun RuleDetailScreen(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
-                                    DropdownMenuPopup(
+                                    FilePipeDropdownMenuPopup(
                                         expanded = bookmarkDropdownExpanded,
                                         onDismissRequest = { bookmarkDropdownExpanded = false },
-                                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                                        scrollable = true,
                                     ) {
                                         FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
                                             unusedBookmarks.forEachIndexed { index, bookmarkPath ->
@@ -1274,7 +1274,7 @@ fun RuleDetailScreen(
                                                     } else {
                                                         MenuDefaults.itemShape(index = index, count = unusedBookmarks.size).shape
                                                     }
-                                                DropdownMenuItem(
+                                                FilePipeDropdownMenuItem(
                                                     onClick = {
                                                         viewModel.addSourceFolder(bookmarkPath)
                                                         bookmarkDropdownExpanded = false
@@ -1561,10 +1561,10 @@ fun RuleDetailScreen(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                     }
-                                    DropdownMenuPopup(
+                                    FilePipeDropdownMenuPopup(
                                         expanded = destBookmarkDropdownExpanded,
                                         onDismissRequest = { destBookmarkDropdownExpanded = false },
-                                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                                        scrollable = true,
                                     ) {
                                         FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
                                             unusedDestBookmarks.forEachIndexed { index, bookmarkPath ->
@@ -1574,7 +1574,7 @@ fun RuleDetailScreen(
                                                     } else {
                                                         MenuDefaults.itemShape(index = index, count = unusedDestBookmarks.size).shape
                                                     }
-                                                DropdownMenuItem(
+                                                FilePipeDropdownMenuItem(
                                                     onClick = {
                                                         viewModel.setDestination(bookmarkPath)
                                                         destBookmarkDropdownExpanded = false
@@ -2092,50 +2092,26 @@ fun RuleDetailScreen(
                                                         .fillMaxWidth(),
                                                 enabled = !isReadOnly,
                                             )
-                                            DropdownMenuPopup(
+                                            FilePipeDropdownMenuPopup(
                                                 expanded = orientationExpanded,
                                                 onDismissRequest = { orientationExpanded = false },
                                                 modifier = Modifier.exposedDropdownSize(),
                                             ) {
                                                 val orientationOptions =
                                                     listOf(
-                                                        null to R.string.advanced_orientation_any,
-                                                        FileOrientation.PORTRAIT to R.string.advanced_orientation_portrait,
-                                                        FileOrientation.LANDSCAPE to R.string.advanced_orientation_landscape,
+                                                        null to stringResource(R.string.advanced_orientation_any),
+                                                        FileOrientation.PORTRAIT to stringResource(R.string.advanced_orientation_portrait),
+                                                        FileOrientation.LANDSCAPE to stringResource(R.string.advanced_orientation_landscape),
                                                     )
-                                                val itemColors =
-                                                    MenuDefaults.selectableItemColors(
-                                                        containerColor = Color.Transparent,
-                                                        disabledContainerColor = Color.Transparent,
-                                                    )
-                                                FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-                                                    orientationOptions.forEachIndexed { index, (optionOrientation, optionLabelRes) ->
-                                                        SelectableDropdownMenuItem(
-                                                            selected = state.orientation == optionOrientation,
-                                                            onClick = {
-                                                                viewModel.setOrientation(optionOrientation)
-                                                                orientationExpanded = false
-                                                            },
-                                                            text = {
-                                                                Text(
-                                                                    text = stringResource(optionLabelRes),
-                                                                    maxLines = 1,
-                                                                    softWrap = false,
-                                                                )
-                                                            },
-                                                            shapes = filePipeDropdownMenuItemShapes(index = index, count = orientationOptions.size),
-                                                            colors = itemColors,
-                                                            leadingIcon = { Spacer(Modifier.size(20.dp)) },
-                                                            selectedLeadingIcon = {
-                                                                FilePipeMaterialRoundedSymbol(
-                                                                    name = "check",
-                                                                    size = 20.dp,
-                                                                    weight = FontWeight.Medium,
-                                                                )
-                                                            },
-                                                        )
-                                                    }
-                                                }
+                                                FilePipeSlidingSelectableDropdownMenuGroup(
+                                                    shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                                                    options = orientationOptions,
+                                                    selectedValue = state.orientation,
+                                                    onSelect = { optionOrientation ->
+                                                        viewModel.setOrientation(optionOrientation)
+                                                        orientationExpanded = false
+                                                    },
+                                                )
                                             }
                                         }
                                     }

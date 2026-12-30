@@ -174,10 +174,10 @@ fun AlertFloatingFab(
         LiquidGlassBackdropHost(
             shape = fabShape,
             modifier = Modifier.matchParentSize(),
-            tintColor = containerColor.copy(alpha = if (isDark) 0.48f else 0.56f),
-            blurRadius = 6.dp,
-            refractionHeight = 12.dp,
-            refractionAmount = 24.dp,
+            tintColor = containerColor.copy(alpha = if (isDark) 0.24f else 0.26f),
+            blurRadius = 4.5.dp,
+            refractionHeight = 9.dp,
+            refractionAmount = 8.dp,
         ) {
             FilePipeFloatingActionButton(
                 onClick = onClick,

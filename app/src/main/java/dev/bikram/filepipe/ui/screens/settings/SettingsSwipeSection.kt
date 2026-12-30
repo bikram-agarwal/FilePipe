@@ -13,15 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
@@ -46,11 +42,13 @@ import dev.bikram.filepipe.data.preferences.PrimaryRuleAction
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.data.preferences.materialSymbolName
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuPopup
+import dev.bikram.filepipe.ui.components.FilePipeSlidingSelectableDropdownMenuGroup
 import dev.bikram.filepipe.ui.components.FilePipeToggleButton
-import dev.bikram.filepipe.ui.components.filePipeDropdownMenuItemShapes
 import dev.bikram.filepipe.ui.feedback.appClickable
+import dev.bikram.filepipe.ui.theme.LocalIsDark
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
 import dev.bikram.filepipe.ui.theme.swipeActionAccent
 
 internal enum class SwipeDirectionCue(
@@ -77,11 +75,23 @@ internal fun PrimaryRuleActionSettingsRow(
     onSelect: (PrimaryRuleAction) -> Unit,
 ) {
     val options = PrimaryRuleAction.entries
+    val liquidGlass = LocalLiquidGlass.current
+    val isDark = LocalIsDark.current
     val colors =
         ToggleButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            containerColor =
+                if (liquidGlass) {
+                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = if (isDark) 0.48f else 0.56f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHighest
+                },
             contentColor = MaterialTheme.colorScheme.onSurface,
-            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            checkedContainerColor =
+                if (liquidGlass) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDark) 0.76f else 0.82f)
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                },
             checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         )
     val labels =
@@ -348,50 +358,23 @@ internal fun SwipeExecuteActionPicker(
                 )
             }
         }
-        DropdownMenuPopup(
+        FilePipeDropdownMenuPopup(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+            scrollable = true,
         ) {
-            val itemColors =
-                MenuDefaults.selectableItemColors(
-                    containerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent,
-                )
-            FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-                availableActions.forEachIndexed { index, itemAction ->
-                    val isSelected = itemAction == action
-                    SelectableDropdownMenuItem(
-                        selected = isSelected,
-                        onClick = {
-                            onActionChange(itemAction)
-                            expanded = false
-                        },
-                        text = {
-                            Text(
-                                text = swipeActionLabel(itemAction),
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                        },
-                        shapes = filePipeDropdownMenuItemShapes(index = index, count = availableActions.size),
-                        colors = itemColors,
-                        leadingIcon = { SwipeActionIcon(action = itemAction) },
-                        selectedLeadingIcon = { SwipeActionIcon(action = itemAction) },
-                        trailingContent = {
-                            if (isSelected) {
-                                FilePipeMaterialRoundedSymbol(
-                                    name = "check",
-                                    size = 18.dp,
-                                    weight = FontWeight.Medium,
-                                )
-                            } else {
-                                Spacer(Modifier.size(18.dp))
-                            }
-                        },
-                    )
-                }
-            }
+            val swipeOptions = availableActions.map { itemAction -> itemAction to swipeActionLabel(itemAction) }
+            FilePipeSlidingSelectableDropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                options = swipeOptions,
+                selectedValue = action,
+                onSelect = { itemAction ->
+                    onActionChange(itemAction)
+                    expanded = false
+                },
+                leadingIcon = { itemAction -> SwipeActionIcon(action = itemAction) },
+                trailingCheck = true,
+            )
         }
     }
 }

@@ -33,6 +33,7 @@ data class DemoThemeConfig(
     val activeCustomSeedHex: String = "",
     val savedCustomSeedHexes: List<String> = emptyList(),
     val useGradientBackground: Boolean = true,
+    val liquidGlassEnabled: Boolean? = null,
     val primaryRuleAction: PrimaryRuleAction = PrimaryRuleAction.PREVIEW,
     val developerOptionsEnabled: Boolean = false,
 )
@@ -63,6 +64,9 @@ object ScreenshotDemoData {
         prefs.setAutoExportOnRuleChange(false)
         prefs.setScheduledExportEnabled(false)
         prefs.setProgressiveBlurEnabled(true)
+        themeConfig.liquidGlassEnabled?.let { enabled ->
+            prefs.setLiquidGlassEnabled(enabled)
+        }
         prefs.setUseGradientBackground(themeConfig.useGradientBackground)
         prefs.setThemeMode(themeConfig.themeMode)
         prefs.setUseBlackTheme(themeConfig.useBlackTheme)

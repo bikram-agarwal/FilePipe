@@ -138,6 +138,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kyant.backdrop.backdrops.layerBackdrop
 import dev.bikram.filepipe.BuildConfig
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppPreferences
@@ -173,6 +174,8 @@ import dev.bikram.filepipe.ui.modifiers.rememberContentOverflowScrollEnabled
 import dev.bikram.filepipe.ui.navigation.DEV_OPTIONS_SHARED_BOUNDS_KEY
 import dev.bikram.filepipe.ui.navigation.LocalNavAnimatedVisibilityScope
 import dev.bikram.filepipe.ui.navigation.LocalSharedTransitionScope
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
 import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
@@ -180,6 +183,7 @@ import dev.bikram.filepipe.ui.theme.compactControlShape
 import dev.bikram.filepipe.ui.theme.elevatedCardColors
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
+import dev.bikram.filepipe.ui.theme.rememberScreenLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.swipeActionAccent
 import dev.bikram.filepipe.update.PlayInAppUpdateBannerUiState
 import dev.bikram.filepipe.update.UpdateInfo
@@ -791,61 +795,67 @@ fun SettingsScreen(
         )
     }
 
+    val liquidGlass = LocalLiquidGlass.current
+    val settingsTopBarBackdrop = rememberScreenLiquidGlassBackdrop()
     Scaffold(
         containerColor = if (LocalUseGradientBackground.current) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
             if (showTopBar) {
-                Column(Modifier.fillMaxWidth()) {
-                    TopAppBar(
-                        title = {},
-                        colors = gradientOverlayTopAppBarColors(),
-                        actions = {
-                            val helpOpenLabel = stringResource(R.string.settings_fab_open_help)
-                            FilePipeFilledTonalIconButton(
-                                onClick = onOpenHelp,
-                                modifier = Modifier.semantics { contentDescription = helpOpenLabel },
-                            ) {
-                                Text(
-                                    text = "?",
-                                    style =
-                                        MaterialTheme.typography.titleLarge.copy(
-                                            fontWeight = FontWeight.Medium,
-                                            lineHeight = MaterialTheme.typography.titleLarge.fontSize,
-                                        ),
-                                )
-                            }
-                            val expandCollapseAllLabel =
-                                stringResource(
-                                    if (allSettingsSectionsCollapsed) {
-                                        R.string.settings_expand_all_sections_cd
-                                    } else {
-                                        R.string.settings_collapse_all_sections_cd
-                                    },
-                                )
-                            FilePipeFilledTonalIconButton(
-                                onClick = {
-                                    updateCollapsedSettingsSectionKeys(
+                androidx.compose.runtime.CompositionLocalProvider(
+                    LocalLiquidGlassBackdrop provides if (liquidGlass) settingsTopBarBackdrop else null,
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        TopAppBar(
+                            title = {},
+                            colors = gradientOverlayTopAppBarColors(),
+                            actions = {
+                                val helpOpenLabel = stringResource(R.string.settings_fab_open_help)
+                                FilePipeFilledTonalIconButton(
+                                    onClick = onOpenHelp,
+                                    modifier = Modifier.semantics { contentDescription = helpOpenLabel },
+                                ) {
+                                    Text(
+                                        text = "?",
+                                        style =
+                                            MaterialTheme.typography.titleLarge.copy(
+                                                fontWeight = FontWeight.Medium,
+                                                lineHeight = MaterialTheme.typography.titleLarge.fontSize,
+                                            ),
+                                    )
+                                }
+                                val expandCollapseAllLabel =
+                                    stringResource(
                                         if (allSettingsSectionsCollapsed) {
-                                            currentCollapsedSectionKeys - settingsExpandableSectionKeys
+                                            R.string.settings_expand_all_sections_cd
                                         } else {
-                                            currentCollapsedSectionKeys + settingsExpandableSectionKeys
+                                            R.string.settings_collapse_all_sections_cd
                                         },
                                     )
-                                },
-                                modifier = Modifier.semantics { contentDescription = expandCollapseAllLabel },
-                            ) {
-                                FilePipeMaterialRoundedSymbol(
-                                    name =
-                                        if (allSettingsSectionsCollapsed) {
-                                            "unfold_more"
-                                        } else {
-                                            "unfold_less"
-                                        },
-                                    contentDescription = null,
-                                )
-                            }
-                        },
-                    )
+                                FilePipeFilledTonalIconButton(
+                                    onClick = {
+                                        updateCollapsedSettingsSectionKeys(
+                                            if (allSettingsSectionsCollapsed) {
+                                                currentCollapsedSectionKeys - settingsExpandableSectionKeys
+                                            } else {
+                                                currentCollapsedSectionKeys + settingsExpandableSectionKeys
+                                            },
+                                        )
+                                    },
+                                    modifier = Modifier.semantics { contentDescription = expandCollapseAllLabel },
+                                ) {
+                                    FilePipeMaterialRoundedSymbol(
+                                        name =
+                                            if (allSettingsSectionsCollapsed) {
+                                                "unfold_more"
+                                            } else {
+                                                "unfold_less"
+                                            },
+                                        contentDescription = null,
+                                    )
+                                }
+                            },
+                        )
+                    }
                 }
             }
         },
@@ -855,6 +865,7 @@ fun SettingsScreen(
             modifier =
                 Modifier
                     .fillMaxSize()
+                    .then(if (liquidGlass) Modifier.layerBackdrop(settingsTopBarBackdrop) else Modifier)
                     .then(scrollBlurModifier),
             contentPadding =
                 PaddingValues(

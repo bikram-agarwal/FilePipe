@@ -12,6 +12,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
@@ -138,6 +139,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.graphics.shapes.Morph
@@ -152,7 +154,6 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dev.bikram.filepipe.BuildConfig
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.AppPreferences
@@ -216,6 +217,7 @@ import dev.bikram.filepipe.ui.theme.MorphPolygonShape
 import dev.bikram.filepipe.ui.theme.ProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.defaultLiquidGlassTint
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
+import dev.bikram.filepipe.ui.theme.rememberScreenLiquidGlassBackdrop
 import dev.bikram.filepipe.update.PlayInAppUpdateBannerUiState
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -692,18 +694,7 @@ fun AppNavigation(
             val installReadyUpdate = {
                 updateVm.completePlayFlexibleUpdateIfReady(hostContext as? Activity)
             }
-            val gradientBgColors = LocalGradientBackgroundColors.current
-            val tabBackdropBaseColor =
-                if (effectiveUseGradientBackground) {
-                    gradientBgColors.gradientBase
-                } else {
-                    gradientBgColors.pageBackground
-                }
-            val tabBackdrop =
-                rememberLayerBackdrop {
-                    drawRect(tabBackdropBaseColor)
-                    drawContent()
-                }
+            val tabBackdrop = rememberScreenLiquidGlassBackdrop()
             Box(Modifier.fillMaxSize()) {
                 Column(
                     Modifier
@@ -2262,6 +2253,7 @@ private fun FloatingNavBar(
     val barScaleInSpec = reducedMotionAwareSpec(motionScheme.defaultSpatialSpec<Float>())
     val barFadeOutSpec = reducedMotionAwareSpec(motionScheme.fastEffectsSpec<Float>())
     val barScaleOutSpec = reducedMotionAwareSpec(motionScheme.fastSpatialSpec<Float>())
+    val barSizeSpec = reducedMotionAwareSpec(motionScheme.defaultSpatialSpec<IntSize>())
     var lastSelectionBarActions by remember { mutableStateOf(emptyList<SelectionActionItem>()) }
     if (activeSelectionChrome != null) {
         lastSelectionBarActions = activeSelectionChrome.barActions
@@ -2276,17 +2268,26 @@ private fun FloatingNavBar(
                     targetState = inSelectionChromeMode,
                     transitionSpec = {
                         (
-                            fadeIn(barFadeInSpec) +
-                                scaleIn(
-                                    initialScale = 0.94f,
-                                    animationSpec = barScaleInSpec,
-                                )
-                        ) togetherWith (
-                            fadeOut(barFadeOutSpec) +
-                                scaleOut(
-                                    targetScale = 0.94f,
-                                    animationSpec = barScaleOutSpec,
-                                )
+                            (
+                                fadeIn(barFadeInSpec) +
+                                    scaleIn(
+                                        initialScale = 0.94f,
+                                        animationSpec = barScaleInSpec,
+                                    )
+                            ) togetherWith (
+                                fadeOut(barFadeOutSpec) +
+                                    scaleOut(
+                                        targetScale = 0.94f,
+                                        animationSpec = barScaleOutSpec,
+                                    )
+                            )
+                        ).using(
+                            // Keep clip = false so AnimatedContent's default SizeTransform(clip = true)
+                            // doesn't clip the pill's drop shadow until the spring finishes settling.
+                            SizeTransform(
+                                clip = false,
+                                sizeAnimationSpec = { _, _ -> barSizeSpec },
+                            ),
                         )
                     },
                     label = "filepipe_bottom_bar_selection_swap",
@@ -2415,9 +2416,9 @@ private fun FilePipeBulkActionBar(
             shape = barShape,
             modifier = barModifier,
             tintColor = defaultLiquidGlassTint(surfaceColor),
-            blurRadius = 6.dp,
-            refractionHeight = 14.dp,
-            refractionAmount = 28.dp,
+            blurRadius = 4.5.dp,
+            refractionHeight = 10.dp,
+            refractionAmount = 10.dp,
         ) {
             rowContent()
         }
@@ -2444,17 +2445,7 @@ private fun FilePipeLiquidGlassNavRail(
 ) {
     val useGradient = LocalUseGradientBackground.current
     val gradientColors = LocalGradientBackgroundColors.current
-    val backdropBaseColor =
-        if (useGradient) {
-            gradientColors.gradientBase
-        } else {
-            gradientColors.pageBackground
-        }
-    val railBackdrop =
-        rememberLayerBackdrop {
-            drawRect(backdropBaseColor)
-            drawContent()
-        }
+    val railBackdrop = rememberScreenLiquidGlassBackdrop()
     Box(modifier = modifier.fillMaxHeight()) {
         Box(
             modifier =
@@ -2875,10 +2866,10 @@ private fun SimpleNavFab(
 
     LiquidGlassBackdropHost(
         shape = fabShape,
-        tintColor = containerColor.copy(alpha = if (isDark) 0.48f else 0.56f),
-        blurRadius = 6.dp,
-        refractionHeight = 12.dp,
-        refractionAmount = 24.dp,
+        tintColor = containerColor.copy(alpha = if (isDark) 0.22f else 0.24f),
+        blurRadius = 4.5.dp,
+        refractionHeight = 9.dp,
+        refractionAmount = 8.dp,
     ) {
         FilePipeFloatingActionButton(
             onClick = onClick,

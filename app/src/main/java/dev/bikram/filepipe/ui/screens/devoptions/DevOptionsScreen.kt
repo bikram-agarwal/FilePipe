@@ -35,7 +35,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -45,9 +44,9 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -76,12 +75,15 @@ import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kyant.backdrop.backdrops.layerBackdrop
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.diagnostics.DiagnosticLog
 import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
+import dev.bikram.filepipe.ui.components.FilePipeButton
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
 import dev.bikram.filepipe.ui.components.FilePipeExpandableSectionHeader
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
+import dev.bikram.filepipe.ui.components.FilePipeSwitch
 import dev.bikram.filepipe.ui.components.containers.GroupPosition
 import dev.bikram.filepipe.ui.components.containers.GroupedListColumn
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
@@ -91,8 +93,11 @@ import dev.bikram.filepipe.ui.navigation.DEV_OPTIONS_SHARED_BOUNDS_KEY
 import dev.bikram.filepipe.ui.navigation.LocalNavAnimatedVisibilityScope
 import dev.bikram.filepipe.ui.navigation.LocalSharedTransitionScope
 import dev.bikram.filepipe.ui.screens.settings.FilePipeUpdateViewModel
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
+import dev.bikram.filepipe.ui.theme.rememberScreenLiquidGlassBackdrop
 import kotlinx.coroutines.launch
 
 @OptIn(
@@ -223,6 +228,8 @@ fun DevOptionsScreen(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.statusBars.only(WindowInsetsSides.Top),
         ) { scaffoldPadding ->
+            val liquidGlass = LocalLiquidGlass.current
+            val devOptionsTopBarBackdrop = rememberScreenLiquidGlassBackdrop()
             Box(
                 modifier =
                     Modifier
@@ -234,6 +241,7 @@ fun DevOptionsScreen(
                     modifier =
                         Modifier
                             .fillMaxSize()
+                            .then(if (liquidGlass) Modifier.layerBackdrop(devOptionsTopBarBackdrop) else Modifier)
                             .then(scrollBlurModifier),
                     contentPadding =
                         PaddingValues(
@@ -482,7 +490,7 @@ fun DevOptionsScreen(
                                 ),
                         ) {
                             Spacer(Modifier.height(8.dp))
-                            Button(
+                            FilePipeButton(
                                 onClick = {
                                     pendingDialog =
                                         DevOptionsDialog(
@@ -509,41 +517,45 @@ fun DevOptionsScreen(
                     }
                 }
 
-                DevDeveloperModeHeader(
-                    developerOptionsEnabled = state.developerOptionsEnabled,
-                    topPadding = scaffoldPadding.calculateTopPadding(),
-                    allSectionsCollapsed = allSectionsCollapsed,
-                    onNavigateBack = onNavigateBack,
-                    showNavigateBack = showNavigateBack,
-                    onToggleAllSections = {
-                        val collapsed = !allSectionsCollapsed
-                        infoCollapsed = collapsed
-                        safAccessGrantsCollapsed = collapsed
-                        settingsCollapsed = collapsed
-                        mockOperationsCollapsed = collapsed
-                        workersCollapsed = collapsed
-                        diagnosticsCollapsed = collapsed
-                        resetPreferencesCollapsed = collapsed
-                        DevOptionsScreenSessionState.infoCollapsed = collapsed
-                        DevOptionsScreenSessionState.safAccessGrantsCollapsed = collapsed
-                        DevOptionsScreenSessionState.settingsCollapsed = collapsed
-                        DevOptionsScreenSessionState.mockOperationsCollapsed = collapsed
-                        DevOptionsScreenSessionState.workersCollapsed = collapsed
-                        DevOptionsScreenSessionState.diagnosticsCollapsed = collapsed
-                        DevOptionsScreenSessionState.resetPreferencesCollapsed = collapsed
-                    },
-                    onDeveloperOptionsEnabledChange = { enabled ->
-                        viewModel.setDeveloperOptionsEnabled(enabled)
-                        if (!enabled) onNavigateBack()
-                    },
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopCenter)
-                            .zIndex(1f)
-                            .onSizeChanged { size ->
-                                developerModeHeaderHeightPx = size.height
-                            },
-                )
+                CompositionLocalProvider(
+                    LocalLiquidGlassBackdrop provides if (liquidGlass) devOptionsTopBarBackdrop else null,
+                ) {
+                    DevDeveloperModeHeader(
+                        developerOptionsEnabled = state.developerOptionsEnabled,
+                        topPadding = scaffoldPadding.calculateTopPadding(),
+                        allSectionsCollapsed = allSectionsCollapsed,
+                        onNavigateBack = onNavigateBack,
+                        showNavigateBack = showNavigateBack,
+                        onToggleAllSections = {
+                            val collapsed = !allSectionsCollapsed
+                            infoCollapsed = collapsed
+                            safAccessGrantsCollapsed = collapsed
+                            settingsCollapsed = collapsed
+                            mockOperationsCollapsed = collapsed
+                            workersCollapsed = collapsed
+                            diagnosticsCollapsed = collapsed
+                            resetPreferencesCollapsed = collapsed
+                            DevOptionsScreenSessionState.infoCollapsed = collapsed
+                            DevOptionsScreenSessionState.safAccessGrantsCollapsed = collapsed
+                            DevOptionsScreenSessionState.settingsCollapsed = collapsed
+                            DevOptionsScreenSessionState.mockOperationsCollapsed = collapsed
+                            DevOptionsScreenSessionState.workersCollapsed = collapsed
+                            DevOptionsScreenSessionState.diagnosticsCollapsed = collapsed
+                            DevOptionsScreenSessionState.resetPreferencesCollapsed = collapsed
+                        },
+                        onDeveloperOptionsEnabledChange = { enabled ->
+                            viewModel.setDeveloperOptionsEnabled(enabled)
+                            if (!enabled) onNavigateBack()
+                        },
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .zIndex(1f)
+                                .onSizeChanged { size ->
+                                    developerModeHeaderHeightPx = size.height
+                                },
+                    )
+                }
             }
         }
     }
@@ -651,7 +663,7 @@ private fun DevDeveloperModeCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(
+                FilePipeSwitch(
                     checked = developerOptionsEnabled,
                     onCheckedChange = onDeveloperOptionsEnabledChange,
                 )

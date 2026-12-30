@@ -70,7 +70,10 @@ import dev.bikram.filepipe.ui.components.containers.GroupedListColumn
 import dev.bikram.filepipe.ui.components.containers.GroupedListItem
 import dev.bikram.filepipe.ui.feedback.appClickable
 import dev.bikram.filepipe.ui.feedback.appCombinedClickable
+import dev.bikram.filepipe.ui.theme.LocalIsDark
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
 import dev.bikram.filepipe.ui.theme.compactControlShape
+import dev.bikram.filepipe.ui.theme.liquidGlassCardReflection
 import dev.bikram.filepipe.update.OBTAINX_PACKAGE_ID
 import kotlinx.coroutines.launch
 
@@ -573,141 +576,238 @@ private fun AboutSettingsBlock(
     val pillIconSpacer = if (isSmallLandscape) 6.dp else 8.dp
     val hostActivity = context as? ComponentActivity
     val aboutPillShape = MaterialTheme.shapes.full
-    GroupedListColumn {
-        GroupedListItem(position = GroupPosition.ONLY) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                if (isLandscape) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(top = if (isSmallLandscape) 4.dp else 8.dp, end = if (isSmallLandscape) 4.dp else 8.dp),
-                    ) {
-                        FilePipeIconButton(
-                            onClick = shareDiagnostics,
-                            modifier = Modifier.size(40.dp),
-                            tooltipLabel = diagnosticsTooltip,
-                        ) {
-                            FilePipeMaterialRoundedSymbol(
-                                name = "bug_report",
-                                contentDescription = diagnosticsTooltip,
-                                tint = MaterialTheme.colorScheme.primary,
+    val liquidGlass = LocalLiquidGlass.current
+    val isDark = LocalIsDark.current
+    val colorScheme = MaterialTheme.colorScheme
+    val cardShape = MaterialTheme.shapes.largeIncreased
+    val aboutCardContent: @Composable () -> Unit = {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (liquidGlass) {
+                            Modifier.liquidGlassCardReflection(
+                                shape = cardShape,
+                                outlineColor = colorScheme.outlineVariant,
+                                isDark = isDark,
                             )
-                        }
-                    }
-                }
-
-                Column(
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
+            if (isLandscape) {
+                Box(
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = if (isSmallLandscape) 16.dp else 20.dp)
-                            .padding(top = if (isSmallLandscape) 20.dp else 24.dp, bottom = if (isSmallLandscape) 16.dp else 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                            .align(Alignment.TopEnd)
+                            .padding(top = if (isSmallLandscape) 4.dp else 8.dp, end = if (isSmallLandscape) 4.dp else 8.dp),
                 ) {
-                    Text(
-                        text =
-                            stringResource(
-                                R.string.app_version_format,
-                                stringResource(R.string.app_name),
-                                BuildConfig.VERSION_NAME,
-                            ),
-                        modifier =
-                            Modifier.combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = {
-                                    if (developerOptionsEnabled) {
-                                        onOpenDevOptions()
-                                        return@combinedClickable
-                                    }
-                                    developerOptionsTapCount += 1
-                                    val remaining = DEVELOPER_OPTIONS_UNLOCK_TAPS - developerOptionsTapCount
-                                    if (remaining > 0) {
-                                        Toast
-                                            .makeText(
-                                                context,
-                                                resources.getQuantityString(
-                                                    R.plurals.settings_developer_options_taps_remaining,
-                                                    remaining,
-                                                    remaining,
-                                                ),
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                    } else {
-                                        developerOptionsTapCount = 0
-                                        onDeveloperOptionsUnlocked()
-                                        Toast
-                                            .makeText(
-                                                context,
-                                                developerOptionsUnlockedToast,
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                        onOpenDevOptions()
-                                    }
-                                },
-                                onLongClick = {
-                                    Toast
-                                        .makeText(context, buildVariantToastText, Toast.LENGTH_SHORT)
-                                        .show()
-                                },
-                            ),
-                        style = if (isSmallLandscape) MaterialTheme.typography.titleMedium else MaterialTheme.typography.displaySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(if (isSmallLandscape) 8.dp else 10.dp))
-                    Text(
-                        text = stringResource(R.string.app_tagline),
-                        style = if (isSmallLandscape) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(if (isSmallLandscape) 12.dp else 20.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
+                    FilePipeIconButton(
+                        onClick = shareDiagnostics,
+                        modifier = Modifier.size(40.dp),
+                        tooltipLabel = diagnosticsTooltip,
                     ) {
-                        AppIconImage(
-                            modifier =
-                                Modifier
-                                    .size(if (isSmallLandscape) 64.dp else 84.dp)
-                                    .clip(RoundedCornerShape(percent = 25))
-                                    .appClickable(onClick = onOpenIntro),
-                        )
-                        Spacer(Modifier.width(if (isSmallLandscape) 16.dp else 20.dp))
-                        AboutAuthorPhoto(
-                            modifier =
-                                Modifier
-                                    .size(if (isSmallLandscape) 64.dp else 84.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .appClickable { openAboutUrl(context, authorGithubProfileUrl) },
+                        FilePipeMaterialRoundedSymbol(
+                            name = "bug_report",
+                            contentDescription = diagnosticsTooltip,
+                            tint = MaterialTheme.colorScheme.primary,
                         )
                     }
-                    Spacer(Modifier.height(if (isSmallLandscape) 12.dp else 20.dp))
-                    Text(
-                        text = stringResource(R.string.settings_byline),
-                        style = if (isSmallLandscape) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
+                }
+            }
+
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (isSmallLandscape) 16.dp else 20.dp)
+                        .padding(top = if (isSmallLandscape) 20.dp else 24.dp, bottom = if (isSmallLandscape) 16.dp else 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.app_version_format,
+                            stringResource(R.string.app_name),
+                            BuildConfig.VERSION_NAME,
+                        ),
+                    modifier =
+                        Modifier.combinedClickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {
+                                if (developerOptionsEnabled) {
+                                    onOpenDevOptions()
+                                    return@combinedClickable
+                                }
+                                developerOptionsTapCount += 1
+                                val remaining = DEVELOPER_OPTIONS_UNLOCK_TAPS - developerOptionsTapCount
+                                if (remaining > 0) {
+                                    Toast
+                                        .makeText(
+                                            context,
+                                            resources.getQuantityString(
+                                                R.plurals.settings_developer_options_taps_remaining,
+                                                remaining,
+                                                remaining,
+                                            ),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                } else {
+                                    developerOptionsTapCount = 0
+                                    onDeveloperOptionsUnlocked()
+                                    Toast
+                                        .makeText(
+                                            context,
+                                            developerOptionsUnlockedToast,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    onOpenDevOptions()
+                                }
+                            },
+                            onLongClick = {
+                                Toast
+                                    .makeText(context, buildVariantToastText, Toast.LENGTH_SHORT)
+                                    .show()
+                            },
+                        ),
+                    style = if (isSmallLandscape) MaterialTheme.typography.titleMedium else MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(if (isSmallLandscape) 8.dp else 10.dp))
+                Text(
+                    text = stringResource(R.string.app_tagline),
+                    style = if (isSmallLandscape) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(if (isSmallLandscape) 12.dp else 20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AppIconImage(
+                        modifier =
+                            Modifier
+                                .size(if (isSmallLandscape) 64.dp else 84.dp)
+                                .clip(RoundedCornerShape(percent = 25))
+                                .appClickable(onClick = onOpenIntro),
                     )
-                    Spacer(Modifier.height(if (isSmallLandscape) 14.dp else 24.dp))
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalArrangement = Arrangement.spacedBy(if (isSmallLandscape) 8.dp else 12.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val hostActivity = context as? ComponentActivity
-                        val aboutPillShape = MaterialTheme.shapes.full
-                        if (useGithubLikeAboutLinks) {
+                    Spacer(Modifier.width(if (isSmallLandscape) 16.dp else 20.dp))
+                    AboutAuthorPhoto(
+                        modifier =
+                            Modifier
+                                .size(if (isSmallLandscape) 64.dp else 84.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .appClickable { openAboutUrl(context, authorGithubProfileUrl) },
+                    )
+                }
+                Spacer(Modifier.height(if (isSmallLandscape) 12.dp else 20.dp))
+                Text(
+                    text = stringResource(R.string.settings_byline),
+                    style = if (isSmallLandscape) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(if (isSmallLandscape) 14.dp else 24.dp))
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalArrangement = Arrangement.spacedBy(if (isSmallLandscape) 8.dp else 12.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val hostActivity = context as? ComponentActivity
+                    val aboutPillShape = MaterialTheme.shapes.full
+                    if (useGithubLikeAboutLinks) {
+                        Surface(
+                            shape = aboutPillShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier =
+                                Modifier
+                                    .clip(aboutPillShape)
+                                    .appCombinedClickable(
+                                        onClick = { openAboutUrl(context, playStoreListingUrl) },
+                                        onLongClick = {
+                                            copyAboutLink(playStoreListingUrl)
+                                        },
+                                        role = Role.Button,
+                                    ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(pillPadding),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                AboutPlayStoreIcon(
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(pillIconSize),
+                                )
+                                Spacer(Modifier.width(pillIconSpacer))
+                                Text(
+                                    text = stringResource(R.string.settings_rate_on_play_store),
+                                    style = pillTextStyle,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(if (isSmallLandscape) 10.dp else 12.dp))
+                        Surface(
+                            shape = aboutPillShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier =
+                                Modifier
+                                    .clip(aboutPillShape)
+                                    .appCombinedClickable(
+                                        onClick = {
+                                            openAboutUrl(context, "https://github.com/$githubRepoForSourceLink")
+                                        },
+                                        onLongClick = {
+                                            copyAboutLink(
+                                                "https://github.com/$githubRepoForSourceLink",
+                                            )
+                                        },
+                                        role = Role.Button,
+                                    ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(pillPadding),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_github_mark),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(pillIconSize),
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                )
+                                Spacer(Modifier.width(pillIconSpacer))
+                                Text(
+                                    text = stringResource(R.string.settings_star_on_github),
+                                    style = pillTextStyle,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    } else {
+                        if (playStoreAboutUsesListingOnly) {
                             Surface(
                                 shape = aboutPillShape,
-                                color = Color.Transparent,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                                 modifier =
                                     Modifier
                                         .clip(aboutPillShape)
@@ -725,54 +825,12 @@ private fun AboutSettingsBlock(
                                     horizontalArrangement = Arrangement.Center,
                                 ) {
                                     AboutPlayStoreIcon(
-                                        tint = MaterialTheme.colorScheme.primary,
+                                        tint = MaterialTheme.colorScheme.primaryContainer,
                                         modifier = Modifier.size(pillIconSize),
                                     )
                                     Spacer(Modifier.width(pillIconSpacer))
                                     Text(
                                         text = stringResource(R.string.settings_rate_on_play_store),
-                                        style = pillTextStyle,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        softWrap = false,
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.width(if (isSmallLandscape) 10.dp else 12.dp))
-                            Surface(
-                                shape = aboutPillShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                modifier =
-                                    Modifier
-                                        .clip(aboutPillShape)
-                                        .appCombinedClickable(
-                                            onClick = {
-                                                openAboutUrl(context, "https://github.com/$githubRepoForSourceLink")
-                                            },
-                                            onLongClick = {
-                                                copyAboutLink(
-                                                    "https://github.com/$githubRepoForSourceLink",
-                                                )
-                                            },
-                                            role = Role.Button,
-                                        ),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(pillPadding),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_github_mark),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(pillIconSize),
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                    )
-                                    Spacer(Modifier.width(pillIconSpacer))
-                                    Text(
-                                        text = stringResource(R.string.settings_star_on_github),
                                         style = pillTextStyle,
                                         color = MaterialTheme.colorScheme.onPrimary,
                                         maxLines = 1,
@@ -782,99 +840,21 @@ private fun AboutSettingsBlock(
                                 }
                             }
                         } else {
-                            if (playStoreAboutUsesListingOnly) {
-                                Surface(
-                                    shape = aboutPillShape,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    modifier =
-                                        Modifier
-                                            .clip(aboutPillShape)
-                                            .appCombinedClickable(
-                                                onClick = { openAboutUrl(context, playStoreListingUrl) },
-                                                onLongClick = {
-                                                    copyAboutLink(playStoreListingUrl)
-                                                },
-                                                role = Role.Button,
-                                            ),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(pillPadding),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center,
-                                    ) {
-                                        AboutPlayStoreIcon(
-                                            tint = MaterialTheme.colorScheme.primaryContainer,
-                                            modifier = Modifier.size(pillIconSize),
-                                        )
-                                        Spacer(Modifier.width(pillIconSpacer))
-                                        Text(
-                                            text = stringResource(R.string.settings_rate_on_play_store),
-                                            style = pillTextStyle,
-                                            color = MaterialTheme.colorScheme.onPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            softWrap = false,
-                                        )
-                                    }
-                                }
-                            } else {
-                                Surface(
-                                    shape = aboutPillShape,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    modifier =
-                                        Modifier
-                                            .clip(aboutPillShape)
-                                            .appCombinedClickable(
-                                                onClick = {
-                                                    if (hostActivity != null) {
-                                                        onLaunchPlayReview { playStoreAboutUsesListingOnly = true }
-                                                    }
-                                                },
-                                                onLongClick = {
-                                                    copyAboutLink(playStoreListingUrl)
-                                                },
-                                                role = Role.Button,
-                                            ),
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(pillPadding),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center,
-                                    ) {
-                                        AboutPlayStoreIcon(
-                                            tint = MaterialTheme.colorScheme.primaryContainer,
-                                            modifier = Modifier.size(pillIconSize),
-                                        )
-                                        Spacer(Modifier.width(pillIconSpacer))
-                                        Text(
-                                            text = stringResource(R.string.settings_rate_on_play_store),
-                                            style = pillTextStyle,
-                                            color = MaterialTheme.colorScheme.onPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            softWrap = false,
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.width(if (isSmallLandscape) 10.dp else 12.dp))
                             Surface(
                                 shape = aboutPillShape,
-                                color = Color.Transparent,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
                                 modifier =
                                     Modifier
                                         .clip(aboutPillShape)
                                         .appCombinedClickable(
                                             onClick = {
-                                                openAboutUrl(context, "https://github.com/$githubRepoForSourceLink")
+                                                if (hostActivity != null) {
+                                                    onLaunchPlayReview { playStoreAboutUsesListingOnly = true }
+                                                }
                                             },
                                             onLongClick = {
-                                                copyAboutLink(
-                                                    "https://github.com/$githubRepoForSourceLink",
-                                                )
+                                                copyAboutLink(playStoreListingUrl)
                                             },
                                             role = Role.Button,
                                         ),
@@ -884,17 +864,15 @@ private fun AboutSettingsBlock(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.Center,
                                 ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_github_mark),
-                                        contentDescription = null,
+                                    AboutPlayStoreIcon(
+                                        tint = MaterialTheme.colorScheme.primaryContainer,
                                         modifier = Modifier.size(pillIconSize),
-                                        tint = MaterialTheme.colorScheme.primary,
                                     )
                                     Spacer(Modifier.width(pillIconSpacer))
                                     Text(
-                                        text = stringResource(R.string.settings_star_on_github),
+                                        text = stringResource(R.string.settings_rate_on_play_store),
                                         style = pillTextStyle,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = MaterialTheme.colorScheme.onPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         softWrap = false,
@@ -902,14 +880,72 @@ private fun AboutSettingsBlock(
                                 }
                             }
                         }
+                        Spacer(Modifier.width(if (isSmallLandscape) 10.dp else 12.dp))
+                        Surface(
+                            shape = aboutPillShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            modifier =
+                                Modifier
+                                    .clip(aboutPillShape)
+                                    .appCombinedClickable(
+                                        onClick = {
+                                            openAboutUrl(context, "https://github.com/$githubRepoForSourceLink")
+                                        },
+                                        onLongClick = {
+                                            copyAboutLink(
+                                                "https://github.com/$githubRepoForSourceLink",
+                                            )
+                                        },
+                                        role = Role.Button,
+                                    ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(pillPadding),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_github_mark),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(pillIconSize),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(pillIconSpacer))
+                                Text(
+                                    text = stringResource(R.string.settings_star_on_github),
+                                    style = pillTextStyle,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    softWrap = false,
+                                )
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(if (isSmallLandscape) 16.dp else 24.dp))
-                    AboutOtherAppsAndLinks(
-                        context = context,
-                        copyLinkToClipboard = copyAboutLink,
-                        isSmallLandscape = isSmallLandscape,
-                    )
                 }
+                Spacer(Modifier.height(if (isSmallLandscape) 16.dp else 24.dp))
+                AboutOtherAppsAndLinks(
+                    context = context,
+                    copyLinkToClipboard = copyAboutLink,
+                    isSmallLandscape = isSmallLandscape,
+                )
+            }
+        }
+    }
+    if (liquidGlass) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = cardShape,
+            color = colorScheme.surfaceContainerLowest,
+            tonalElevation = 1.dp,
+            shadowElevation = 3.dp,
+            content = aboutCardContent,
+        )
+    } else {
+        GroupedListColumn {
+            GroupedListItem(position = GroupPosition.ONLY) {
+                aboutCardContent()
             }
         }
     }

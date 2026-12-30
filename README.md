@@ -70,10 +70,15 @@ See [the differences between the Play Store, F-Droid, and GitHub versions](docs/
 - **Undo After the Fact**: Made a mistake? Reverse moves or delete copies directly from the history log, for a whole run or just the files you pick.
 - **Background Resiliency**: Manual runs survive app switching. FilePipe keeps working and keeps you updated via notifications.
 
-### 🎨 Your App, Your Aesthetic
+### 🎨 Looks the way you want it to
 
-- **Material 3 Expressive**: Light/Dark/OLED themes and dynamic wallpaper-based colors.
-- **Total Customization**: 8 preset colors and 9 palette algorithms. Or choose your own color from a slider with live preview. Choice of gradient background and progressive blurs.
+FilePipe has a deep theme engine built on **Material 3 Expressive** — Keep it minimal, make it colorful, or match your wallpaper.
+
+- **Theme modes:** System, Light, Dark, or OLED Black.
+- **Color sources:** Material You wallpaper colors (Android 12+), 8 hand-tuned presets, or custom colors with live preview and saved values.
+- **Palette styles:** 10 options, including Tonal Spot, Vibrant, Expressive, CMF, and Monochrome.
+- **Visual effects:** Optional **Liquid Glass**, progressive blur, gradients, surface shading, and adaptive note colors pulled from cover images.
+- **Typography & scaling:** Custom imported fonts and UI scaling (75%–125%).
 - **Visual Personality**: Assign custom icons or emojis to every rule for easy identification.
 
 ## 🛠️ How to use

@@ -30,7 +30,6 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
@@ -43,7 +42,6 @@ import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.ScrollField
 import androidx.compose.material3.ScrollFieldDefaults
 import androidx.compose.material3.ScrollFieldState
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
@@ -402,55 +400,31 @@ fun ScheduleDialog(
                                         .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = true)
                                         .fillMaxWidth(),
                             )
-                            DropdownMenuPopup(
+                            FilePipeDropdownMenuPopup(
                                 expanded = typeExpanded,
                                 onDismissRequest = { typeExpanded = false },
                                 modifier = Modifier.exposedDropdownSize(),
                             ) {
                                 val scheduleOptions =
                                     listOf(
-                                        ScheduleType.EVERY_N_HOURS to R.string.schedule_unit_hours,
-                                        ScheduleType.DAILY to R.string.schedule_unit_days,
-                                        ScheduleType.WEEKLY to R.string.schedule_unit_weeks,
+                                        ScheduleType.EVERY_N_HOURS to stringResource(R.string.schedule_unit_hours),
+                                        ScheduleType.DAILY to stringResource(R.string.schedule_unit_days),
+                                        ScheduleType.WEEKLY to stringResource(R.string.schedule_unit_weeks),
                                     )
-                                val itemColors =
-                                    MenuDefaults.selectableItemColors(
-                                        containerColor = Color.Transparent,
-                                        disabledContainerColor = Color.Transparent,
-                                    )
-                                FilePipeDropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-                                    scheduleOptions.forEachIndexed { index, (optionType, optionLabelRes) ->
-                                        SelectableDropdownMenuItem(
-                                            selected = scheduleType == optionType,
-                                            onClick = {
-                                                scheduleType = optionType
-                                                repeatInterval =
-                                                    repeatInterval.coerceIn(
-                                                        RuleSchedule.DEFAULT_REPEAT_INTERVAL,
-                                                        RuleSchedule.maxRepeatIntervalFor(optionType),
-                                                    )
-                                                typeExpanded = false
-                                            },
-                                            text = {
-                                                Text(
-                                                    text = stringResource(optionLabelRes),
-                                                    maxLines = 1,
-                                                    softWrap = false,
-                                                )
-                                            },
-                                            shapes = filePipeDropdownMenuItemShapes(index = index, count = scheduleOptions.size),
-                                            colors = itemColors,
-                                            leadingIcon = { Spacer(Modifier.size(20.dp)) },
-                                            selectedLeadingIcon = {
-                                                FilePipeMaterialRoundedSymbol(
-                                                    name = "check",
-                                                    size = 20.dp,
-                                                    weight = FontWeight.Medium,
-                                                )
-                                            },
-                                        )
-                                    }
-                                }
+                                FilePipeSlidingSelectableDropdownMenuGroup(
+                                    shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                                    options = scheduleOptions,
+                                    selectedValue = scheduleType,
+                                    onSelect = { optionType ->
+                                        scheduleType = optionType
+                                        repeatInterval =
+                                            repeatInterval.coerceIn(
+                                                RuleSchedule.DEFAULT_REPEAT_INTERVAL,
+                                                RuleSchedule.maxRepeatIntervalFor(optionType),
+                                            )
+                                        typeExpanded = false
+                                    },
+                                )
                             }
                         }
                     }

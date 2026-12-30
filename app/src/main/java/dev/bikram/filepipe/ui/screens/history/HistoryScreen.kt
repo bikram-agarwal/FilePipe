@@ -33,20 +33,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -78,6 +74,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.kyant.backdrop.backdrops.layerBackdrop
 import dev.bikram.filepipe.R
 import dev.bikram.filepipe.data.preferences.SwipeAction
 import dev.bikram.filepipe.domain.model.HistorySortDirection
@@ -89,13 +86,12 @@ import dev.bikram.filepipe.ui.common.FilePipeMaterialRoundedSymbol
 import dev.bikram.filepipe.ui.common.isSmallLandscape
 import dev.bikram.filepipe.ui.components.DeliberateSwipeRevealCard
 import dev.bikram.filepipe.ui.components.FilePipeConfirmDialog
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuGroup
-import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuItem
+import dev.bikram.filepipe.ui.components.FilePipeDropdownMenuPopup
 import dev.bikram.filepipe.ui.components.FilePipeFilledTonalIconButton
 import dev.bikram.filepipe.ui.components.FilePipeFilterChip
 import dev.bikram.filepipe.ui.components.FilePipeIconButton
+import dev.bikram.filepipe.ui.components.FilePipeSegmentedToggleGroup
 import dev.bikram.filepipe.ui.components.FilePipeSlidingSelectableDropdownMenuGroup
-import dev.bikram.filepipe.ui.components.FilePipeToggleButton
 import dev.bikram.filepipe.ui.components.HistoryCard
 import dev.bikram.filepipe.ui.components.RuleCard
 import dev.bikram.filepipe.ui.components.SwipeDismissCardDefaults
@@ -103,6 +99,8 @@ import dev.bikram.filepipe.ui.components.ThemeColoredEmptyHistoryIllustration
 import dev.bikram.filepipe.ui.components.ThemeColoredEmptyTrashIllustration
 import dev.bikram.filepipe.ui.modifiers.progressiveBlurScrollableList
 import dev.bikram.filepipe.ui.modifiers.rememberContentOverflowScrollEnabled
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
+import dev.bikram.filepipe.ui.theme.LocalLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.LocalProgressiveBlurStyle
 import dev.bikram.filepipe.ui.theme.LocalReducedMotion
 import dev.bikram.filepipe.ui.theme.LocalSnackbarHostState
@@ -110,6 +108,7 @@ import dev.bikram.filepipe.ui.theme.LocalUseGradientBackground
 import dev.bikram.filepipe.ui.theme.gradientOverlayTopAppBarColors
 import dev.bikram.filepipe.ui.theme.reducedMotionAwareSpec
 import dev.bikram.filepipe.ui.theme.reducedMotionEnterTransition
+import dev.bikram.filepipe.ui.theme.rememberScreenLiquidGlassBackdrop
 import dev.bikram.filepipe.ui.theme.semanticSwipeBackground
 import dev.bikram.filepipe.ui.theme.semanticSwipeIconTint
 import kotlin.math.ceil
@@ -247,6 +246,8 @@ fun HistoryScreen(
         )
     }
 
+    val liquidGlass = LocalLiquidGlass.current
+    val historyTopBarBackdrop = rememberScreenLiquidGlassBackdrop()
     Scaffold(
         containerColor = if (LocalUseGradientBackground.current) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
@@ -268,94 +269,98 @@ fun HistoryScreen(
             }
             Column(Modifier.fillMaxWidth()) {
                 if (showTopBar) {
-                    TopAppBar(
-                        title = {},
-                        colors = gradientOverlayTopAppBarColors(),
-                        navigationIcon = navigationIcon,
-                        actions = {
-                            if (section == HistorySection.RUNS) {
-                                Box {
-                                    val groupMenuLabel = stringResource(R.string.history_group_menu)
-                                    FilePipeFilledTonalIconButton(
-                                        onClick = { groupMenuExpanded = true },
-                                        enabled = hasAnyHistory,
-                                        tooltipLabel = groupMenuLabel,
-                                    ) {
-                                        val groupIcon =
-                                            when (uiState.viewMode) {
-                                                HistoryViewMode.BY_DATE -> "calendar_month"
-                                                HistoryViewMode.BY_RULE -> "list"
-                                                HistoryViewMode.BY_STATUS -> "category"
-                                            }
-                                        FilePipeMaterialRoundedSymbol(
-                                            name = groupIcon,
-                                            contentDescription = groupMenuLabel,
-                                            autoMirror = uiState.viewMode == HistoryViewMode.BY_RULE,
-                                        )
-                                    }
-                                    DropdownMenuPopup(
-                                        expanded = groupMenuExpanded,
-                                        onDismissRequest = { groupMenuExpanded = false },
-                                    ) {
-                                        val groupOptions =
-                                            listOf(
-                                                HistoryViewMode.BY_DATE to stringResource(R.string.history_group_by_date),
-                                                HistoryViewMode.BY_RULE to stringResource(R.string.history_group_by_rule),
-                                                HistoryViewMode.BY_STATUS to stringResource(R.string.history_group_by_status),
+                    CompositionLocalProvider(
+                        LocalLiquidGlassBackdrop provides if (liquidGlass) historyTopBarBackdrop else null,
+                    ) {
+                        TopAppBar(
+                            title = {},
+                            colors = gradientOverlayTopAppBarColors(),
+                            navigationIcon = navigationIcon,
+                            actions = {
+                                if (section == HistorySection.RUNS) {
+                                    Box {
+                                        val groupMenuLabel = stringResource(R.string.history_group_menu)
+                                        FilePipeFilledTonalIconButton(
+                                            onClick = { groupMenuExpanded = true },
+                                            enabled = hasAnyHistory,
+                                            tooltipLabel = groupMenuLabel,
+                                        ) {
+                                            val groupIcon =
+                                                when (uiState.viewMode) {
+                                                    HistoryViewMode.BY_DATE -> "calendar_month"
+                                                    HistoryViewMode.BY_RULE -> "list"
+                                                    HistoryViewMode.BY_STATUS -> "category"
+                                                }
+                                            FilePipeMaterialRoundedSymbol(
+                                                name = groupIcon,
+                                                contentDescription = groupMenuLabel,
+                                                autoMirror = uiState.viewMode == HistoryViewMode.BY_RULE,
                                             )
-                                        FilePipeSlidingSelectableDropdownMenuGroup(
-                                            shapes = MenuDefaults.groupShape(index = 0, count = 1),
-                                            options = groupOptions,
-                                            selectedValue = uiState.viewMode,
-                                            onSelect = { viewMode ->
-                                                viewModel.setViewMode(viewMode)
-                                                groupMenuExpanded = false
-                                            },
-                                        )
+                                        }
+                                        FilePipeDropdownMenuPopup(
+                                            expanded = groupMenuExpanded,
+                                            onDismissRequest = { groupMenuExpanded = false },
+                                        ) {
+                                            val groupOptions =
+                                                listOf(
+                                                    HistoryViewMode.BY_DATE to stringResource(R.string.history_group_by_date),
+                                                    HistoryViewMode.BY_RULE to stringResource(R.string.history_group_by_rule),
+                                                    HistoryViewMode.BY_STATUS to stringResource(R.string.history_group_by_status),
+                                                )
+                                            FilePipeSlidingSelectableDropdownMenuGroup(
+                                                shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                                                options = groupOptions,
+                                                selectedValue = uiState.viewMode,
+                                                onSelect = { viewMode ->
+                                                    viewModel.setViewMode(viewMode)
+                                                    groupMenuExpanded = false
+                                                },
+                                            )
+                                        }
+                                    }
+                                    Box {
+                                        val sortMenuLabel = stringResource(R.string.history_sort_menu)
+                                        FilePipeFilledTonalIconButton(
+                                            onClick = { sortMenuExpanded = true },
+                                            enabled = hasAnyHistory,
+                                            tooltipLabel = sortMenuLabel,
+                                        ) {
+                                            FilePipeMaterialRoundedSymbol(
+                                                name = "sort",
+                                                contentDescription = sortMenuLabel,
+                                                autoMirror = true,
+                                            )
+                                        }
+                                        FilePipeDropdownMenuPopup(
+                                            expanded = sortMenuExpanded,
+                                            onDismissRequest = { sortMenuExpanded = false },
+                                        ) {
+                                            val sortOptions =
+                                                listOf(
+                                                    (HistorySortKey.LAST_RAN to HistorySortDirection.DESCENDING) to
+                                                        stringResource(R.string.history_sort_last_ran_newest),
+                                                    (HistorySortKey.LAST_RAN to HistorySortDirection.ASCENDING) to
+                                                        stringResource(R.string.history_sort_last_ran_oldest),
+                                                    (HistorySortKey.RULE_NAME to HistorySortDirection.ASCENDING) to
+                                                        stringResource(R.string.history_sort_rule_name_az),
+                                                    (HistorySortKey.RULE_NAME to HistorySortDirection.DESCENDING) to
+                                                        stringResource(R.string.history_sort_rule_name_za),
+                                                )
+                                            FilePipeSlidingSelectableDropdownMenuGroup(
+                                                shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                                                options = sortOptions,
+                                                selectedValue = uiState.sortKey to uiState.sortDirection,
+                                                onSelect = { (key, direction) ->
+                                                    viewModel.setSort(key, direction)
+                                                    sortMenuExpanded = false
+                                                },
+                                            )
+                                        }
                                     }
                                 }
-                                Box {
-                                    val sortMenuLabel = stringResource(R.string.history_sort_menu)
-                                    FilePipeFilledTonalIconButton(
-                                        onClick = { sortMenuExpanded = true },
-                                        enabled = hasAnyHistory,
-                                        tooltipLabel = sortMenuLabel,
-                                    ) {
-                                        FilePipeMaterialRoundedSymbol(
-                                            name = "sort",
-                                            contentDescription = sortMenuLabel,
-                                            autoMirror = true,
-                                        )
-                                    }
-                                    DropdownMenuPopup(
-                                        expanded = sortMenuExpanded,
-                                        onDismissRequest = { sortMenuExpanded = false },
-                                    ) {
-                                        val sortOptions =
-                                            listOf(
-                                                (HistorySortKey.LAST_RAN to HistorySortDirection.DESCENDING) to
-                                                    stringResource(R.string.history_sort_last_ran_newest),
-                                                (HistorySortKey.LAST_RAN to HistorySortDirection.ASCENDING) to
-                                                    stringResource(R.string.history_sort_last_ran_oldest),
-                                                (HistorySortKey.RULE_NAME to HistorySortDirection.ASCENDING) to
-                                                    stringResource(R.string.history_sort_rule_name_az),
-                                                (HistorySortKey.RULE_NAME to HistorySortDirection.DESCENDING) to
-                                                    stringResource(R.string.history_sort_rule_name_za),
-                                            )
-                                        FilePipeSlidingSelectableDropdownMenuGroup(
-                                            shapes = MenuDefaults.groupShape(index = 0, count = 1),
-                                            options = sortOptions,
-                                            selectedValue = uiState.sortKey to uiState.sortDirection,
-                                            onSelect = { (key, direction) ->
-                                                viewModel.setSort(key, direction)
-                                                sortMenuExpanded = false
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                    )
+                            },
+                        )
+                    }
                 }
                 if (!showTopBar && onNavigateBack != null) {
                     Row(
@@ -477,7 +482,10 @@ fun HistoryScreen(
 
         AnimatedContent(
             targetState = section,
-            modifier = Modifier.fillMaxSize(),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .then(if (liquidGlass) Modifier.layerBackdrop(historyTopBarBackdrop) else Modifier),
             transitionSpec = {
                 if (reducedMotion) {
                     EnterTransition.None togetherWith ExitTransition.None
@@ -730,70 +738,21 @@ private fun HistorySectionSegmentedRow(
     onSelect: (HistorySection) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors =
-        ToggleButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    val entries = HistorySection.entries
-    val labels =
-        entries.map { section ->
-            when (section) {
-                HistorySection.RUNS -> stringResource(R.string.history_section_runs)
-                HistorySection.TRASH -> stringResource(R.string.history_section_trash)
-            }
+    val options =
+        HistorySection.entries.map { section ->
+            val label =
+                when (section) {
+                    HistorySection.RUNS -> stringResource(R.string.history_section_runs)
+                    HistorySection.TRASH -> stringResource(R.string.history_section_trash)
+                }
+            section to label
         }
-    val shapes =
-        entries.mapIndexed { index, _ ->
-            when (index) {
-                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-            }
-        }
-    ButtonGroup(
+    FilePipeSegmentedToggleGroup(
+        options = options,
+        selectedValue = selected,
+        onSelect = onSelect,
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-        overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState = menuState) },
-    ) {
-        entries.forEachIndexed { index, entry ->
-            val label = labels[index]
-            customItem(
-                buttonGroupContent = {
-                    FilePipeToggleButton(
-                        checked = selected == entry,
-                        onCheckedChange = { checked -> if (checked) onSelect(entry) },
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .semantics { role = Role.RadioButton },
-                        shapes = shapes[index],
-                        colors = colors,
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                },
-                menuContent = { menuState ->
-                    FilePipeDropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = {
-                            onSelect(entry)
-                            menuState.dismiss()
-                        },
-                    )
-                },
-            )
-        }
-    }
+    )
 }
 
 @Composable

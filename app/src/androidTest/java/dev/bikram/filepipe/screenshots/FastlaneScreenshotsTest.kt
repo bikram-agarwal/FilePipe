@@ -13,11 +13,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasParent
-import androidx.compose.ui.test.hasScrollToKeyAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -75,15 +72,22 @@ class FastlaneScreenshotsTest {
 
     private lateinit var targetContext: Context
     private lateinit var deps: DevOptionsDependenciesEntryPoint
+    private var liquidGlassOverride: Boolean? = null
 
     @Before
     fun setUp() {
-        val shouldCapture =
-            InstrumentationRegistry.getArguments().getString(ARG_CAPTURE_SCREENSHOTS) == "true"
+        val arguments = InstrumentationRegistry.getArguments()
+        val shouldCapture = arguments.getString(ARG_CAPTURE_SCREENSHOTS) == "true"
         Assume.assumeTrue(
             "Skipping screenshot suite (pass -e $ARG_CAPTURE_SCREENSHOTS true to run)",
             shouldCapture,
         )
+        liquidGlassOverride =
+            when (arguments.getString(ARG_LIQUID_GLASS)?.lowercase()) {
+                "true", "on" -> true
+                "false", "off" -> false
+                else -> null
+            }
         targetContext = InstrumentationRegistry.getInstrumentation().targetContext
         deps =
             EntryPointAccessors.fromApplication(
@@ -135,7 +139,8 @@ class FastlaneScreenshotsTest {
         ) {
             waitForText("Videos")
             selectThreeRules("Videos", "Images", "Music")
-            waitForContentDescription("Cancel selection")
+            waitForContentDescription("Deselect all")
+            waitForText("Group")
             captureDeviceScreenshot("2_multiselect.jpg")
         }
     }
@@ -366,16 +371,20 @@ class FastlaneScreenshotsTest {
     }
 
     private fun expandCustomAccentPicker() {
-        val horizontalScrollMatcher =
-            SemanticsMatcher("HorizontalScrollAxisRange") { semanticsNode ->
-                semanticsNode.config.contains(SemanticsProperties.HorizontalScrollAxisRange)
-            }
+        // GroupedListItem wraps AppearanceAccentStudioControls in SegmentedListItem, which sets
+        // mergeDescendants = true and absorbs both LazyRows in the merged semantics tree. Query the
+        // unmerged tree and match the accent LazyRow directly by its "add_custom_seed" key.
         val accentRowMatcher =
-            hasScrollToKeyAction() and
-                horizontalScrollMatcher and
-                !hasAnyDescendant(hasText("Tonal spot"))
+            SemanticsMatcher("Horizontal LazyRow with add_custom_seed key") { semanticsNode ->
+                val indexForKey =
+                    semanticsNode.config.getOrElseNullable(SemanticsProperties.IndexForKey) { null }
+                semanticsNode.config.contains(SemanticsActions.ScrollToIndex) &&
+                    semanticsNode.config.contains(SemanticsProperties.HorizontalScrollAxisRange) &&
+                    indexForKey != null &&
+                    indexForKey("add_custom_seed") >= 0
+            }
         composeRule
-            .onAllNodes(accentRowMatcher)
+            .onAllNodes(accentRowMatcher, useUnmergedTree = true)
             .onFirst()
             .performScrollToKey("add_custom_seed")
         composeRule.waitForIdle()
@@ -393,10 +402,13 @@ class FastlaneScreenshotsTest {
         // Settings starts fully collapsed on a cold start (the state is no longer persisted); the store
         // screenshots show every section open, as before.
         seedSettingsCollapsedSectionKeysForScreenshots(emptySet())
+        val resolvedThemeConfig =
+            liquidGlassOverride?.let { enabled -> themeConfig.copy(liquidGlassEnabled = enabled) }
+                ?: themeConfig
         runBlocking {
             ScreenshotDemoData.resetAndConfigureEnvironment(
                 deps = deps,
-                themeConfig = themeConfig,
+                themeConfig = resolvedThemeConfig,
             )
             DemoRuleSeed.insertRulesAndHistory(
                 appDatabase = deps.appDatabase(),
@@ -578,6 +590,7 @@ class FastlaneScreenshotsTest {
 
     companion object {
         const val ARG_CAPTURE_SCREENSHOTS = "captureScreenshots"
+        const val ARG_LIQUID_GLASS = "liquidGlass"
         private const val SCREENSHOT_SUBDIR = "screenshots"
         private const val JPEG_QUALITY = 94
         private const val SETTLE_DELAY_MILLIS = 750L
