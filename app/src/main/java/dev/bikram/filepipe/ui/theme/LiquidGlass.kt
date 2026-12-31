@@ -6,7 +6,6 @@ import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
-import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -44,13 +43,10 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionOnScreen
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlin.math.hypot
@@ -1089,17 +1085,15 @@ fun liquidGlassSheetTint(
 }
 
 /**
- * Translucent container color for separate-window surfaces (bottom sheets, dropdown menus, dialogs)
- * when no [WindowLiquidGlassBackdrop] host is available to sample live.
+ * Fallback container color for separate-window surfaces (bottom sheets, dropdown menus, dialogs)
+ * when no [WindowLiquidGlassBackdrop] host is available to sample live (e.g., translucent overlay
+ * activities floating over the home screen). Stays opaque so sharp launcher icons or underlying
+ * apps never bleed unblurred through a sheet or popup.
  */
 @Composable
 fun liquidGlassWindowContainerColor(
     baseColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-): Color {
-    val isDark = LocalIsDark.current
-    val alpha = if (isDark) 0.78f else 0.84f
-    return baseColor.copy(alpha = alpha)
-}
+): Color = baseColor
 
 /**
  * Subtle top-lit specular border stroke for glass surfaces that explicitly opt in.
@@ -1166,37 +1160,3 @@ fun Modifier.liquidGlassCardReflection(
             drawOutline(outline = outline, brush = rim, style = rimStroke)
         }
     }
-
-/**
- * Applies Android 12+ cross-window backdrop blur to a [androidx.compose.material3.ModalBottomSheet]
- * or Dialog window while Liquid Glass is enabled. Safely no-ops if the host view is not inside a
- * dialog window or if cross-window blur is unavailable on the device.
- */
-@Composable
-fun ApplyDialogWindowLiquidGlassBlur(
-    enabled: Boolean = LocalLiquidGlass.current,
-    blurRadius: Dp = 24.dp,
-    blurBehindRadius: Dp = 18.dp,
-) {
-    if (!enabled) return
-    val view = LocalView.current
-    val density = LocalDensity.current
-    val backgroundBlurPx = with(density) { blurRadius.roundToPx() }
-    val blurBehindPx = with(density) { blurBehindRadius.roundToPx() }
-    DisposableEffect(view, backgroundBlurPx, blurBehindPx) {
-        val window = (view.parent as? DialogWindowProvider)?.window
-        if (window != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            try {
-                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                window.attributes =
-                    window.attributes.apply {
-                        this.blurBehindRadius = blurBehindPx
-                    }
-                window.setBackgroundBlurRadius(backgroundBlurPx)
-            } catch (_: RuntimeException) {
-                // Device or ROM does not allow cross-window blur on this dialog window.
-            }
-        }
-        onDispose { }
-    }
-}

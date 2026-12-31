@@ -616,7 +616,9 @@ fun FilePipeTheme(
         LocalHeroOnCards provides false,
         LocalBlurBars provides progressiveBlurEnabled,
         LocalLiquidGlass provides liquidGlassEnabled,
-        LocalLiquidGlassWindowBackdrop provides windowLiquidGlassBackdrop,
+        // Translucent overlay hosts (paintBackground = false) do not capture an in-app backdrop;
+        // expose null so sheets/menus use OS window blur or solid surfaces instead of unblurred fallback.
+        LocalLiquidGlassWindowBackdrop provides windowLiquidGlassBackdrop.takeIf { paintBackground },
         LocalFilePipeThemeState provides themeState,
         LocalGradientBackgroundColors provides gradientBackgroundColors,
         LocalProgressiveBlurEnabled provides progressiveBlurEnabled,

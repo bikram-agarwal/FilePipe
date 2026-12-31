@@ -42,12 +42,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.bikram.filepipe.ui.components.FilePipeBottomSheetDragHandle
-import dev.bikram.filepipe.ui.theme.ApplyDialogWindowLiquidGlassBlur
 import dev.bikram.filepipe.ui.theme.LocalLiquidGlass
 import dev.bikram.filepipe.ui.theme.LocalLiquidGlassWindowBackdrop
 import dev.bikram.filepipe.ui.theme.filePipeCrossWindowLiquidGlass
 import dev.bikram.filepipe.ui.theme.liquidGlassSheetTint
-import dev.bikram.filepipe.ui.theme.liquidGlassWindowContainerColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +65,7 @@ fun AppBottomSheet(
     subtitleSpacing: Dp = 6.dp,
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     contentColor: Color = contentColorFor(containerColor),
+    scrimColor: Color = BottomSheetDefaults.ScrimColor,
     subtitleContent: (@Composable () -> Unit)? = null,
     titleLeading: (@Composable RowScope.() -> Unit)? = null,
     titleAccessory: (@Composable RowScope.() -> Unit)? = null,
@@ -90,10 +89,10 @@ fun AppBottomSheet(
     val useRealLiquidGlass = liquidGlass && windowBackdrop != null
     val sheetShape = BottomSheetDefaults.ExpandedShape
     val resolvedContainerColor =
-        when {
-            useRealLiquidGlass -> Color.Transparent
-            liquidGlass -> liquidGlassWindowContainerColor(containerColor)
-            else -> containerColor
+        if (useRealLiquidGlass) {
+            Color.Transparent
+        } else {
+            containerColor
         }
     val sheetModifier =
         if (useRealLiquidGlass) {
@@ -122,7 +121,8 @@ fun AppBottomSheet(
         shape = sheetShape,
         containerColor = resolvedContainerColor,
         contentColor = contentColor,
-        tonalElevation = if (liquidGlass) 0.dp else BottomSheetDefaults.Elevation,
+        scrimColor = scrimColor,
+        tonalElevation = if (useRealLiquidGlass) 0.dp else BottomSheetDefaults.Elevation,
         dragHandle = if (useRealLiquidGlass) null else ({ FilePipeBottomSheetDragHandle(compact = landscape) }),
         contentWindowInsets =
             if (useRealLiquidGlass) {
@@ -136,9 +136,6 @@ fun AppBottomSheet(
                 shouldDismissOnClickOutside = sheetGesturesEnabled,
             ),
     ) {
-        if (liquidGlass && !useRealLiquidGlass) {
-            ApplyDialogWindowLiquidGlassBlur()
-        }
         // Let ModalBottomSheet own Back handling so M3E predictive back, confirmValueChange
         // (unsaved-changes guards), and the animated slide-down hide() all run before onDismiss.
         val sheetRippleConfiguration =
